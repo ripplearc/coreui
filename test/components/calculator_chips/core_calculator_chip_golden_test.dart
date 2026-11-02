@@ -38,10 +38,10 @@ void main() {
     addTearDown(() => debugDisableShadows = true);
 
     // physicalSize is in physical pixels; logical size = physicalSize / DPR.
-    // 1040x604 @ 2.0 => 520x302 logical: four rows of captioned chips (four,
+    // 1040x748 @ 2.0 => 520x374 logical: four rows of captioned chips (four,
     // four, three, four) with space4 padding and no dead space below the last
     // row.
-    tester.view.physicalSize = const Size(1040, 604);
+    tester.view.physicalSize = const Size(1040, 748);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -243,10 +243,11 @@ void main() {
     addTearDown(() => debugDisableShadows = true);
 
     // physicalSize is in physical pixels; logical size = physicalSize / DPR.
-    // 448x220 @ 2.0 => 224x110 logical: a 192-wide tape row holding a chip
+    // 448x272 @ 2.0 => 224x136 logical: a 192-wide tape row holding a chip
     // whose name ends in an ellipsis over a value-only chip that shortens its
-    // value, with space4 padding and no dead space.
-    tester.view.physicalSize = const Size(448, 220);
+    // value, each in its 48 dp tap area with an 8 dp gap, with space4 padding
+    // and no dead space.
+    tester.view.physicalSize = const Size(448, 272);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -312,10 +313,11 @@ void main() {
   Future<void> pumpWrappedError(WidgetTester tester, ThemeData theme) async {
     final colors = theme.coreColors;
 
-    // 448x200 @ 2.0 => 224x100 logical: a 192-wide tape row holding the
+    // 448x272 @ 2.0 => 224x136 logical: a 192-wide tape row holding the
     // error of CA-1467's example, which wraps onto a second line with round
-    // 14 dp corners, beside a one-line error that looks as it always has.
-    tester.view.physicalSize = const Size(448, 200);
+    // 14 dp corners, beside a one-line error that looks as it always has,
+    // each in its 48 dp tap area with an 8 dp gap.
+    tester.view.physicalSize = const Size(448, 272);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -388,9 +390,9 @@ void main() {
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
 
-    // 1040x452 @ 2.0 => 520x226 logical: three rows of captioned chips (four,
+    // 1040x560 @ 2.0 => 520x280 logical: three rows of captioned chips (four,
     // three, three) with space4 padding.
-    tester.view.physicalSize = const Size(1040, 452);
+    tester.view.physicalSize = const Size(1040, 560);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -524,8 +526,8 @@ void main() {
     ThemeData theme,
     CoreCalculatorChip chip,
   ) async {
-    // 320x120 @ 2.0 => 160x60 logical: one chip with space4 padding.
-    tester.view.physicalSize = const Size(320, 120);
+    // 320x160 @ 2.0 => 160x80 logical: one chip with space4 padding.
+    tester.view.physicalSize = const Size(320, 160);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();

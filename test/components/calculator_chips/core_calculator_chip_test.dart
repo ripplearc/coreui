@@ -1001,8 +1001,6 @@ void main() {
           onTap: () {},
         ),
         chipFinder,
-        checkTapTargetSize: false,
-        checkLabeledTapTarget: false,
         checkTextContrast: true,
       );
     });
@@ -1030,8 +1028,6 @@ void main() {
             onTap: () {},
           ),
           find.byType(CoreCalculatorChip),
-          checkTapTargetSize: false,
-          checkLabeledTapTarget: false,
           checkTextContrast: true,
         );
       });
@@ -1098,8 +1094,6 @@ void main() {
           ],
         ),
         find.byType(Wrap),
-        checkTapTargetSize: false,
-        checkLabeledTapTarget: false,
         checkTextContrast: true,
       );
     });
@@ -1386,7 +1380,8 @@ void main() {
               label: 'Error',
             )),
           );
-          final oneLine = tester.getSize(find.byType(CoreCalculatorChip));
+          final oneLine =
+              tester.getSize(find.byKey(CoreCalculatorChip.pillKey));
 
           await pumpIn(
             tester,
@@ -1440,14 +1435,12 @@ void main() {
           ),
         );
         final decoration = tester
-            .widgetList<Ink>(find.descendant(
-              of: find.byType(CoreCalculatorChip),
-              matching: find.byType(Ink),
-            ))
-            .map((ink) => ink.decoration)
+            .widgetList<Container>(find.byKey(CoreCalculatorChip.pillKey))
+            .map((pill) => pill.decoration)
             .whereType<BoxDecoration>()
             .first;
-        final oneLine = tester.getSize(find.byType(CoreCalculatorChip)).height;
+        final oneLine =
+            tester.getSize(find.byKey(CoreCalculatorChip.pillKey)).height;
         expect(decoration.borderRadius, BorderRadius.circular(oneLine / 2));
 
         await pumpIn(
@@ -1458,14 +1451,11 @@ void main() {
           )),
         );
         final wrapped = tester
-            .widgetList<Ink>(find.descendant(
-              of: find.byType(CoreCalculatorChip),
-              matching: find.byType(Ink),
-            ))
-            .map((ink) => ink.decoration)
+            .widgetList<Container>(find.byKey(CoreCalculatorChip.pillKey))
+            .map((pill) => pill.decoration)
             .whereType<BoxDecoration>()
             .first;
-        expect(tester.getSize(find.byType(CoreCalculatorChip)).height,
+        expect(tester.getSize(find.byKey(CoreCalculatorChip.pillKey)).height,
             greaterThan(oneLine));
         expect(wrapped.borderRadius, BorderRadius.circular(oneLine / 2),
             reason: 'the corners stay those of a one-line chip');
@@ -1620,7 +1610,7 @@ void main() {
     final layer =
         CoreCalculatorChipTheme.pressedOverlay(CoreTheme.light().coreColors);
 
-    // Compares the 32-bit colour: the canvas keeps the highlight's alpha as a
+    // Compares the 32-bit colour: the canvas keeps the layer's alpha as a
     // whole number out of 255.
     bool drawsRRect(
       Symbol method,
@@ -1635,23 +1625,13 @@ void main() {
     PaintPattern drawsLayer() =>
         paints..something((method, args) => drawsRRect(method, args, layer));
 
-    // The chip's own Material, which paints the fill and the layer.
-    RenderObject inkLayer(WidgetTester tester) => Material.of(
-          tester.element(
-            find.descendant(
-              of: find.byType(CoreCalculatorChip),
-              matching: find.byType(Ink),
-            ),
-          ),
-        ) as RenderObject;
+    RenderObject pill(WidgetTester tester) =>
+        tester.renderObject(find.byKey(CoreCalculatorChip.pillKey));
 
     // The corners of the chip's fill, which the layer must share.
     BorderRadius fillCorners(WidgetTester tester) {
-      final fill = tester.widget<Ink>(
-        find.descendant(
-          of: find.byType(CoreCalculatorChip),
-          matching: find.byType(Ink),
-        ),
+      final fill = tester.widget<Container>(
+        find.byKey(CoreCalculatorChip.pillKey),
       );
       return (fill.decoration! as BoxDecoration).borderRadius! as BorderRadius;
     }
@@ -1666,10 +1646,10 @@ void main() {
     }
 
     for (final MapEntry(key: type, value: chip) in tappable.entries) {
-      testWidgets('$type draws the layer over the whole chip while pressed',
+      testWidgets('$type draws the layer over the visible chip while pressed',
           (WidgetTester tester) async {
         await pumpChip(tester, chip);
-        final size = tester.getSize(find.byType(CoreCalculatorChip));
+        final size = tester.getSize(find.byKey(CoreCalculatorChip.pillKey));
 
         final gesture = await pressAndHold(tester);
 
@@ -1680,7 +1660,7 @@ void main() {
 
         // The chip's fill first, then the layer on top of it.
         expect(
-          inkLayer(tester),
+          pill(tester),
           paints
             ..something((method, args) => drawsRRect(method, args, fill))
             ..something(
@@ -1704,7 +1684,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(theme: CoreTheme.dark(), home: Scaffold(body: chip)),
         );
-        final size = tester.getSize(find.byType(CoreCalculatorChip));
+        final size = tester.getSize(find.byKey(CoreCalculatorChip.pillKey));
 
         final gesture = await pressAndHold(tester);
 
@@ -1714,7 +1694,7 @@ void main() {
           colors.textHeadline.toARGB32() & 0xFFFFFF,
         );
         expect(
-          inkLayer(tester),
+          pill(tester),
           paints
             ..something(
               (method, args) => drawsRRect(
@@ -1780,7 +1760,11 @@ void main() {
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final image = (await tester.runAsync(boundary.toImage))!;
           final bytes = (await tester.runAsync(image.toByteData))!;
-          final offset = (3 * image.width + image.width ~/ 2) * 4;
+          final box = tester.getRect(find.byKey(key));
+          final chip = tester.getRect(find.byKey(CoreCalculatorChip.pillKey));
+          final x = (chip.center.dx - box.left).round();
+          final y = (chip.top - box.top).round() + 3;
+          final offset = (y * image.width + x) * 4;
           return bytes.getUint32(offset);
         }
 
@@ -1819,14 +1803,14 @@ void main() {
           ),
         ),
       );
-      final size = tester.getSize(find.byType(CoreCalculatorChip));
+      final size = tester.getSize(find.byKey(CoreCalculatorChip.pillKey));
       final corners = fillCorners(tester);
 
       final gesture = await pressAndHold(tester);
 
       expect(corners, isNot(CoreCalculatorChipTheme.borderRadius));
       expect(
-        inkLayer(tester),
+        pill(tester),
         paints
           ..something(
             (method, args) => drawsRRect(
@@ -1855,7 +1839,7 @@ void main() {
 
       final gesture = await pressAndHold(tester);
 
-      expect(inkLayer(tester), drawsLayer());
+      expect(pill(tester), drawsLayer());
       await gesture.up();
     });
 
@@ -1867,7 +1851,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(inkLayer(tester), isNot(drawsLayer()));
+      expect(pill(tester), isNot(drawsLayer()));
     });
 
     testWidgets('the layer goes away when the press is cancelled',
@@ -1878,7 +1862,7 @@ void main() {
       await gesture.cancel();
       await tester.pumpAndSettle();
 
-      expect(inkLayer(tester), isNot(drawsLayer()));
+      expect(pill(tester), isNot(drawsLayer()));
     });
 
     testWidgets('a disabled chip does not change when pressed',
@@ -1896,7 +1880,7 @@ void main() {
 
       final gesture = await pressAndHold(tester);
 
-      expect(inkLayer(tester), isNot(drawsLayer()));
+      expect(pill(tester), isNot(drawsLayer()));
       await gesture.up();
     });
 
@@ -1915,7 +1899,7 @@ void main() {
 
       final gesture = await pressAndHold(tester);
 
-      expect(inkLayer(tester), isNot(drawsLayer()));
+      expect(pill(tester), isNot(drawsLayer()));
       await gesture.up();
     });
   });
@@ -1931,11 +1915,8 @@ void main() {
 
     // The corners of the chip's fill, which the focus edge must share.
     BorderRadius fillCornersOf(WidgetTester tester) {
-      final fill = tester.widget<Ink>(
-        find.descendant(
-          of: find.byType(CoreCalculatorChip),
-          matching: find.byType(Ink),
-        ),
+      final fill = tester.widget<Container>(
+        find.byKey(CoreCalculatorChip.pillKey),
       );
       return (fill.decoration! as BoxDecoration).borderRadius! as BorderRadius;
     }
@@ -2057,6 +2038,126 @@ void main() {
       await tester.pump();
 
       expect(outlineOf(tester), isNull);
+    });
+  });
+
+  group('CoreCalculatorChip tap target', () {
+    final everyType = <CoreCalculatorChipType, CoreCalculatorChip>{
+      ...tappable,
+      CoreCalculatorChipType.disabled: const CoreCalculatorChip(
+        type: CoreCalculatorChipType.disabled,
+        label: 'Area',
+        value: '410.67ft²',
+      ),
+    };
+
+    test('covers every type', () {
+      expect(everyType.keys, unorderedEquals(CoreCalculatorChipType.values));
+    });
+
+    for (final MapEntry(key: type, value: chip) in everyType.entries) {
+      testWidgets('$type takes up at least 48 x 48 dp around its visible chip',
+          (WidgetTester tester) async {
+        await pumpChip(tester, chip);
+
+        final target = tester.getRect(find.byType(CoreCalculatorChip));
+        final visible = tester.getRect(find.byKey(CoreCalculatorChip.pillKey));
+
+        expect(target.width, greaterThanOrEqualTo(48));
+        expect(target.height, greaterThanOrEqualTo(48));
+        expect(visible.height, lessThan(48));
+        expect(visible.center, target.center);
+      });
+    }
+
+    testWidgets('a factor chip with a one-digit value is 48 dp wide too',
+        (WidgetTester tester) async {
+      await pumpChip(
+        tester,
+        CoreCalculatorChip(
+          type: CoreCalculatorChipType.editable,
+          value: '5',
+          onTap: () {},
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byType(CoreCalculatorChip)).width,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
+    testWidgets('a tap above the visible chip, inside the target, reaches it',
+        (WidgetTester tester) async {
+      var taps = 0;
+      await pumpChip(
+        tester,
+        CoreCalculatorChip(
+          type: CoreCalculatorChipType.editable,
+          value: '22ft',
+          onTap: () => taps++,
+        ),
+      );
+      final target = tester.getRect(find.byType(CoreCalculatorChip));
+      final visible = tester.getRect(find.byKey(CoreCalculatorChip.pillKey));
+
+      await tester.tapAt(
+        Offset(visible.center.dx, (target.top + visible.top) / 2),
+      );
+      await tester.pump();
+
+      expect(taps, 1);
+    });
+
+    testWidgets('a press outside the visible chip tints only the chip',
+        (WidgetTester tester) async {
+      await pumpChip(tester, tappable[CoreCalculatorChipType.editable]!);
+      final target = tester.getRect(find.byType(CoreCalculatorChip));
+      final visible = tester.getRect(find.byKey(CoreCalculatorChip.pillKey));
+
+      final gesture = await tester.startGesture(
+        Offset(visible.center.dx, (target.top + visible.top) / 2),
+      );
+      await tester.pump(kPressTimeout);
+
+      final pill = tester.widget<Container>(
+        find.byKey(CoreCalculatorChip.pillKey),
+      );
+      expect(
+        pill.foregroundDecoration,
+        BoxDecoration(
+          color: CoreCalculatorChipTheme.pressedOverlay(
+            CoreTheme.light().coreColors,
+          ),
+          borderRadius: CoreCalculatorChipTheme.borderRadius,
+        ),
+      );
+      await gesture.up();
+    });
+
+    testWidgets('the layer goes when a held chip turns inert',
+        (WidgetTester tester) async {
+      await pumpChip(tester, tappable[CoreCalculatorChipType.editable]!);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(CoreCalculatorChip)),
+      );
+      await tester.pump(kPressTimeout);
+
+      await pumpChip(
+        tester,
+        CoreCalculatorChip(
+          type: CoreCalculatorChipType.editable,
+          value: '22ft',
+          inert: true,
+          onTap: () {},
+        ),
+      );
+
+      final pill = tester.widget<Container>(
+        find.byKey(CoreCalculatorChip.pillKey),
+      );
+      expect(pill.foregroundDecoration, isNull);
+      await gesture.up();
     });
   });
 }
