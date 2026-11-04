@@ -63,7 +63,7 @@ class CoreTextField extends StatelessWidget {
   /// Defaults to false.
   final bool readOnly;
 
-  /// Draws the focused border and label without taking focus, for a field
+  /// Draws the focused border without taking focus, for a field
   /// that only shows a choice whose tap target holds the focus, such as
   /// [SingleItemSelector]. Defaults to false.
   final bool showsFocus;
@@ -171,11 +171,7 @@ class CoreTextField extends StatelessWidget {
         floatingLabelBehavior:
             floatsLabel ? FloatingLabelBehavior.always : null,
         labelStyle: typography.bodyLargeRegular.copyWith(
-          color: isDisabled
-              ? colors.textDisable
-              : showsFocus
-                  ? colors.textDark
-                  : colors.textHeadline,
+          color: isDisabled ? colors.textDisable : colors.textHeadline,
         ),
         prefixIcon: prefixWidget,
         hintText: hintText,
