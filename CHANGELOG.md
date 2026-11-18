@@ -5,7 +5,6 @@
 ### ✨ Features
 
 - **CoreCalculatorChip focus**: Tab could move to a chip but it showed no change. A focused chip now draws a 2 px `outlineFocus` edge over its own edge, dashed on the dashed variants and solid on the rest, like the other chips' focus look. The chip keeps its size. A touch tap draws no outline; Tab skips a disabled or inert chip. New `CoreCalculatorChipTheme.focusOutline` and `focusOutlineWidth`, and `CoreCalculatorChip.outlineKey` to find the outline in tests
-
 - The focus edge takes the chip's own corners (`CoreCalculatorChipTheme.focusOutline(radius:)`), so a wrapped error chip's edge follows its fill (CA-1373)
 
 ### 🧪 Tests
