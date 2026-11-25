@@ -6,12 +6,14 @@ class _HistoryChips extends StatelessWidget {
     required this.hasError,
     required this.errorMessage,
     required this.isCollapsed,
+    this.band,
   });
 
   final List<CoreCalculatorChip> chipsList;
   final bool hasError;
   final String errorMessage;
   final bool isCollapsed;
+  final CoreWorkedFirstBand? band;
 
   static const double _expandedVerticalPadding = CoreSpacing.space3;
 
@@ -71,31 +73,71 @@ class _HistoryChips extends StatelessWidget {
         ),
     ];
 
-    final wrap = Wrap(
+    final band = this.band;
+    final lastChip = chipsList.length - 1;
+    final _BandPaint? bandPaint = band == null || band.start > lastChip
+        ? null
+        : (
+            start: band.start,
+            end: math.min(band.end, lastChip),
+            fill: colors.backgroundWorkedFirstBand,
+            edge: colors.lineWorkedFirstBand,
+          );
+    final wrap = _BandedWrap(
       spacing: CoreSpacing.space2,
       // The 48 dp chip boxes of two rows touch; their pills stay 18 dp apart.
       runSpacing: 0,
       // A chip is a 48 dp box with its pill in the middle; the error message is
       // a plain pill. Centring each row keeps them on one line.
       crossAxisAlignment: WrapCrossAlignment.center,
+      band: bandPaint,
       children: chipWidgets,
     );
 
     if (isCollapsed) {
-      return ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: 2 * chipRowHeight(context, typography),
-        ),
-        child: SingleChildScrollView(
-          reverse: true,
-          physics: const NeverScrollableScrollPhysics(),
-          child: wrap,
-        ),
+      return _collapsedTape(
+        context,
+        typography,
+        wrap,
+        roomForTheBandAtEachSide:
+            bandPaint == null ? 0 : _RenderBandedWrap.sideReach,
       );
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: _expandedVerticalPadding),
       child: wrap,
+    );
+  }
+
+  Widget _collapsedTape(
+    BuildContext context,
+    AppTypographyExtension typography,
+    Widget wrap, {
+    required double roomForTheBandAtEachSide,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final widthWithRoomForTheBand =
+            constraints.maxWidth + 2 * roomForTheBandAtEachSide;
+        return OverflowBox(
+          fit: OverflowBoxFit.deferToChild,
+          minWidth: widthWithRoomForTheBand,
+          maxWidth: widthWithRoomForTheBand,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: 2 * chipRowHeight(context, typography),
+            ),
+            child: SingleChildScrollView(
+              reverse: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                horizontal: roomForTheBandAtEachSide,
+              ),
+              child: wrap,
+            ),
+          ),
+        );
+      },
     );
   }
 }
