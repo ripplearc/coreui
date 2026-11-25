@@ -73,38 +73,37 @@ class _HistoryChips extends StatelessWidget {
         ),
     ];
 
-    final band = this.band;
-    final _BandPaint? bandPaint = band == null
-        ? null
-        : (
-            start: band.start,
-            end: math.min(band.end, chipsList.length - 1),
-            fill: colors.backgroundWorkedFirstBand,
-            edge: colors.lineWorkedFirstBand,
+    return _FadingBand(
+      band: band,
+      chips: chipsList,
+      builder: (context, bandPaint) {
+        final wrap = _AnnouncedBandedWrap(
+          spacing: CoreSpacing.space2,
+          // The 48 dp chip boxes of two rows touch; their pills stay 18 dp
+          // apart.
+          runSpacing: 0,
+          // A chip is a 48 dp box with its pill in the middle; the error
+          // message is a plain pill. Centring each row keeps them on one line.
+          crossAxisAlignment: WrapCrossAlignment.center,
+          band: bandPaint,
+          label: _bandLabelToAnnounce(band, chipCount: chipsList.length),
+          children: chipWidgets,
+        );
+        if (isCollapsed) {
+          return _collapsedTape(
+            context,
+            typography,
+            wrap,
+            roomForTheBandAtEachSide:
+                bandPaint == null ? 0 : _RenderBandedWrap.sideReach,
           );
-    final wrap = _BandedWrap(
-      spacing: CoreSpacing.space2,
-      // The 48 dp chip boxes of two rows touch; their pills stay 18 dp apart.
-      runSpacing: 0,
-      // A chip is a 48 dp box with its pill in the middle; the error message is
-      // a plain pill. Centring each row keeps them on one line.
-      crossAxisAlignment: WrapCrossAlignment.center,
-      band: bandPaint,
-      children: chipWidgets,
-    );
-
-    if (isCollapsed) {
-      return _collapsedTape(
-        context,
-        typography,
-        wrap,
-        roomForTheBandAtEachSide:
-            bandPaint == null ? 0 : _RenderBandedWrap.sideReach,
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: _expandedVerticalPadding),
-      child: wrap,
+        }
+        return Padding(
+          padding:
+              const EdgeInsets.symmetric(vertical: _expandedVerticalPadding),
+          child: wrap,
+        );
+      },
     );
   }
 
