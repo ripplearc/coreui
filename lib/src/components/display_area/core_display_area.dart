@@ -59,6 +59,14 @@ class CoreDisplayArea extends StatefulWidget {
   /// Chip-count threshold. More than this value activates the three-stage path.
   static const int _twoRowChipThreshold = 5;
 
+  /// The height of the card in [DisplayAreaStage.collapsed]: 264 dp.
+  ///
+  /// It was 228 dp when a calculator chip was 30 dp high. Each chip now takes
+  /// up a 48 dp tap area, so the two tape rows the card shows need 2 x 18 dp
+  /// more, or the dependent-key pills under the value are cut off.
+  static const double collapsedHeight =
+      CoreSpacing.space57 + CoreSpacing.space9;
+
   /// The default [Key] of the pill at [index] in [resolvedDependentKeys]:
   /// `calc_dep_pill_<index>`. [CoreDependentKeyData.testKey] overrides it.
   static Key dependentKeyTestKey(int index) => ValueKey('calc_dep_pill_$index');
@@ -423,8 +431,8 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
               : null,
           constraints: _stage == DisplayAreaStage.collapsed
               ? const BoxConstraints(
-                  minHeight: CoreSpacing.space57,
-                  maxHeight: CoreSpacing.space57,
+                  minHeight: CoreDisplayArea.collapsedHeight,
+                  maxHeight: CoreDisplayArea.collapsedHeight,
                 )
               : null,
           decoration: BoxDecoration(

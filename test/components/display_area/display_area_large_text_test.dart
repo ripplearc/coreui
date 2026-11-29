@@ -64,7 +64,7 @@ void main() {
         final iconRect = tester.getRect(find.byType(CoreIconWidget));
         final pillRect = tester.getRect(find.byKey(pillKey));
         final textRect = tester.getRect(find.text(testHistoryPlaceholder));
-        expect(areaRect.height, CoreSpacing.space57);
+        expect(areaRect.height, CoreDisplayArea.collapsedHeight);
         expect(textRect.height, greaterThan(pillRect.height),
             reason: 'the placeholder must wrap past the widget, or the row '
                 'never grows and this proves nothing');

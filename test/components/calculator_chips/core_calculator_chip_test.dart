@@ -2109,6 +2109,32 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets('a second tap above the visible chip reaches it again',
+        (WidgetTester tester) async {
+      var taps = 0;
+      await pumpChip(
+        tester,
+        CoreCalculatorChip(
+          type: CoreCalculatorChipType.editable,
+          value: '22ft',
+          onTap: () => taps++,
+        ),
+      );
+      final visible = tester.getRect(find.byKey(CoreCalculatorChip.pillKey));
+      final above = Offset(visible.center.dx, visible.top - CoreSpacing.space1);
+
+      await tester.tapAt(above);
+      await tester.pump();
+      await tester.tapAt(above);
+      await tester.pump();
+
+      final pill = tester.widget<Container>(
+        find.byKey(CoreCalculatorChip.pillKey),
+      );
+      expect(taps, 2);
+      expect(pill.foregroundDecoration, isNull);
+    });
+
     testWidgets('a press outside the visible chip tints only the chip',
         (WidgetTester tester) async {
       await pumpChip(tester, tappable[CoreCalculatorChipType.editable]!);

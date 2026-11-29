@@ -124,7 +124,9 @@ class _HistoryPanel extends StatelessWidget {
             child: _buildCloseIcon(colors: colors, typography: typography),
           )
         else
-          _buildCloseIcon(colors: colors, typography: typography),
+          _alignedWithFirstChipRow(
+            _buildCloseIcon(colors: colors, typography: typography),
+          ),
         if (chipsList.isNotEmpty)
           Expanded(
             child: _HistoryChips(
@@ -203,6 +205,22 @@ class _HistoryPanel extends StatelessWidget {
               ],
             )
           : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _alignedWithFirstChipRow(Widget closeIcon) {
+    if (!_isCollapsed) return closeIcon;
+    // The first chip row's 48 dp boxes start below the tape's top padding.
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: _HistoryChips._collapsedVerticalPadding,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: CoreCalculatorChip.minTapTargetSize,
+        ),
+        child: Align(widthFactor: 1, heightFactor: 1, child: closeIcon),
+      ),
     );
   }
 

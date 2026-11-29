@@ -53,6 +53,9 @@ class _HistoryChips extends StatelessWidget {
     final wrap = Wrap(
       spacing: CoreSpacing.space2,
       runSpacing: CoreSpacing.space2,
+      // A chip is a 48 dp box with its pill in the middle; the error message is
+      // a plain pill. Centring each row keeps them on one line.
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: chipWidgets,
     );
 
