@@ -7,7 +7,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// The rendered button carries [DigitTypeX.testKey] (`calc_key_seven`) for
 /// Patrol and widget tests.
 class CoreDigitInput extends StatelessWidget {
-  /// The key's digit, decimal point or divide sign, shown as its label.
+  /// The key's digit or decimal point, shown as its label.
   final DigitType digit;
 
   /// Called with [digit] when the key is tapped.
@@ -162,7 +162,8 @@ class CoreUnitButton extends StatelessWidget {
   final double? width;
 
   /// Height in px. When null the key takes the height its parent gives,
-  /// and the label keeps its theme size.
+  /// the label keeps its theme size, and the [UnitType.divideSymbol] key
+  /// draws no icon.
   final double? height;
 
   /// Supplies the screen-reader label through
@@ -227,8 +228,8 @@ class CoreUnitButton extends StatelessWidget {
 /// The rendered button carries [ControlActionX.testKey] (`calc_key_clearAll`)
 /// for Patrol and widget tests.
 class CoreControlButton extends StatelessWidget {
-  /// What the key does: delete, clear all, more options or bracket. It also
-  /// picks the key's colour, label or icon.
+  /// What the key does: delete, clear all or bracket (more options is
+  /// deprecated). It also picks the key's colour, label or icon.
   final ControlAction action;
 
   /// Called with [action] when the key is tapped.
@@ -249,19 +250,20 @@ class CoreControlButton extends StatelessWidget {
   /// [CoreKeyboardSemantics.english].
   final CoreKeyboardSemantics semantics;
 
-  /// Replaces the English screen-reader label built for [action] with the
-  /// app's localised one.
+  /// Replaces the screen-reader label that [semantics] builds for
+  /// [action].
   final String? semanticLabel;
 
-  /// Replaces the English screen-reader hint built for [action]. No hint
-  /// is announced while the key is not [enabled].
+  /// Replaces the screen-reader hint that [semantics] builds for [action].
+  /// No hint is announced while the key is not [enabled].
   final String? semanticHint;
 
   /// Width in px. When null the key is 64 px wide.
   final double? width;
 
   /// Height in px. When null the key takes the height its parent gives,
-  /// and the label keeps its theme size.
+  /// the label keeps its theme size, and a key with an icon (delete, clear
+  /// all) draws no icon.
   final double? height;
 
   /// Creates a round control key.
@@ -350,7 +352,8 @@ class CoreResultButton extends StatelessWidget {
   final VoidCallback onTap;
 
   /// Replaces [resultType]'s label and is shown as written, for a commit
-  /// key such as "Update". An empty string counts as null.
+  /// key such as "Update". A key with one announces no result hint. An
+  /// empty string counts as null.
   final String? customLabel;
 
   /// Supplies the screen-reader label and hint through
