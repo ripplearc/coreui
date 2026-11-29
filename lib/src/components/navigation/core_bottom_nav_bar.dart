@@ -280,7 +280,8 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
     final spacingScale = math.max(
         0.0,
         1 -
-            (n - 1) * (inactiveTabWidth - scaledInactiveTabWidth) /
+            (n - 1) *
+                (inactiveTabWidth - scaledInactiveTabWidth) /
                 (2 * scaledPad + (n - 1) * scaledGap));
     final barHorizontalPad = scaledPad * spacingScale;
     final tabGap = scaledGap * spacingScale;

@@ -238,8 +238,8 @@ void main() {
           for (var index = 0; index < tabs.length; index++) {
             final node =
                 tester.getSemantics(find.bySemanticsLabel(tabs[index].label));
-            expect(node.getSemanticsData().hasAction(SemanticsAction.tap),
-                isTrue);
+            expect(
+                node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
             tester.semantics.tap(find.semantics.byLabel(tabs[index].label));
             await tester.pump();
           }
@@ -363,10 +363,12 @@ void main() {
           addTearDown(tester.view.reset);
           await _mount(tester, selectedIndex: selected, onAction: () {});
 
-          final label = tester.renderObject<RenderParagraph>(
-              find.text(_tabs[selected].label));
-          expect(label.size.width,
-              greaterThanOrEqualTo(label.getMaxIntrinsicWidth(double.infinity)));
+          final label = tester
+              .renderObject<RenderParagraph>(find.text(_tabs[selected].label));
+          expect(
+              label.size.width,
+              greaterThanOrEqualTo(
+                  label.getMaxIntrinsicWidth(double.infinity)));
         });
       }
     }

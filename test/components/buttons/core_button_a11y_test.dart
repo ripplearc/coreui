@@ -121,8 +121,7 @@ void main() {
         );
 
         final node = tester.getSemantics(find.byType(CoreButton));
-        expect(
-            node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
         expect(presses, 0);
       } finally {
         handle.dispose();
