@@ -14,7 +14,8 @@ class CoreTextField extends StatelessWidget {
   /// Text under the field after an info icon. Hidden when null.
   final String? helperText;
 
-  /// Grey text inside the field while it is empty.
+  /// Grey text inside the empty field. With a [label] it shows only while
+  /// the label is above the field: on focus, or with [floatsLabel].
   final String? hintText;
 
   /// Error lines under the field, each after a red error icon; the border

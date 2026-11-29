@@ -94,7 +94,7 @@ class CoreKeyboard extends StatefulWidget {
   final ResultType result;
 
   /// Picks the unit keys: Yards, Feet and Inch for imperial (the default),
-  /// or M, CM and MM for metric.
+  /// or M, CM and MM for metric. The `/` key shows in both.
   final UnitSystem currentUnitSystem;
 
   /// Called with the new system when the switch in the "View all" sheet is

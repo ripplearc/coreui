@@ -45,10 +45,11 @@ class CoreFunctionKeyBottomSheet extends StatefulWidget {
   /// [CoreKeyboardLabels.english]; an app passes its own localised set.
   final CoreKeyboardLabels labels;
 
-  /// Shows the "Measurement System" row at the top. Defaults to true.
+  /// Shows the header at the top: the "Function keys" title and the
+  /// "Measurement System" row. Defaults to true.
   final bool showUnitToggle;
 
-  /// The unit system the row's switch starts on. Defaults to imperial.
+  /// The unit system the row's switch shows. Defaults to imperial.
   final UnitSystem currentUnitSystem;
 
   /// Called with the new system when the switch is flipped. When null the
