@@ -143,23 +143,28 @@ class CoreSwitch extends StatelessWidget {
   /// [onChanged].
   final bool value;
 
-  /// Called with the new value on a tap, Enter or Space.
+  /// Called with the new value on a tap, Enter or Space. Null disables the
+  /// switch: it ignores taps, Tab skips it and it draws the disabled colours.
   final ValueChanged<bool>? onChanged;
 
-  /// Colours of the switch, and the width of a labelled one: 77 px for
-  /// [CoreSwitchType.imperial], 71 px for the others. Defaults to
-  /// [CoreSwitchType.normal].
+  /// Colours of the switch, and the width of a labelled one: 71 px for
+  /// [CoreSwitchType.normal] and [CoreSwitchType.lock], 77 px for
+  /// [CoreSwitchType.imperial], and 72 by 32 px for
+  /// [CoreSwitchType.showHide]. Defaults to [CoreSwitchType.normal].
   final CoreSwitchType type;
 
-  /// Text inside the track while [value] is true; null shows none. When
-  /// neither label is set the switch is the compact 32 px one.
+  /// Text inside the track while [value] is true. Null shows none, except on
+  /// a [CoreSwitchType.showHide] switch, which shows "Show". When neither
+  /// label is set, a switch other than Show Hide is the compact 32 px one.
   final String? activeLabel;
 
-  /// Text inside the track while [value] is false; null shows none.
+  /// Text inside the track while [value] is false. Null shows none, except
+  /// on a [CoreSwitchType.showHide] switch, which shows "Hide". The Show Hide
+  /// defaults are English; pass both labels in a localized app.
   final String? inactiveLabel;
 
-  /// Replaces the [type]'s colour for the off thumb, border and text. Null
-  /// keeps the [type]'s colours.
+  /// Replaces the [type]'s colour for the off thumb, border and text of an
+  /// enabled switch. Null keeps the [type]'s colours.
   final Color? inactiveColor;
 
   /// The name a screen reader reads. Without it a labelled switch reads its
