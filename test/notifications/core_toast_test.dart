@@ -777,6 +777,39 @@ void main() {
         });
 
         testWidgets(
+            '$name with View still leaves after 3 s with a screen reader on',
+            (tester) async {
+          CoreToast.enableTimers();
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(accessibleNavigation: true);
+          addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+          var actions = 0;
+          await tester.pumpWidget(
+            buildHost(
+              (context) => show(
+                context,
+                'Upload failed',
+                'Close',
+                actionLabel: 'View',
+                onAction: () => actions++,
+              ),
+            ),
+          );
+
+          await tester.tap(find.text('Show Toast'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 2900));
+          expect(actionFinder, findsOneWidget);
+
+          await tester.pump(const Duration(milliseconds: 200));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(Toast), findsNothing);
+          expect(actions, 0);
+        });
+
+        testWidgets(
             '$name with actionLabel and no onAction fails at the caller '
             'and leaves the toast on screen', (tester) async {
           await tester.pumpWidget(
