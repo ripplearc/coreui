@@ -341,9 +341,9 @@ void main() {
           of: find.widgetWithText(CoreFilterChip, 'Tags'),
           matching: find.byKey(CoreFilterChip.pillKey),
         );
-        final border = (tester.widget<Container>(disabledPill).decoration
-                as BoxDecoration)
-            .border as Border;
+        final border =
+            (tester.widget<Container>(disabledPill).decoration as BoxDecoration)
+                .border as Border;
         expect(border.top.color, colors.lineLight);
       });
     });

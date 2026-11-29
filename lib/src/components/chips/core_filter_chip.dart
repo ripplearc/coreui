@@ -106,9 +106,8 @@ class _CoreFilterChipState extends State<CoreFilterChip> {
                       child: Text(
                         widget.label,
                         style: typography.bodyMediumRegular.copyWith(
-                          color: isEnabled
-                              ? colors.textDark
-                              : colors.textDisable,
+                          color:
+                              isEnabled ? colors.textDark : colors.textDisable,
                         ),
                       ),
                     ),
@@ -116,9 +115,8 @@ class _CoreFilterChipState extends State<CoreFilterChip> {
                     ExcludeSemantics(
                       child: CoreIconWidget(
                         icon: CoreIcons.arrowDropDown,
-                        color: isEnabled
-                            ? colors.textDark
-                            : colors.iconGrayLight,
+                        color:
+                            isEnabled ? colors.textDark : colors.iconGrayLight,
                         size: CoreIconSize.size24,
                       ),
                     ),
