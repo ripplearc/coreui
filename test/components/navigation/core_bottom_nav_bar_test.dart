@@ -274,6 +274,31 @@ void main() {
       }
     });
 
+    testWidgets(
+        'an action button with no label has no name, and a screen reader '
+        'double tap still presses it', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        var presses = 0;
+        await _mount(tester, selectedIndex: 0, onAction: () => presses++);
+
+        final node = tester.getSemantics(find.byWidgetPredicate(
+          (widget) =>
+              widget is CoreIconWidget && widget.icon == CoreIcons.calculator,
+        ));
+        expect(node.label, '');
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        tester.semantics.tap(find.semantics.byPredicate(
+          (candidate) => candidate.id == node.id,
+        ));
+        await tester.pump();
+
+        expect(presses, 1);
+      } finally {
+        handle.dispose();
+      }
+    });
+
     testWidgets('the action button with no callback has no tap action',
         (tester) async {
       final handle = tester.ensureSemantics();

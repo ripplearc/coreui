@@ -79,8 +79,8 @@ class BottomNavTab {
 /// - Labels are text and respect text scaling.
 /// - Use concise, descriptive [BottomNavTab.label]s.
 /// - Pass [actionButtonSemanticLabel] to announce the trailing action button to screen readers.
-/// - A screen reader double tap selects a tab, and presses the action button
-///   when it has an [actionButtonSemanticLabel].
+/// - A screen reader double tap selects a tab or presses the action button.
+///   Without [actionButtonSemanticLabel] the action button has no name.
 ///
 /// ### Debug note
 /// During the selection animation, you might briefly see a debug-only
