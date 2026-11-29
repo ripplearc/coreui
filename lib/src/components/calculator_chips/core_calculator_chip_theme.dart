@@ -220,6 +220,17 @@ abstract final class CoreCalculatorChipTheme {
   /// their fills before any dim.
   static const double inertOpacity = 0.7;
 
+  /// The opacity of the layer drawn over a chip while it is pressed, as in
+  /// the Figma Pressed variants' "State layer" (8 %).
+  static const double pressedOverlayOpacity = 0.08;
+
+  /// The layer drawn over the whole chip while it is pressed: `textHeadline`
+  /// at [pressedOverlayOpacity]. The storyboard draws a pressed layer in
+  /// Text Color/Headline, which is near black in the light theme and white in
+  /// the dark one, so the press shows on the dark page too.
+  static Color pressedOverlay(AppColorsExtension colors) =>
+      colors.textHeadline.withValues(alpha: pressedOverlayOpacity);
+
   /// The standard border radius for all calculator chips.
   static BorderRadius get borderRadius =>
       BorderRadius.circular(CoreSpacing.space6);

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.108.0] - CoreCalculatorChip Pressed look
+
+### ✨ Features
+
+- **CoreCalculatorChip pressed**: while a finger is down on a chip that takes input, a `textHeadline` layer at 8 % covers the whole chip, with the chip's own corners (a wrapped error chip keeps its `borderRadiusFor` corners). It goes away when the press ends or is cancelled. The eight tappable types get it: `editable`, `active`, `result`, `error`, `dashed`, `bracketOpen`, `bracketClosed` and `stale`. A `disabled` or `inert` chip does not change. The 8 % is the Figma Pressed variants' "State layer"; the colour is the storyboard's pressed layer, Text Color/Headline, which is near black in the light theme and white in the dark one, so the press also shows on the dark page. `CoreCalculatorChipTheme.pressedOverlay` and `pressedOverlayOpacity` hold them (CA-1373)
+- The chip's fill and border are now drawn with `Ink`, so the layer is painted over them. The shadow sits on a box outside the chip's `Material`, so the ink clip does not cut it (CA-1373)
+
+### 🧪 Tests
+
+- Each of the eight types draws the layer over its fill, at the chip's size and corners, while held, in both themes; a wrapped error chip's layer has its own corners; the layer goes away on release and on cancel; a disabled and an inert chip draw no layer while held; the layer shows on a coloured parent. New Pressed goldens, light and dark
+
 ## [0.107.0] - A text field's showsFocus draws only the border
 
 ### 🔧 Fixes
@@ -287,7 +298,6 @@ The Check row's pressed fill is `backgroundGrayMid`, Background/Grey Mid as the 
 ### 🧪 Tests
 
 - On all four alert kinds, in light and dark, the title and body of a titled alert and the body of a small alert use `textDark`. Goldens changed for the body text: `toast_component` and `core_preference_option_sheet_info`, light and dark
-
 ## [0.66.0] - CoreChip close button: 48 dp target, keyboard focus, own label
 
 ### 🔧 Fixes
