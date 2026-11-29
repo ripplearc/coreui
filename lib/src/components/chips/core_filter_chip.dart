@@ -8,8 +8,8 @@ import 'core_chip_theme.dart';
 /// Renders as the Figma Filter chip: a 32 dp outlined pill with a label and
 /// trailing dropdown arrow, centred in a 48 x 48 dp minimum touch area.
 /// When [onTap] is null the chip is disabled and draws the library Unit
-/// chip's State=Disable look: a `lineLight` border, a `textDisable` label and
-/// an `iconGrayLight` arrow.
+/// chip's State=Disable look: a `lineLight` border and a `textDisable` label
+/// and arrow.
 /// Keyboard focus draws the pill border in `outlineFocus` at the chip focus
 /// width. Pressed, the pill fills `backgroundGrayMid`.
 class CoreFilterChip extends StatefulWidget {
@@ -115,8 +115,7 @@ class _CoreFilterChipState extends State<CoreFilterChip> {
                     ExcludeSemantics(
                       child: CoreIconWidget(
                         icon: CoreIcons.arrowDropDown,
-                        color:
-                            isEnabled ? colors.textDark : colors.iconGrayLight,
+                        color: isEnabled ? colors.textDark : colors.textDisable,
                         size: CoreIconSize.size24,
                       ),
                     ),

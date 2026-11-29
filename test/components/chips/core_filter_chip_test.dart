@@ -245,7 +245,7 @@ void main() {
           final look = lookOf(tester);
           expect(look.border, colors.lineLight);
           expect(look.label, _hasColor(colors.textDisable));
-          expect(look.arrow, colors.iconGrayLight);
+          expect(look.arrow, colors.textDisable);
           expect(look.fill, colors.pageBackground);
         });
 
