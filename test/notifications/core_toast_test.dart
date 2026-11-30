@@ -776,15 +776,43 @@ void main() {
           expect(find.byType(Toast), findsNothing);
         });
 
-        testWidgets(
-            '$name with View still leaves after 3 s with a screen reader on',
+        Future<void> showAfter3s(
+          WidgetTester tester, {
+          required bool screenReaderOn,
+          required bool withView,
+        }) async {
+          CoreToast.enableTimers();
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              FakeAccessibilityFeatures(accessibleNavigation: screenReaderOn);
+          addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+          await tester.pumpWidget(
+            buildHost(
+              (context) => withView
+                  ? show(
+                      context,
+                      'Upload failed',
+                      'Close',
+                      actionLabel: 'View',
+                      onAction: () {},
+                    )
+                  : show(context, 'Upload failed', 'Close'),
+            ),
+          );
+          await tester.tap(find.text('Show Toast'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 3100));
+          await tester.pumpAndSettle();
+        }
+
+        testWidgets('$name with View stays past 3 s with a screen reader on',
             (tester) async {
+          var actions = 0;
           CoreToast.enableTimers();
           tester.platformDispatcher.accessibilityFeaturesTestValue =
               const FakeAccessibilityFeatures(accessibleNavigation: true);
           addTearDown(
               tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-          var actions = 0;
           await tester.pumpWidget(
             buildHost(
               (context) => show(
@@ -796,17 +824,32 @@ void main() {
               ),
             ),
           );
-
           await tester.tap(find.text('Show Toast'));
           await tester.pump();
-          await tester.pump(const Duration(milliseconds: 2900));
+          await tester.pump(const Duration(seconds: 10));
+          await tester.pumpAndSettle();
           expect(actionFinder, findsOneWidget);
 
-          await tester.pump(const Duration(milliseconds: 200));
+          await tester.tap(actionFinder);
           await tester.pumpAndSettle();
 
+          expect(actions, 1);
           expect(find.byType(Toast), findsNothing);
-          expect(actions, 0);
+        });
+
+        testWidgets('$name with View leaves after 3 s with no screen reader',
+            (tester) async {
+          await showAfter3s(tester, screenReaderOn: false, withView: true);
+
+          expect(find.byType(Toast), findsNothing);
+        });
+
+        testWidgets(
+            '$name without View leaves after 3 s with a screen reader on',
+            (tester) async {
+          await showAfter3s(tester, screenReaderOn: true, withView: false);
+
+          expect(find.byType(Toast), findsNothing);
         });
 
         testWidgets(

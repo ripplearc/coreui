@@ -262,9 +262,10 @@ CoreToast.showError(
 ```
 
 The helper passes its own `onClose`, so taking `View` fires `onAction` once and
-removes the alert. The alert still leaves after 3 s, `View` or not, so a
-screen-reader user may not reach `View` in time; use it for a shortcut to
-something the app also offers elsewhere. An `actionLabel` without `onAction`, or
+removes the alert. The alert leaves after 3 s, except while a screen reader is
+on: then an alert with `View` stays until the user closes it or takes `View`, as
+the receipt does, so a screen-reader user can reach it. An alert with no `View`
+still leaves after 3 s. An `actionLabel` without `onAction`, or
 the other way round, fails an assert at the call, before the toast already on
 screen is removed.
 

@@ -27,7 +27,9 @@ class CoreToast {
   /// Shows an error toast.
   ///
   /// [actionLabel] with [onAction] adds a text button such as `View`; taking
-  /// it fires [onAction] once and closes the toast.
+  /// it fires [onAction] once and closes the toast. The toast leaves after
+  /// 3 s, except one with [actionLabel] while a screen reader is on: that one
+  /// stays until it is closed or the action is taken.
   static void showError(
     BuildContext context,
     String message,
@@ -47,13 +49,16 @@ class CoreToast {
         actionLabel: actionLabel,
         onAction: onAction,
       ),
+      duration: _alertDuration(context, actionLabel),
     );
   }
 
   /// Shows a success toast.
   ///
   /// [actionLabel] with [onAction] adds a text button such as `View`; taking
-  /// it fires [onAction] once and closes the toast.
+  /// it fires [onAction] once and closes the toast. The toast leaves after
+  /// 3 s, except one with [actionLabel] while a screen reader is on: that one
+  /// stays until it is closed or the action is taken.
   static void showSuccess(
     BuildContext context,
     String message,
@@ -73,13 +78,16 @@ class CoreToast {
         actionLabel: actionLabel,
         onAction: onAction,
       ),
+      duration: _alertDuration(context, actionLabel),
     );
   }
 
   /// Shows a warning toast.
   ///
   /// [actionLabel] with [onAction] adds a text button such as `View`; taking
-  /// it fires [onAction] once and closes the toast.
+  /// it fires [onAction] once and closes the toast. The toast leaves after
+  /// 3 s, except one with [actionLabel] while a screen reader is on: that one
+  /// stays until it is closed or the action is taken.
   static void showWarning(
     BuildContext context,
     String message,
@@ -99,6 +107,7 @@ class CoreToast {
         actionLabel: actionLabel,
         onAction: onAction,
       ),
+      duration: _alertDuration(context, actionLabel),
     );
   }
 
@@ -230,6 +239,17 @@ class CoreToast {
       'is invisible to a screen reader, and a label with no action is a '
       'dead control.',
     );
+  }
+
+  static Duration? _alertDuration(BuildContext context, String? actionLabel) {
+    // With a screen reader on, the user moves one item at a time and may
+    // reach the action after 3 s, so the alert waits to be closed, as the
+    // receipt does.
+    final screenReaderOn =
+        MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
+    return actionLabel != null && screenReaderOn
+        ? null
+        : const Duration(seconds: 3);
   }
 
   static void _removeEntryOnce(OverlayEntry? entry) {
