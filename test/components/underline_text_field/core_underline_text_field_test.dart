@@ -521,6 +521,50 @@ void main() {
       });
     }
 
+    for (final size in CoreUnderlineTextFieldSize.values) {
+      testWidgets(
+          'with no label and an error line, a ${size.name} field is over '
+          '48 px and takes taps only where it is drawn', (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          buildTestApp(
+            SizedBox(
+              width: 372,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: kMinInteractiveDimension),
+                  CoreUnderlineTextField(
+                    size: size,
+                    focusNode: focusNode,
+                    errorText: 'Enter a number',
+                  ),
+                  const SizedBox(height: kMinInteractiveDimension),
+                ],
+              ),
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+        final field = tester.getRect(find.byType(CoreUnderlineTextField));
+        expect(field.height, greaterThan(kMinInteractiveDimension));
+
+        Future<bool> tapFocuses(double dy) async {
+          focusNode.unfocus();
+          await tester.pump();
+          await tester.tapAt(Offset(field.center.dx, dy));
+          await tester.pump();
+          return focusNode.hasFocus;
+        }
+
+        expect(await tapFocuses(field.top + 0.5), isTrue);
+        expect(await tapFocuses(field.bottom - 0.5), isTrue);
+        expect(await tapFocuses(field.top - 2), isFalse);
+        expect(await tapFocuses(field.bottom + 2), isFalse);
+      });
+    }
+
     testWidgets('hands over from its own focus node to a given one',
         (tester) async {
       final given = FocusNode();
