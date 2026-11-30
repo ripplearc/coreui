@@ -102,31 +102,49 @@ void main() {
       });
     }
 
-    testWidgets('a disabled button has no screen reader tap action',
-        (tester) async {
-      final handle = tester.ensureSemantics();
-      try {
-        var presses = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: CoreTheme.light(),
-            home: Scaffold(
-              body: CoreButton(
-                label: 'Save',
-                isDisabled: true,
-                onPressed: () => presses++,
+    for (final (name, isDisabled, hasCallback) in [
+      ('isDisabled', true, true),
+      ('a null onPressed', false, false),
+    ]) {
+      testWidgets(
+          'a button disabled by $name reads as disabled and has no tap action',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          var presses = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: CoreTheme.light(),
+              home: Scaffold(
+                body: CoreButton(
+                  label: 'Save',
+                  isDisabled: isDisabled,
+                  onPressed: hasCallback ? () => presses++ : null,
+                ),
               ),
             ),
-          ),
-        );
+          );
 
-        final node = tester.getSemantics(find.byType(CoreButton));
-        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
-        expect(presses, 0);
-      } finally {
-        handle.dispose();
-      }
-    });
+          expect(
+            tester.getSemantics(find.byType(CoreButton)),
+            matchesSemantics(
+              label: 'Save',
+              isButton: true,
+              isEnabled: false,
+              hasEnabledState: true,
+              hasTapAction: false,
+            ),
+          );
+
+          await tester.tap(find.byType(CoreButton), warnIfMissed: false);
+          await tester.pump();
+
+          expect(presses, 0);
+        } finally {
+          handle.dispose();
+        }
+      });
+    }
 
     testWidgets('semanticsLabel overrides label in the semantics tree',
         (tester) async {
