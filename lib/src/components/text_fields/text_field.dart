@@ -11,7 +11,9 @@ class CoreTextField extends StatelessWidget {
   /// Label inside the empty field that floats above it on focus or text.
   final String? label;
 
-  /// Text under the field after an info icon. Hidden when null.
+  /// Text under the field after an info icon. Hidden when null, and while
+  /// [errorTextList] or [errorWidgetList] is set: the error lines take its
+  /// place.
   final String? helperText;
 
   /// Grey text inside the empty field. With a [label] it shows only while
@@ -50,7 +52,8 @@ class CoreTextField extends StatelessWidget {
   /// message or null.
   final String? Function(String?)? validator;
 
-  /// Focus node for the field.
+  /// Lets the caller move focus to the field or listen for focus changes.
+  /// When null the field makes and keeps its own node.
   final FocusNode? focusNode;
 
   /// Text the field starts with when no [controller] is set.
@@ -74,7 +77,7 @@ class CoreTextField extends StatelessWidget {
   /// [isPhoneNumber] is true.
   final Widget? prefix;
 
-  /// Widget after the text.
+  /// Widget after the text. With [obscureText] it replaces the eye icon.
   final Widget? suffix;
 
   /// Prefix shown on the phone prefix button. Defaults to `+1`.

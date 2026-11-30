@@ -90,7 +90,9 @@ class CoreKeyboard extends StatefulWidget {
   /// [KeyType.action] runs right after.
   final ValueChanged<KeyType> onKeyTapped;
 
-  /// What the result key computes. Defaults to `=`.
+  /// Names the result; the result key shows that name in capitals. The
+  /// keyboard computes nothing; the caller does that in [onResultTapped].
+  /// Defaults to `=`.
   final ResultType result;
 
   /// Picks the unit keys: Yards, Feet and Inch for imperial (the default),
