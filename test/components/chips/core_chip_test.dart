@@ -1111,7 +1111,8 @@ void main() {
     }
 
     for (final size in CoreChipSize.values) {
-      testWidgets('in an Expanded, a tap on the ${size.name} close icon '
+      testWidgets(
+          'in an Expanded, a tap on the ${size.name} close icon '
           'removes the chip', (tester) async {
         await pumpExpandedChip(tester, size: size);
 
@@ -1125,7 +1126,8 @@ void main() {
       });
     }
 
-    testWidgets('in an Expanded, right to left, a tap on the close icon '
+    testWidgets(
+        'in an Expanded, right to left, a tap on the close icon '
         'removes the chip', (tester) async {
       await pumpExpandedChip(tester, textDirection: TextDirection.rtl);
 
@@ -1147,7 +1149,8 @@ void main() {
     });
 
     for (final direction in TextDirection.values) {
-      testWidgets('in an Expanded, the ${direction.name} chip starts at the '
+      testWidgets(
+          'in an Expanded, the ${direction.name} chip starts at the '
           'start edge', (tester) async {
         await pumpExpandedChip(tester, textDirection: direction);
 
@@ -1162,7 +1165,8 @@ void main() {
       });
     }
 
-    testWidgets('a focused close button that goes away and comes back has '
+    testWidgets(
+        'a focused close button that goes away and comes back has '
         'no ring', (tester) async {
       await pumpExpandedChip(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
