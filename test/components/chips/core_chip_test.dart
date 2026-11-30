@@ -389,6 +389,90 @@ void main() {
       expect(border.top.color, colors.lineHighlight);
     });
 
+    group('when the parent changes the focusNode', () {
+      final selected = ValueNotifier<bool>(false);
+
+      Future<void> pumpChip(WidgetTester tester, FocusNode? focusNode) =>
+          tester.pumpWidget(
+            MaterialApp(
+              theme: CoreTheme.light(),
+              home: Scaffold(
+                body: CoreChip(
+                  label: 'Focus Chip',
+                  selected: selected,
+                  focusNode: focusNode,
+                ),
+              ),
+            ),
+          );
+
+      Color borderColor(WidgetTester tester) {
+        final container = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(CoreChip),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        return ((container.decoration as BoxDecoration).border as Border)
+            .top
+            .color;
+      }
+
+      Color highlight(WidgetTester tester) =>
+          AppColorsExtension.of(tester.element(find.byType(CoreChip)))
+              .lineHighlight;
+
+      testWidgets('the new node focuses the chip and the old one does not',
+          (tester) async {
+        final first = FocusNode();
+        final second = FocusNode();
+        addTearDown(first.dispose);
+        addTearDown(second.dispose);
+
+        await pumpChip(tester, first);
+        await pumpChip(tester, second);
+        first.requestFocus();
+        await tester.pump();
+        expect(first.hasFocus, isFalse);
+        expect(borderColor(tester), isNot(highlight(tester)));
+
+        second.requestFocus();
+        await tester.pump();
+        expect(second.hasFocus, isTrue);
+        expect(borderColor(tester), highlight(tester));
+      });
+
+      testWidgets(
+          'dropping the given node leaves it usable and Tab still '
+          'focuses the chip', (tester) async {
+        final given = FocusNode();
+        addTearDown(given.dispose);
+
+        await pumpChip(tester, given);
+        await pumpChip(tester, null);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(given.hasFocus, isFalse);
+        expect(borderColor(tester), highlight(tester));
+      });
+
+      testWidgets('a node given later takes over from the chip\'s own node',
+          (tester) async {
+        final given = FocusNode();
+        addTearDown(given.dispose);
+
+        await pumpChip(tester, null);
+        await pumpChip(tester, given);
+        given.requestFocus();
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(borderColor(tester), highlight(tester));
+      });
+    });
+
     testWidgets('focused state overridden by pressed state',
         (WidgetTester tester) async {
       final selected = ValueNotifier<bool>(false);

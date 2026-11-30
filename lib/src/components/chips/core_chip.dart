@@ -173,7 +173,10 @@ class CoreChip extends StatefulWidget {
 class _CoreChipState extends State<CoreChip> {
   final ValueNotifier<bool> _pressed = ValueNotifier(false);
   final ValueNotifier<bool> _highlighted = ValueNotifier(false);
-  late final FocusNode _focusNode;
+  FocusNode? _ownFocusNode;
+
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownFocusNode ??= FocusNode());
   final ValueNotifier<bool> _focused = ValueNotifier(false);
   bool _isCloseFocused = false;
 
@@ -199,7 +202,6 @@ class _CoreChipState extends State<CoreChip> {
   @override
   void initState() {
     super.initState();
-    _focusNode = widget.focusNode ?? FocusNode();
     _focusNode.addListener(_handleFocusChange);
     _focused.value = _focusNode.hasFocus;
   }
@@ -207,6 +209,14 @@ class _CoreChipState extends State<CoreChip> {
   @override
   void didUpdateWidget(CoreChip oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.focusNode != oldWidget.focusNode) {
+      // Move the listener to the new node. The chip's own node is kept until
+      // dispose, so it is never disposed while the InkWell still holds it.
+      (oldWidget.focusNode ?? _ownFocusNode)
+          ?.removeListener(_handleFocusChange);
+      _focusNode.addListener(_handleFocusChange);
+      _focused.value = _focusNode.hasFocus;
+    }
     // The × leaves the tree without calling onFocusChange(false), so the
     // ring would come back with it.
     if (!_hasCloseIcon) _isCloseFocused = false;
@@ -217,9 +227,7 @@ class _CoreChipState extends State<CoreChip> {
     _pressed.dispose();
     _highlighted.dispose();
     _focusNode.removeListener(_handleFocusChange);
-    if (widget.focusNode == null) {
-      _focusNode.dispose();
-    }
+    _ownFocusNode?.dispose();
     _focused.dispose();
     super.dispose();
   }
