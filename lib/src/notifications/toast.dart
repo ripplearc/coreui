@@ -25,12 +25,20 @@ class CoreToast {
   static bool _disableTimers = false;
 
   /// Shows an error toast.
+  ///
+  /// [actionLabel] with [onAction] adds a text button such as `View`; taking
+  /// it fires [onAction] once and closes the toast. The toast leaves after
+  /// 3 s, except one with [actionLabel] while a screen reader is on: that one
+  /// stays until it is closed or the action is taken.
   static void showError(
     BuildContext context,
     String message,
     String closeLabel, {
     String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
+    _assertActionTravelsWithItsLabel(actionLabel, onAction);
     _showWithDismiss(
       context,
       (dismiss) => Toast.error(
@@ -38,17 +46,28 @@ class CoreToast {
         closeLabel: closeLabel,
         title: title,
         onClose: dismiss,
+        actionLabel: actionLabel,
+        onAction: onAction,
       ),
+      duration: _alertDuration(context, actionLabel),
     );
   }
 
   /// Shows a success toast.
+  ///
+  /// [actionLabel] with [onAction] adds a text button such as `View`; taking
+  /// it fires [onAction] once and closes the toast. The toast leaves after
+  /// 3 s, except one with [actionLabel] while a screen reader is on: that one
+  /// stays until it is closed or the action is taken.
   static void showSuccess(
     BuildContext context,
     String message,
     String closeLabel, {
     String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
+    _assertActionTravelsWithItsLabel(actionLabel, onAction);
     _showWithDismiss(
       context,
       (dismiss) => Toast.success(
@@ -56,17 +75,28 @@ class CoreToast {
         closeLabel: closeLabel,
         title: title,
         onClose: dismiss,
+        actionLabel: actionLabel,
+        onAction: onAction,
       ),
+      duration: _alertDuration(context, actionLabel),
     );
   }
 
   /// Shows a warning toast.
+  ///
+  /// [actionLabel] with [onAction] adds a text button such as `View`; taking
+  /// it fires [onAction] once and closes the toast. The toast leaves after
+  /// 3 s, except one with [actionLabel] while a screen reader is on: that one
+  /// stays until it is closed or the action is taken.
   static void showWarning(
     BuildContext context,
     String message,
     String closeLabel, {
     String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
+    _assertActionTravelsWithItsLabel(actionLabel, onAction);
     _showWithDismiss(
       context,
       (dismiss) => Toast.warning(
@@ -74,7 +104,10 @@ class CoreToast {
         closeLabel: closeLabel,
         title: title,
         onClose: dismiss,
+        actionLabel: actionLabel,
+        onAction: onAction,
       ),
+      duration: _alertDuration(context, actionLabel),
     );
   }
 
@@ -194,6 +227,29 @@ class CoreToast {
       },
       duration: duration,
     );
+  }
+
+  static void _assertActionTravelsWithItsLabel(
+    String? actionLabel,
+    VoidCallback? onAction,
+  ) {
+    assert(
+      (actionLabel == null) == (onAction == null),
+      'actionLabel and onAction travel together: an action with no label '
+      'is invisible to a screen reader, and a label with no action is a '
+      'dead control.',
+    );
+  }
+
+  static Duration? _alertDuration(BuildContext context, String? actionLabel) {
+    // With a screen reader on, the user moves one item at a time and may
+    // reach the action after 3 s, so the alert waits to be closed, as the
+    // receipt does.
+    final screenReaderOn =
+        MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
+    return actionLabel != null && screenReaderOn
+        ? null
+        : const Duration(seconds: 3);
   }
 
   static void _removeEntryOnce(OverlayEntry? entry) {

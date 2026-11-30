@@ -246,6 +246,29 @@ The Toast component includes semantic labels for accessibility:
     - Receipt secondary label: `CoreTypography.bodyLargeSemiBold` in `textLink` at 85 % opacity
 - Receipt action: `CoreButton`, `primary`, `CoreButtonSize.large` (48 dp), not full width
 
+## Showing an alert through CoreToast
+
+`CoreToast.showError`, `showSuccess` and `showWarning` take the same optional
+`actionLabel` with `onAction` as the alerts:
+
+```dart
+CoreToast.showError(
+  context,
+  'Upload failed',
+  'Close',
+  actionLabel: 'View',
+  onAction: controller.openUploadDetails,
+);
+```
+
+The helper passes its own `onClose`, so taking `View` fires `onAction` once and
+removes the alert. The alert leaves after 3 s, except while a screen reader is
+on: then an alert with `View` stays until the user closes it or takes `View`, as
+the receipt does, so a screen-reader user can reach it. An alert with no `View`
+still leaves after 3 s. An `actionLabel` without `onAction`, or
+the other way round, fails an assert at the call, before the toast already on
+screen is removed.
+
 ## Showing a receipt through CoreToast
 
 `CoreToast.showReceipt` puts a receipt in the overlay and wires its dismissal:
