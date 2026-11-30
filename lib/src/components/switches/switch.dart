@@ -138,32 +138,40 @@ class _SwitchConstants {
 ///   inactiveColor: Colors.purple,
 /// )
 /// ```
-///
-/// [value] is the current state of the switch (true = active/on, false = inactive/off).
-/// [onChanged] is the callback function when the switch is toggled. Null
-/// disables the switch.
-/// [type] determines the switch's visual style and default colors.
-/// [activeLabel] is the text displayed when the switch is in the active state.
-/// [inactiveLabel] is the text displayed when the switch is in the inactive state.
-/// [inactiveColor] overrides the default inactive color for the switch type.
-/// The Show Hide defaults ("Hide" and "Show") are English; pass localized
-/// [activeLabel] and [inactiveLabel] in a localized app.
-/// [semanticLabel] is the name a screen reader reads; without it a labelled
-/// switch reads its current label and a compact switch has no name.
 class CoreSwitch extends StatelessWidget {
+  /// Whether the switch is on. The caller keeps it and updates it from
+  /// [onChanged].
   final bool value;
+
+  /// Called with the new value on a tap, Enter or Space. Null disables the
+  /// switch: it ignores taps, Tab skips it and it draws the disabled colours.
   final ValueChanged<bool>? onChanged;
+
+  /// Colours of the switch, and the width of a labelled one: 71 px for
+  /// [CoreSwitchType.normal] and [CoreSwitchType.lock], 77 px for
+  /// [CoreSwitchType.imperial], and 72 by 32 px for
+  /// [CoreSwitchType.showHide]. Defaults to [CoreSwitchType.normal].
   final CoreSwitchType type;
 
+  /// Text inside the track while [value] is true. Null shows none, except on
+  /// a [CoreSwitchType.showHide] switch, which shows "Show". When neither
+  /// label is set, a switch other than Show Hide is the compact 32 px one.
   final String? activeLabel;
+
+  /// Text inside the track while [value] is false. Null shows none, except
+  /// on a [CoreSwitchType.showHide] switch, which shows "Hide". The Show Hide
+  /// defaults are English; pass both labels in a localized app.
   final String? inactiveLabel;
 
+  /// Replaces the [type]'s colour for the off thumb, border and text of an
+  /// enabled switch. Null keeps the [type]'s colours.
   final Color? inactiveColor;
 
   /// The name a screen reader reads. Without it a labelled switch reads its
   /// current label and a compact switch has no name.
   final String? semanticLabel;
 
+  /// Creates a switch that the caller turns on and off through [value].
   const CoreSwitch({
     super.key,
     required this.value,
