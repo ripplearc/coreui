@@ -28,7 +28,8 @@ class CoreFilterChip extends StatefulWidget {
   /// The text label displayed inside the chip.
   final String label;
 
-  /// Called when the chip is tapped. If null, the chip is non-interactive.
+  /// Called when the chip is tapped. Null disables the chip: it draws the
+  /// disabled look, Tab skips it and a screen reader reads it as disabled.
   final VoidCallback? onTap;
 
   /// Accessibility label for the chip. Defaults to [label].
