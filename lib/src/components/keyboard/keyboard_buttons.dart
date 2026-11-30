@@ -163,7 +163,8 @@ class CoreUnitButton extends StatelessWidget {
 
   /// Height in px. When null the key takes the height its parent gives,
   /// the label keeps its theme size, and the [UnitType.divideSymbol] key
-  /// draws no icon.
+  /// draws no icon. A null height needs a parent that limits the height;
+  /// the key then fills all of it.
   final double? height;
 
   /// Supplies the screen-reader label through
@@ -263,7 +264,8 @@ class CoreControlButton extends StatelessWidget {
 
   /// Height in px. When null the key takes the height its parent gives,
   /// the label keeps its theme size, and a key with an icon (delete, clear
-  /// all) draws no icon.
+  /// all) draws no icon. A null height needs a parent that limits the
+  /// height; the key then fills all of it.
   final double? height;
 
   /// Creates a round control key.
@@ -345,7 +347,9 @@ class CoreResultButton extends StatelessWidget {
   /// The [Key] the rendered result button carries: `calc_key_result`.
   static const Key testKey = ValueKey('calc_key_result');
 
-  /// The result the key computes; its label is shown in capitals.
+  /// Names the result. Its label, in capitals, is the key's label unless
+  /// [customLabel] replaces it. The key computes nothing; the caller does
+  /// that in [onTap].
   final ResultType resultType;
 
   /// Called when the key is tapped.
@@ -366,7 +370,8 @@ class CoreResultButton extends StatelessWidget {
   final double? width;
 
   /// Height in px. When null the key takes the height its parent gives,
-  /// and the label keeps its theme size.
+  /// and the label keeps its theme size. A null height needs a parent that
+  /// limits the height; the key then fills all of it.
   final double? height;
 
   /// Creates the round result key.

@@ -8,6 +8,10 @@ import 'keyboard_models.dart';
 
 /// A tile widget for displaying a single function key.
 ///
+/// A screen reader announces [KeyType.semanticLabel] when the key has one,
+/// and the face [KeyType.label] otherwise. The face is left out of the
+/// node, so the name is announced once.
+///
 /// The rendered tile carries [KeyType.resolvedTestKey] (`calc_key_<id>`, or
 /// [KeyType.testKey]) for Patrol and widget tests.
 class FunctionKeyTile extends StatefulWidget {
@@ -21,8 +25,7 @@ class FunctionKeyTile extends StatefulWidget {
   final bool hasPadding;
 
   /// Screen-reader hint, in the app's own words. When null the tile
-  /// announces no hint. The tile announces [KeyType.semanticLabel] when the
-  /// key has one, and the face [KeyType.label] otherwise.
+  /// announces no hint.
   final String? customHint;
 
   /// Creates a function key tile.
