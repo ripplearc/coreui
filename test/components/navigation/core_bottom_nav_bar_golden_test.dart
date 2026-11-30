@@ -105,6 +105,30 @@ class _Harness3Tab extends StatelessWidget {
   }
 }
 
+class _HarnessFullWidth extends StatelessWidget {
+  const _HarnessFullWidth({required this.selectedIndex});
+
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorsExtension.create();
+    return MaterialApp(
+      home: Scaffold(
+        backgroundColor: colors.pageBackground,
+        body: const SizedBox.shrink(),
+        bottomNavigationBar: CoreBottomNavBar(
+          tabs: _tabs,
+          selectedIndex: selectedIndex,
+          onTabSelected: (_) {},
+          animationDuration: const Duration(milliseconds: 1),
+          onActionButtonPressed: () {},
+        ),
+      ),
+    );
+  }
+}
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -140,4 +164,25 @@ void main() {
       matchesGoldenFile('goldens/core_bottom_nav_bar_3tab_default.png'),
     );
   });
+
+  // On narrow bars the side padding gives way first so every inactive tab
+  // keeps 48 dp: about 1.8 dp at 360 dp, and none from 344 dp down.
+  for (final (width, selectedIndex, name) in [
+    (360.0, 0, '360_first_tab'),
+    (360.0, _tabs.length - 1, '360_last_tab'),
+    (328.0, 0, '328_first_tab'),
+  ]) {
+    testWidgets('CoreBottomNavBar $name', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 200);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_HarnessFullWidth(selectedIndex: selectedIndex));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(CoreBottomNavBar),
+        matchesGoldenFile('goldens/core_bottom_nav_bar_$name.png'),
+      );
+    });
+  }
 }
