@@ -431,7 +431,8 @@ void main() {
 
     for (final size in CoreUnderlineTextFieldSize.values) {
       for (final maxLines in [1, 3]) {
-        testWidgets('with no label, a ${size.name} field with maxLines '
+        testWidgets(
+            'with no label, a ${size.name} field with maxLines '
             '$maxLines takes taps over 48 px and no further', (tester) async {
           final focusNode = FocusNode();
           addTearDown(focusNode.dispose);
@@ -478,7 +479,8 @@ void main() {
     }
 
     for (final gap in [0.0, 4.0, 8.0]) {
-      testWidgets('with no label and a ${gap}px gap between two fields, a tap '
+      testWidgets(
+          'with no label and a ${gap}px gap between two fields, a tap '
           'on either field focuses that field', (tester) async {
         final upper = FocusNode();
         final lower = FocusNode();
