@@ -73,6 +73,45 @@ final result = await CoreValueEditorSheet.showSingleValue(
 - **Validation blocks the commit.** `validator` runs against every field on
   submit. A non-null return is shown beneath the offending field and the sheet
   stays open. Editing that field clears its message.
+- **The app can answer the commit before the sheet closes.** `onSubmit`
+  (multi-column, with the `SizeEntryResult`) or `onSubmitValue` (single value,
+  with the `CoreValueEditorResult`) is awaited on Add or Update once the
+  validator passed. While it runs the commit key is disabled and the fields
+  hold: a second tap, a digit, a control key or a unit key does nothing, so
+  the result is what the fields show. `null` closes the sheet with that
+  result, as a plain commit does. A `CoreValueEditorError` keeps the sheet
+  open with every field and the unit as typed, and the commit key answers
+  again at once. Its `title` and `message` show above the fields, inside
+  their scroll area, as a `CoreInlineErrorRow`: one live region a screen
+  reader announces. The next digit, control or unit key clears it. A
+  callback or future that throws keeps the sheet open the same way with no
+  message, and the error goes to `FlutterError.reportError`. The user can
+  dismiss the sheet while the app is still answering; the answer then goes
+  nowhere and the `show` future resolves with `null`, though an error the
+  future throws later is still reported. In single-value mode `onSaved` is
+  called only once the answer is `null`. Without a callback the sheet closes
+  on the commit as before.
+
+  ```dart
+  final result = await CoreValueEditorSheet.show(
+    context: context,
+    titles: [l10n.length, l10n.width],
+    addSizeTitle: l10n.addSize,
+    editSizeTitle: l10n.editSize,
+    resultLabel: l10n.add,
+    unitOptions: const ['m', 'cm', 'mm'],
+    unitGroupLabel: l10n.unit,
+    onSubmit: (result) async {
+      final added = await store.addSize(result.values);
+      return added
+          ? null
+          : CoreValueEditorError(
+              title: l10n.sizeNotAdded,
+              message: l10n.sizeNotAddedTryAgain,
+            );
+    },
+  );
+  ```
 - **Focus drives input.** Digits, operators and control actions all land in
   whichever field currently has focus; the first field takes focus on open.
 - **Rebuilds are safe.** Changing the length of `titles` on an already-mounted
@@ -98,7 +137,17 @@ final result = await CoreValueEditorSheet.showSingleValue(
 | `keyboardSemantics` | `CoreKeyboardSemantics` | `CoreKeyboardSemantics.english` | The screen-reader strings of the keyboard the sheet embeds. Pass the app's localised set. |
 | `keyboardLabels` | `CoreKeyboardLabels` | `CoreKeyboardLabels.english` | The visible words of that keyboard that are not a key's face ("View all", the "… group" headers, the sheet's title, "Measurement System", "Imperial" / "Metric"). Pass the app's localised set. |
 | `validator` | `String? Function(String)?` | `null` | Returns a message to reject a value and keep the sheet open. |
-| `onSaved` | `void Function(String, String?)?` | `null` | Single-value mode only: the committed value and selected unit. |
+| `onSaved` | `void Function(String, String?)?` | `null` | Single-value mode only: the committed value and selected unit. With `onSubmitValue`, called only once the answer is `null`. |
+| `onSubmit` | `CoreSizeEntrySubmit?` | `null` | Multi-column mode only: `Future<CoreValueEditorError?> Function(SizeEntryResult)`, awaited on the commit with the key disabled and the fields held. `null` closes the sheet; an error keeps it open and shows above the fields; a throw keeps it open with no message. |
+| `onSubmitValue` | `CoreValueEditorSubmit?` | `null` | Single-value mode only: the same for `CoreValueEditorResult`. `showSingleValue` takes it as `onSubmit`. |
+| `submitErrorKey` | `Key` (static) | `value_editor_submit_error` | The key of the error block a refused commit shows, for Patrol and widget tests. |
+
+### `CoreValueEditorError`
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `title` | `String?` | The short lead above the message — "Size not added" — or null for a message on its own. An empty or whitespace-only string counts as null. |
+| `message` | `String` | The line that says what to do — "This size was not added. Try again." Must not be empty or only whitespace (asserted, so the constructor is not `const`). |
 
 ### `CoreValueEditorResult`
 

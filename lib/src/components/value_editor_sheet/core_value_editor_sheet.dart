@@ -56,6 +56,42 @@ class CoreValueEditorResult {
   final String? unit;
 }
 
+/// Why a commit the sheet handed to the app was not taken, shown above the
+/// fields while the sheet stays open with every value as typed.
+///
+/// The app returns it from [CoreValueEditorSheet.onSubmit] or
+/// [CoreValueEditorSheet.onSubmitValue] when its store refused the value —
+/// "Size not added" / "This size was not added. Try again." — and `null` when
+/// the commit went through. Both texts are the app's, already localised.
+class CoreValueEditorError {
+  /// Creates the message the sheet shows for a refused commit. [message]
+  /// must not be empty or only whitespace. Not `const`: the assert trims.
+  CoreValueEditorError({required this.message, this.title})
+      : assert(
+          message.trim().isNotEmpty,
+          'CoreValueEditorError: message is required.',
+        );
+
+  /// The line that says what to do — "This size was not added. Try again."
+  final String message;
+
+  /// The short lead above [message] — "Size not added" — or `null` for a
+  /// message on its own. An empty or whitespace-only string counts as null.
+  final String? title;
+}
+
+/// What the app answers a size-row commit with: `null` to let the sheet close,
+/// or the [CoreValueEditorError] to show while it stays open.
+typedef CoreSizeEntrySubmit = Future<CoreValueEditorError?> Function(
+  SizeEntryResult result,
+);
+
+/// What the app answers a single-value commit with: `null` to let the sheet
+/// close, or the [CoreValueEditorError] to show while it stays open.
+typedef CoreValueEditorSubmit = Future<CoreValueEditorError?> Function(
+  CoreValueEditorResult result,
+);
+
 /// Renamed to [CoreValueEditorSheet].
 @Deprecated(
   'Renamed to CoreValueEditorSheet; this alias is removed in the next release.',
@@ -74,6 +110,9 @@ typedef SizeEntryBottomSheet = CoreValueEditorSheet;
 ///   [CoreValueEditorResult] through the future returned by
 ///   [showSingleValue]. [onSaved] is an additional notification on the way
 ///   past, for a sheet embedded outside a modal route.
+///
+/// A commit can wait for the app's answer through [onSubmit] or
+/// [onSubmitValue] before the sheet closes.
 ///
 /// The equals key never names itself: [resultLabel] is required and reaches
 /// [CoreKeyboard.customResultLabel] unchanged, so "Add" and "Update" are the
@@ -122,6 +161,7 @@ class CoreValueEditorSheet extends StatefulWidget {
     this.keyboardSemantics = CoreKeyboardSemantics.english,
     this.keyboardLabels = CoreKeyboardLabels.english,
     this.validator,
+    this.onSubmit,
   })  : assert(
           unitOptions == null || unitGroupLabel != null,
           _unitLabelRequired,
@@ -137,6 +177,7 @@ class CoreValueEditorSheet extends StatefulWidget {
         title = null,
         initialValue = null,
         onSaved = null,
+        onSubmitValue = null,
         isSingleValue = false;
 
   /// Creates the single-value editor: one field, one label, one optional unit.
@@ -154,6 +195,7 @@ class CoreValueEditorSheet extends StatefulWidget {
     this.keyboardLabels = CoreKeyboardLabels.english,
     this.validator,
     this.onSaved,
+    this.onSubmitValue,
   })  : assert(
           unitOptions == null || unitGroupLabel != null,
           _unitLabelRequired,
@@ -168,6 +210,7 @@ class CoreValueEditorSheet extends StatefulWidget {
         initialIndex = null,
         addSizeTitle = '',
         editSizeTitle = '',
+        onSubmit = null,
         isSingleValue = true;
 
   /// The initial size data to populate the form with if editing an existing
@@ -239,12 +282,32 @@ class CoreValueEditorSheet extends StatefulWidget {
   final String? Function(String value)? validator;
 
   /// Called with the committed value and unit in single-value mode, just
-  /// before the sheet pops.
+  /// before the sheet pops, and so only once [onSubmitValue], when set, has
+  /// answered `null`.
   ///
   /// The commit itself comes back through the future from [showSingleValue];
   /// this is the way to hear about it when the sheet was built directly rather
   /// than opened by that helper.
   final void Function(String value, String? unit)? onSaved;
+
+  /// Multi-column mode: asked whether to take the [SizeEntryResult] once the
+  /// validator passed, before the sheet closes. While it runs the commit key
+  /// is disabled and the fields hold: a second tap, and any key typed
+  /// meanwhile, does nothing, so the result is what the fields show. `null`
+  /// closes the sheet with that result; a [CoreValueEditorError] keeps it
+  /// open with every field and the unit as typed, shows the error above the
+  /// fields until the next key, and the commit key answers again at once. A
+  /// callback or future that throws keeps the sheet open the same way, with
+  /// no message, and its error goes to [FlutterError.reportError]. A sheet
+  /// dismissed while the app answers takes no answer, though an error the
+  /// future throws later is still reported. Without it the sheet closes on
+  /// the commit as before.
+  final CoreSizeEntrySubmit? onSubmit;
+
+  /// Single-value mode: the same question for the [CoreValueEditorResult],
+  /// answered the same way as [onSubmit]. [onSaved] is called only once the
+  /// answer is `null`.
+  final CoreValueEditorSubmit? onSubmitValue;
 
   /// Opens the sheet as a modal bottom sheet and returns what the user
   /// submitted, or null if they dismissed it.
@@ -258,7 +321,8 @@ class CoreValueEditorSheet extends StatefulWidget {
   /// [editSizeTitle] and pre-fills each field from the row's values. Leave it
   /// null to add, which titles the sheet [addSizeTitle] and starts empty.
   /// [initialIndex] is carried through untouched, so the caller can tell which
-  /// row came back.
+  /// row came back. [onSubmit] lets the caller answer the commit before the
+  /// sheet closes; see [CoreValueEditorSheet.onSubmit].
   static Future<SizeEntryResult?> show({
     required BuildContext context,
     CoreSizeCardData? initialData,
@@ -273,6 +337,7 @@ class CoreValueEditorSheet extends StatefulWidget {
     CoreKeyboardSemantics keyboardSemantics = CoreKeyboardSemantics.english,
     CoreKeyboardLabels keyboardLabels = CoreKeyboardLabels.english,
     String? Function(String value)? validator,
+    CoreSizeEntrySubmit? onSubmit,
   }) {
     return showModalBottomSheet<SizeEntryResult>(
       context: context,
@@ -290,12 +355,14 @@ class CoreValueEditorSheet extends StatefulWidget {
         keyboardSemantics: keyboardSemantics,
         keyboardLabels: keyboardLabels,
         validator: validator,
+        onSubmit: onSubmit,
       ),
     );
   }
 
   /// Opens the single-value editor and resolves with what the user committed,
-  /// or null if they dismissed the sheet.
+  /// or null if they dismissed the sheet. [onSubmit] is the sheet's
+  /// [onSubmitValue]: the future resolves only once it answered `null`.
   static Future<CoreValueEditorResult?> showSingleValue({
     required BuildContext context,
     required String title,
@@ -310,6 +377,7 @@ class CoreValueEditorSheet extends StatefulWidget {
     CoreKeyboardLabels keyboardLabels = CoreKeyboardLabels.english,
     String? Function(String value)? validator,
     void Function(String value, String? unit)? onSaved,
+    CoreValueEditorSubmit? onSubmit,
   }) {
     return showModalBottomSheet<CoreValueEditorResult>(
       context: context,
@@ -327,9 +395,14 @@ class CoreValueEditorSheet extends StatefulWidget {
         keyboardLabels: keyboardLabels,
         validator: validator,
         onSaved: onSaved,
+        onSubmitValue: onSubmit,
       ),
     );
   }
+
+  /// The [Key] of the error block a refused commit shows above the fields:
+  /// `value_editor_submit_error`, for Patrol and widget tests.
+  static const Key submitErrorKey = Key('value_editor_submit_error');
 
   /// Whether this sheet edits a single labelled value rather than a size row.
   ///
@@ -350,6 +423,8 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
   late GroupNameType _unitGroupName;
   late List<FunctionGroup> _unitGroups;
   String? _selectedUnit;
+  CoreValueEditorError? _submitError;
+  bool _isSubmitting = false;
   List<String> get _unitOptions => widget.unitOptions ?? const [];
 
   @override
@@ -380,9 +455,6 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     });
   }
 
-  // The text a field starts with: the edited row's value for that column, or
-  // empty when adding. Shared with the grow path in didUpdateWidget, which
-  // would otherwise hand back blanks for columns the row already filled.
   String _initialTextAt(int index) {
     if (widget.isSingleValue) return widget.initialValue ?? '';
     final data = widget.initialData;
@@ -467,17 +539,20 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     super.dispose();
   }
 
-  // Drops the message pinned under the field being edited, so a corrected
-  // value stops showing the error it no longer earns.
   void _clearActiveError() {
-    if (_activeIndex < 0 || _activeIndex >= _errors.length) return;
-    if (_errors[_activeIndex] == null) return;
+    final hadSubmitError = _submitError != null;
+    final hasFieldError = _activeIndex >= 0 &&
+        _activeIndex < _errors.length &&
+        _errors[_activeIndex] != null;
+    if (!hadSubmitError && !hasFieldError) return;
     setState(() {
-      _errors[_activeIndex] = null;
+      _submitError = null;
+      if (hasFieldError) _errors[_activeIndex] = null;
     });
   }
 
   void _insertText(String input) {
+    if (_isSubmitting) return;
     _clearActiveError();
     if (_activeIndex >= 0 && _activeIndex < _controllers.length) {
       final controller = _controllers[_activeIndex];
@@ -505,6 +580,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
   }
 
   void _onControlAction(ControlAction action) {
+    if (_isSubmitting) return;
     _clearActiveError();
     if (_activeIndex >= 0 && _activeIndex < _controllers.length) {
       final controller = _controllers[_activeIndex];
@@ -536,9 +612,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     }
   }
 
-  // Runs the validator over every field, publishes the messages, and reports
-  // whether the sheet may close.
-  bool _validate() {
+  bool _validateAndShowErrors() {
     final validator = widget.validator;
     if (validator == null) return true;
 
@@ -551,30 +625,61 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     return errors.every((error) => error == null);
   }
 
-  void _submit() {
-    if (!_validate()) return;
+  Future<void> _submit() async {
+    if (_isSubmitting || !_validateAndShowErrors()) return;
 
     if (widget.isSingleValue) {
       final value = _controllers.first.text;
-      widget.onSaved?.call(value, _selectedUnit);
-      Navigator.of(context).pop(
-        CoreValueEditorResult(value: value, unit: _selectedUnit),
-      );
+      final result = CoreValueEditorResult(value: value, unit: _selectedUnit);
+      if (!await _appTakes(widget.onSubmitValue, result) || !mounted) return;
+      widget.onSaved?.call(result.value, result.unit);
+      Navigator.of(context).pop(result);
       return;
     }
 
-    final values = _controllers.map((c) => c.text).toList();
-    Navigator.of(context).pop(SizeEntryResult(
-      values: values,
+    final result = SizeEntryResult(
+      values: _controllers.map((c) => c.text).toList(),
       intent: widget.initialData == null
           ? SizeOperationIntent.add
           : SizeOperationIntent.edit,
       index: widget.initialIndex,
-    ));
+    );
+    if (!await _appTakes(widget.onSubmit, result) || !mounted) return;
+    Navigator.of(context).pop(result);
   }
 
-  // The asterisk marks the value as required, matching the design's `Length*`
-  // and `Rate*`.
+  Future<bool> _appTakes<T>(
+    Future<CoreValueEditorError?> Function(T result)? onSubmit,
+    T result,
+  ) async {
+    if (onSubmit == null) return true;
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
+    CoreValueEditorError? error;
+    var threw = false;
+    try {
+      error = await onSubmit(result);
+    } catch (exception, stack) {
+      threw = true;
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: exception,
+        stack: stack,
+        library: 'ripplearc_coreui',
+        context: ErrorDescription(
+          "while CoreValueEditorSheet waited for the app's answer",
+        ),
+      ));
+    }
+    if (!mounted) return false;
+    setState(() {
+      _isSubmitting = false;
+      _submitError = error;
+    });
+    return !threw && error == null;
+  }
+
   Widget _buildTextField(int index) {
     final error = _errors[index];
     return CoreTextField(
@@ -627,12 +732,8 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     return rows;
   }
 
-  // The unit row is the keyboard's own function strip: one key per entry in
-  // unitOptions, or no strip at all when the caller supplied none.
-  // Held rather than rebuilt per frame. CoreKeyboard compares allGroups by
-  // identity, so a fresh list on every build reports a change on every
-  // keystroke and posts a refresh of its open function sheet for nothing.
   void _rebuildUnitGroups() {
+    // Kept between builds: CoreKeyboard compares allGroups by identity.
     _unitGroupName = GroupNameType(
       id: 'Unit',
       label: widget.unitGroupLabel ?? '',
@@ -656,40 +757,30 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
           ];
   }
 
-  // Single-value mode reports the unit as its own field, so the label must not
-  // also land in the text — otherwise a commit carries the unit twice and a
-  // round-trip through initialValue compounds it ('12.3cm' -> '12.3cmcm').
-  // Multi-column mode has no unit field on SizeEntryResult and has always
-  // spelled the unit inline ('47.24in'), so it keeps inserting.
   void _onUnitKeyTapped(KeyType key) {
     if (widget.isSingleValue) {
+      // Kept out of the text, or a round-trip reads '12.3cm' as '12.3cmcm'.
       _selectUnit(key.id);
       return;
     }
     _insertText(key.label);
   }
 
-  // CoreKeyboard renders its own unit column (Yards/Feet/Inch, or the metric
-  // set) below the function strip, and it cannot be hidden. It has to obey the
-  // same rule: typing 'Inch' into the value is exactly the corruption
-  // single-value mode exists to avoid — a commit of '12.3Inch' that compounds
-  // on the next round-trip through initialValue.
-  //
-  // The divide symbol is the one key that never becomes a unit: it composes
-  // compound units inside the text ('ft/in'), which is a multi-column idea.
-  // Single-value mode drops it rather than reporting '/' as the unit.
   void _onUnitSelected(UnitType unit) {
     if (!widget.isSingleValue) {
       _insertText(unit.label);
       return;
     }
+    // ÷ composes compound units ('ft/in'), which only multi-column mode has.
     if (unit == UnitType.divideSymbol) return;
     _selectUnit(unit.label);
   }
 
   void _selectUnit(String unit) {
+    if (_isSubmitting) return;
     setState(() {
       _selectedUnit = unit;
+      _submitError = null;
     });
   }
 
@@ -701,6 +792,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
         (widget.initialData != null
             ? widget.editSizeTitle
             : widget.addSizeTitle);
+    final submitError = _submitError;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -717,39 +809,61 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(CoreSpacing.space4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: CoreSpacing.space8,
-                      height: CoreSpacing.space1,
-                      decoration: BoxDecoration(
-                        color: colors.lineDarkOutline,
-                        borderRadius: BorderRadius.circular(CoreSpacing.space1),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.all(CoreSpacing.space4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: CoreSpacing.space8,
+                        height: CoreSpacing.space1,
+                        decoration: BoxDecoration(
+                          color: colors.lineDarkOutline,
+                          borderRadius:
+                              BorderRadius.circular(CoreSpacing.space1),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: CoreSpacing.space4),
-                  Text(
-                    title,
-                    style: typography.bodyLargeSemiBold
-                        .copyWith(color: colors.textHeadline),
-                  ),
-                  const SizedBox(height: CoreSpacing.space4),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(context).size.height * 0.35,
+                    const SizedBox(height: CoreSpacing.space4),
+                    Text(
+                      title,
+                      style: typography.bodyLargeSemiBold
+                          .copyWith(color: colors.textHeadline),
                     ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: _buildTextFieldRows(),
+                    const SizedBox(height: CoreSpacing.space4),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(context).size.height * 0.35,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              if (submitError != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: CoreSpacing.space4,
+                                  ),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: CoreInlineErrorRow(
+                                      key: CoreValueEditorSheet.submitErrorKey,
+                                      title: submitError.title,
+                                      message: submitError.message,
+                                    ),
+                                  ),
+                                ),
+                              ..._buildTextFieldRows(),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             CoreKeyboard(
@@ -767,6 +881,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
               semantics: widget.keyboardSemantics,
               labels: widget.keyboardLabels,
               parenEnabled: false,
+              resultEnabled: !_isSubmitting,
               parenSemanticLabel: widget.parenSemanticLabel,
             ),
           ],

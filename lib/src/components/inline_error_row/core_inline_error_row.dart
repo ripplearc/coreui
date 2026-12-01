@@ -6,13 +6,19 @@ import '../../../ripplearc_coreui.dart';
 /// message in the error colour and, optionally, a link-style action such as
 /// "Try again".
 ///
-/// The icon and message are one live region, so a screen reader announces the
-/// message when the row appears. The action is its own button; its tap zone is
-/// at least 48 dp square. The row knows nothing about what failed: the caller
-/// passes the already localised [message] and decides what [onAction] does.
+/// The icon, the optional title and the message are one live region, so a
+/// screen reader announces them when the row appears. The action is its own
+/// button; its tap zone is at least 48 dp square. The row knows nothing about
+/// what failed: the caller passes the already localised [message] and decides
+/// what [onAction] does.
 class CoreInlineErrorRow extends StatelessWidget {
   /// The error text, already localised. Wraps onto more lines when long.
   final String message;
+
+  /// A bold first line above [message] that names what failed, already
+  /// localised, such as "Size not added". The icon then sits on its first
+  /// line. Null, empty or only whitespace shows [message] alone.
+  final String? title;
 
   /// Link-style text after the message, e.g. "Try again"; given with
   /// [onAction] or not at all.
@@ -34,6 +40,7 @@ class CoreInlineErrorRow extends StatelessWidget {
   const CoreInlineErrorRow({
     super.key,
     required this.message,
+    this.title,
     this.actionLabel,
     this.onAction,
     this.actionKey,
@@ -50,8 +57,16 @@ class CoreInlineErrorRow extends StatelessWidget {
     final messageStyle = typography.bodySmallRegular.copyWith(
       color: colors.textError,
     );
+    final titleStyle = typography.bodyMediumSemiBold.copyWith(
+      color: colors.textError,
+    );
+    final title = switch (this.title) {
+      final String text when text.trim().isNotEmpty => text,
+      _ => null,
+    };
+    final leadStyle = title == null ? messageStyle : titleStyle;
     final firstLineHeight = MediaQuery.textScalerOf(context)
-        .scale((messageStyle.fontSize ?? 0) * (messageStyle.height ?? 1));
+        .scale((leadStyle.fontSize ?? 0) * (leadStyle.height ?? 1));
 
     return LayoutBuilder(
       builder: (context, constraints) => Row(
@@ -76,10 +91,15 @@ class CoreInlineErrorRow extends StatelessWidget {
                   ),
                   const SizedBox(width: CoreSpacing.space2),
                   Expanded(
-                    child: Text(
-                      message,
-                      style: messageStyle,
-                    ),
+                    child: title == null
+                        ? Text(message, style: messageStyle)
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: titleStyle),
+                              Text(message, style: messageStyle),
+                            ],
+                          ),
                   ),
                 ],
               ),

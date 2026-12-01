@@ -532,6 +532,81 @@ void main() {
     );
   });
 
+  group('title', () {
+    const titleText = 'Size not added';
+
+    testWidgets(
+        'draws the title above the message in bodyMediumSemiBold and the '
+        'error colour, with the icon centred on its line', (tester) async {
+      final theme = CoreTheme.light();
+      await tester.pumpWidget(
+        buildTestApp(
+          const CoreInlineErrorRow(title: titleText, message: messageText),
+          theme: theme,
+        ),
+      );
+
+      final style = tester.widget<Text>(find.text(titleText)).style!;
+      expect(style.color, theme.coreColors.textError);
+      expect(style.fontSize, theme.coreTypography.bodyMediumSemiBold.fontSize);
+      expect(
+        style.fontWeight,
+        theme.coreTypography.bodyMediumSemiBold.fontWeight,
+      );
+      expect(
+        tester.getBottomLeft(find.text(titleText)).dy,
+        tester.getTopLeft(find.text(messageText)).dy,
+      );
+      expect(
+        tester.getTopLeft(find.text(titleText)).dx,
+        tester.getTopLeft(find.text(messageText)).dx,
+      );
+      expect(
+        tester.getCenter(find.byType(CoreIconWidget)).dy,
+        tester.getCenter(find.text(titleText)).dy,
+      );
+    });
+
+    for (final (name, emptyTitle) in [('an empty', ''), ('a blank', ' \t ')]) {
+      testWidgets('$name title shows the message alone', (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            CoreInlineErrorRow(title: emptyTitle, message: messageText),
+            theme: CoreTheme.light(),
+          ),
+        );
+
+        expect(find.byType(Text), findsOneWidget);
+        expect(
+          tester.getCenter(find.byType(CoreIconWidget)).dy,
+          tester.getCenter(find.text(messageText)).dy,
+        );
+      });
+    }
+
+    testWidgets('announces the title and the message as one live region',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          buildTestApp(
+            const CoreInlineErrorRow(title: titleText, message: messageText),
+            theme: CoreTheme.light(),
+          ),
+        );
+
+        final node = find.semantics
+            .byLabel('$titleText\n$messageText')
+            .evaluate()
+            .single
+            .getSemanticsData();
+        expect(node.flagsCollection.isLiveRegion, isTrue);
+      } finally {
+        handle.dispose();
+      }
+    });
+  });
+
   testWidgets('announces the message as one live region, with no other label',
       (tester) async {
     final handle = tester.ensureSemantics();
@@ -749,7 +824,8 @@ void main() {
       ('light', CoreTheme.light()),
       ('dark', CoreTheme.dark()),
     ]) {
-      testWidgets('the disabled label is textDisable in $name and keeps its '
+      testWidgets(
+          'the disabled label is textDisable in $name and keeps its '
           'size and weight', (tester) async {
         await tester.pumpWidget(row(theme, disabled: true));
 
@@ -763,7 +839,8 @@ void main() {
       });
     }
 
-    testWidgets('disabling moves nothing: same row height, zone and label '
+    testWidgets(
+        'disabling moves nothing: same row height, zone and label '
         'position', (tester) async {
       await tester.pumpWidget(row(CoreTheme.light(), disabled: false));
       final rowSize = tester.getSize(find.byType(CoreInlineErrorRow));
@@ -777,7 +854,8 @@ void main() {
       expect(tester.getTopLeft(find.text(actionText)), label);
     });
 
-    testWidgets('the message keeps its error colour and live region while '
+    testWidgets(
+        'the message keeps its error colour and live region while '
         'the action is disabled', (tester) async {
       final theme = CoreTheme.light();
       final handle = tester.ensureSemantics();
@@ -792,7 +870,8 @@ void main() {
       }
     });
 
-    testWidgets('a screen reader reads the disabled action as a disabled '
+    testWidgets(
+        'a screen reader reads the disabled action as a disabled '
         'button that cannot be tapped', (tester) async {
       final handle = tester.ensureSemantics();
       try {
@@ -852,7 +931,8 @@ void main() {
       );
     });
 
-    testWidgets('a press on the disabled action does not turn the label '
+    testWidgets(
+        'a press on the disabled action does not turn the label '
         'buttonPress', (tester) async {
       final theme = CoreTheme.light();
       await tester.pumpWidget(row(theme, disabled: true));

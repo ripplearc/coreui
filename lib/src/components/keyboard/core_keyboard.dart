@@ -45,6 +45,7 @@ class CoreKeyboard extends StatefulWidget {
     this.semantics = CoreKeyboardSemantics.english,
     this.labels = CoreKeyboardLabels.english,
     this.parenEnabled = true,
+    this.resultEnabled = true,
     this.parenSemanticLabel,
     this.parenSemanticHint,
     this.onCollapseChanged,
@@ -125,6 +126,12 @@ class CoreKeyboard extends StatefulWidget {
   /// its tap action, which is how the value editor keeps a bracket out of a
   /// single number. The key's face never changes either way.
   final bool parenEnabled;
+
+  /// Whether the result key answers taps. `false` dims it, drops its tap
+  /// action and reads it as disabled, which is how the value editor holds its
+  /// commit key while the app is still answering a commit. The key's face
+  /// never changes either way.
+  final bool resultEnabled;
 
   /// Screen-reader label of the `( )` key, in place of the one
   /// [CoreKeyboardSemantics.controlLabel] builds for [ControlAction.paren].
@@ -664,6 +671,7 @@ class _CoreKeyboardState extends State<CoreKeyboard>
           resultType: widget.result,
           customLabel: widget.customResultLabel,
           onTap: widget.onResultTapped,
+          enabled: widget.resultEnabled,
           semantics: widget.semantics,
           width: buttonWidth + buttonWidth + buttonSpacing,
           height: buttonHeight,
@@ -880,7 +888,6 @@ class _FunctionKeyStrip extends StatelessWidget {
   }
 }
 
-/// Custom painter that draws a curved drag handle indicator.
 class _CurvedDragHandlePainter extends CustomPainter {
   final Color color;
   final double collapseProgress;

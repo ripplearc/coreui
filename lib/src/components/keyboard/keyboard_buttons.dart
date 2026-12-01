@@ -355,6 +355,12 @@ class CoreResultButton extends StatelessWidget {
   /// Called when the key is tapped.
   final VoidCallback onTap;
 
+  /// Whether the key answers taps; `false` dims it, drops its tap action
+  /// and reports it disabled to a screen reader with no hint. The value
+  /// editor holds its commit key this way while the app answers a commit.
+  /// Defaults to true.
+  final bool enabled;
+
   /// Replaces [resultType]'s label and is shown as written, for a commit
   /// key such as "Update". A key with one announces no result hint. An
   /// empty string counts as null.
@@ -379,6 +385,7 @@ class CoreResultButton extends StatelessWidget {
     super.key,
     required this.resultType,
     required this.onTap,
+    this.enabled = true,
     this.customLabel,
     this.semantics = CoreKeyboardSemantics.english,
     this.width,
@@ -409,14 +416,14 @@ class CoreResultButton extends StatelessWidget {
     return Semantics(
       label: semantics.resultLabel(label),
       button: true,
-      // A commit key reading "Update" does not calculate anything, so the
-      // result hint would announce something untrue. Its label already says
-      // what it does.
-      hint: isCustom ? null : semantics.resultHint,
+      enabled: enabled,
+      // No hint on a key that calculates nothing or cannot be tapped.
+      hint: isCustom || !enabled ? null : semantics.resultHint,
       child: _KeyboardButton(
         key: testKey,
         label: label,
         isLabel: true,
+        enabled: enabled,
         backgroundColor: backgroundColor,
         onPressed: onTap,
         height: effectiveHeight,
