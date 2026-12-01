@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
-/// Builds a table whose affordances are all enabled unless overridden, so each
-/// test can turn a single callback off and assert what disappears.
 CoreSizesTableData _table({
   String id = 'table',
   String title = 'Table title',
@@ -15,6 +13,7 @@ CoreSizesTableData _table({
   CoreKeyboardSemantics keyboardSemantics = CoreKeyboardSemantics.english,
   CoreKeyboardLabels keyboardLabels = CoreKeyboardLabels.english,
   VoidCallback? onAdd,
+  void Function(CoreSizeCardData row, int index)? onEdit,
   void Function(SizeEntryResult result)? onSaved,
   void Function(String id)? onDeleted,
   void Function(int oldIndex, int newIndex)? onReordered,
@@ -35,9 +34,7 @@ CoreSizesTableData _table({
     editRowSemanticsLabelBuilder: (row) => 'Edit ${row.values.first}',
     deleteRowSemanticsLabelBuilder: (row) => 'Delete ${row.values.first}',
     onAdd: onAdd,
-    // A table is editable unless a test asks otherwise. Defaulting onSaved to a
-    // no-op unconditionally would leave a save path on every table a test
-    // describes as read-only.
+    onEdit: onEdit,
     onSaved: editable ? (onSaved ?? (_) {}) : null,
     editLabel: editable ? editLabel : null,
     addLabel: editable ? addLabel : null,
@@ -100,9 +97,6 @@ Finder get _dragHandles => find.byWidgetPredicate(
           widget is CoreIconWidget && widget.icon == CoreIcons.dragIndicator,
     );
 
-/// The entry sheet mounts a full [CoreKeyboard] over the geometry area, which
-/// does not fit the default 800x600 surface. Tests that open the sheet need a
-/// phone-sized viewport or the keyboard overflows before it can be tapped.
 void _setTestViewport(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3.0;
@@ -112,26 +106,13 @@ void _setTestViewport(WidgetTester tester) {
   });
 }
 
-/// The sheet commits through the keyboard's result button. Anchored on the type
-/// rather than its text: the key now renders the sheet's `customResultLabel`
-/// ('Add'/'Update'), but these tests are about which sheet opens and what it
-/// reports, not what the key says. The type finder holds either way, and
-/// `core_value_editor_sheet_test.dart` covers the label itself.
 Finder get _sheetSubmit => find.byType(CoreResultButton);
 
-/// Scopes a finder to the open entry sheet. The table underneath keeps its own
-/// add label and row values in the tree, so an unscoped [find.text] cannot say
-/// whether the sheet or the table behind it carries the match.
 Finder _inSheet(Finder matching) => find.descendant(
       of: find.byType(SizeEntryBottomSheet),
       matching: matching,
     );
 
-/// Drags the first row's handle down by [rows] row-heights, in half-row steps.
-///
-/// Measured at runtime and stepped rather than one jump: a single large
-/// `tester.drag` against `ReorderableListView` lands non-monotonically, and
-/// hard-coded pixel offsets break whenever the row height changes.
 Future<void> _dragFirstRowDown(WidgetTester tester, double rows) async {
   final rowHeight = tester
       .getSize(find.byWidgetPredicate((w) => w is Dismissible).first)
@@ -984,6 +965,38 @@ void main() {
         );
       });
 
+      test('a table with onEdit requires editRowSemanticsLabelBuilder', () {
+        expect(
+          () => CoreSizesTableData(
+            id: 'app-edited',
+            title: 'App edited',
+            columns: const [CoreSizesColumn(title: 'Col')],
+            rows: const [],
+            editRowSemanticsLabelBuilder: null,
+            onEdit: (_, __) {},
+          ),
+          throwsAssertionError,
+          reason: 'onEdit renders the pencil on its own, so an unlabelled one '
+              'would reach screen readers',
+        );
+      });
+
+      test('a table with onEdit alone needs no entry-sheet labels', () {
+        expect(
+          () => CoreSizesTableData(
+            id: 'app-edited',
+            title: 'App edited',
+            columns: const [CoreSizesColumn(title: 'Col')],
+            rows: const [],
+            editRowSemanticsLabelBuilder: (row) => 'Edit',
+            onEdit: (_, __) {},
+          ),
+          returnsNormally,
+          reason: 'the app opens its own sheet, so editLabel and the '
+              'commit-key labels, which title the built-in one, are not needed',
+        );
+      });
+
       test('a table with unitOptions requires unitGroupLabel', () {
         expect(
           () => CoreSizesTableData(
@@ -1277,6 +1290,343 @@ void main() {
           reason: 'onSaved is the callback that receives the edit, so it is '
               'what decides whether a row can be tapped at all',
         );
+      });
+    });
+
+    group('onEdit', () {
+      const rows = [
+        CoreSizeCardData(id: 'first', values: ['A1', 'A2']),
+        CoreSizeCardData(id: 'second', values: ['B1', 'B2']),
+      ];
+
+      testWidgets('the pencil hands the row and its index to onEdit',
+          (tester) async {
+        _setTestViewport(tester);
+        final edits = <(CoreSizeCardData, int)>[];
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                rows: rows,
+                editable: false,
+                onEdit: (row, index) => edits.add((row, index)),
+              ),
+            ],
+          )),
+        );
+
+        await tester
+            .tap(find.byKey(CoreGeometryArea.editRowKey('table', 'second')));
+        await tester.pumpAndSettle();
+
+        expect(edits, [(rows[1], 1)]);
+        expect(
+          find.byType(SizeEntryBottomSheet),
+          findsNothing,
+          reason: 'onEdit means the app owns the flow; the sheet stays shut',
+        );
+      });
+
+      testWidgets('a tap on the row body hands the row to onEdit too',
+          (tester) async {
+        _setTestViewport(tester);
+        final edits = <(CoreSizeCardData, int)>[];
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                rows: rows,
+                editable: false,
+                onEdit: (row, index) => edits.add((row, index)),
+              ),
+            ],
+          )),
+        );
+
+        await tester.tap(find.text('A2'));
+        await tester.pumpAndSettle();
+
+        expect(edits, [(rows[0], 0)]);
+        expect(find.byType(SizeEntryBottomSheet), findsNothing);
+      });
+
+      testWidgets('onEdit alone renders the pencil and reserves its width',
+          (tester) async {
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                columnTitles: const ['Col'],
+                rows: const [
+                  CoreSizeCardData(id: '1', values: ['1a']),
+                ],
+                editable: false,
+                onEdit: (_, __) {},
+              ),
+            ],
+          )),
+        );
+
+        expect(
+          find.byKey(CoreGeometryArea.editRowKey('table', '1')),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel('Edit 1a'),
+          findsOneWidget,
+          reason: 'the pencil is labelled by editRowSemanticsLabelBuilder as '
+              'with onSaved',
+        );
+        final headerRow = find
+            .ancestor(of: find.text('Col'), matching: find.byType(Row))
+            .first;
+        final slot = find.descendant(
+          of: headerRow,
+          matching: find.byType(SizedBox),
+        );
+        expect(slot, findsOneWidget);
+        expect(
+          tester.getSize(slot).width,
+          CoreSpacing.space12 + CoreSpacing.space4,
+        );
+      });
+
+      testWidgets(
+          'set alongside onSaved, onEdit takes the pencil and Add still '
+          'reports through onSaved', (tester) async {
+        _setTestViewport(tester);
+        final edits = <int>[];
+        final saved = <SizeEntryResult>[];
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                rows: rows,
+                onEdit: (_, index) => edits.add(index),
+                onSaved: saved.add,
+              ),
+            ],
+          )),
+        );
+
+        await tester
+            .tap(find.byKey(CoreGeometryArea.editRowKey('table', 'first')));
+        await tester.pumpAndSettle();
+
+        expect(edits, [0]);
+        expect(find.byType(SizeEntryBottomSheet), findsNothing);
+
+        await tester.tap(find.bySemanticsLabel('Add size'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SizeEntryBottomSheet), findsOneWidget);
+
+        await tester.tap(_inSheet(find.text('7')));
+        await tester.pumpAndSettle();
+        await tester.tap(_sheetSubmit);
+        await tester.pumpAndSettle();
+
+        expect(saved, hasLength(1));
+        expect(saved.single.intent, SizeOperationIntent.add);
+        expect(edits, [0]);
+      });
+
+      testWidgets('a trash button beside it deletes without calling onEdit',
+          (tester) async {
+        _setTestViewport(tester);
+        final edits = <int>[];
+        final deleted = <String>[];
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                rows: rows,
+                editable: false,
+                onEdit: (_, index) => edits.add(index),
+                onDeleted: deleted.add,
+              ),
+            ],
+          )),
+        );
+
+        expect(
+          find.byKey(CoreGeometryArea.editRowKey('table', 'second')),
+          findsOneWidget,
+        );
+        await tester.tap(find.bySemanticsLabel('Delete B1'));
+        await tester.pumpAndSettle();
+
+        expect(deleted, ['second']);
+        expect(edits, isEmpty);
+      });
+
+      testWidgets("a reorderable table's pencil calls onEdit too",
+          (tester) async {
+        _setTestViewport(tester);
+        final edits = <(CoreSizeCardData, int)>[];
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                rows: rows,
+                editable: false,
+                onEdit: (row, index) => edits.add((row, index)),
+                onReordered: (_, __) {},
+              ),
+            ],
+          )),
+        );
+
+        expect(_dragHandles, findsNWidgets(2));
+        await tester
+            .tap(find.byKey(CoreGeometryArea.editRowKey('table', 'second')));
+        await tester.pumpAndSettle();
+
+        expect(edits, [(rows[1], 1)]);
+        expect(find.byType(SizeEntryBottomSheet), findsNothing);
+      });
+
+      testWidgets(
+          'an empty table with onEdit keeps its column titles where they are '
+          'once a row is added', (tester) async {
+        Future<Rect> secondTitle({
+          required List<CoreSizeCardData> rows,
+          bool builtInSheet = false,
+        }) async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            _app(CoreGeometryArea(
+              onMediaButtonPressed: () {},
+              onDocumentButtonPressed: () {},
+              tables: [
+                _table(
+                  rows: rows,
+                  editable: builtInSheet,
+                  onEdit: builtInSheet ? null : (_, __) {},
+                ),
+              ],
+            )),
+          );
+          return tester.getRect(find.text('Col B'));
+        }
+
+        final empty = await secondTitle(rows: const []);
+        expect(find.bySemanticsLabel(RegExp('^Edit ')), findsNothing);
+        final oneRow = await secondTitle(rows: rows.take(1).toList());
+        final builtIn = await secondTitle(
+          rows: rows.take(1).toList(),
+          builtInSheet: true,
+        );
+
+        expect(
+          empty,
+          oneRow,
+          reason: 'the header sizes its action slot from the callbacks, not '
+              'the rows, so the titles do not move when the first row lands',
+        );
+        expect(
+          oneRow,
+          builtIn,
+          reason: "onEdit's pencil takes the same header width as the "
+              "built-in sheet's",
+        );
+      });
+
+      testWidgets('two quick taps on the pencil each call onEdit',
+          (tester) async {
+        final edits = <int>[];
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                rows: rows,
+                editable: false,
+                onEdit: (_, index) => edits.add(index),
+              ),
+            ],
+          )),
+        );
+
+        final pencil =
+            find.byKey(CoreGeometryArea.editRowKey('table', 'second'));
+        await tester.tap(pencil);
+        await tester.tap(pencil);
+        await tester.pump();
+
+        expect(
+          edits,
+          [1, 1],
+          reason: 'CoreUI does not drop a second tap; the app ignores it '
+              'while its sheet is open',
+        );
+      });
+
+      testWidgets('a swipe on a row with onEdit deletes and does not edit',
+          (tester) async {
+        final edits = <int>[];
+        final deleted = <String>[];
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [
+              _table(
+                rows: rows,
+                editable: false,
+                onEdit: (_, index) => edits.add(index),
+                onDeleted: deleted.add,
+              ),
+            ],
+          )),
+        );
+
+        final row = find.text('A1');
+        await tester.drag(
+            row, Offset(-tester.getSize(find.byType(Scaffold)).width, 0));
+        await tester.pumpAndSettle();
+
+        expect(deleted, ['first']);
+        expect(edits, isEmpty);
+      });
+
+      testWidgets('with onSaved alone the pencil still opens the entry sheet',
+          (tester) async {
+        _setTestViewport(tester);
+
+        await tester.pumpWidget(
+          _app(CoreGeometryArea(
+            onMediaButtonPressed: () {},
+            onDocumentButtonPressed: () {},
+            tables: [_table(rows: rows, onEdit: null)],
+          )),
+        );
+
+        await tester
+            .tap(find.byKey(CoreGeometryArea.editRowKey('table', 'first')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SizeEntryBottomSheet), findsOneWidget);
+        expect(_inSheet(find.text('A1')), findsOneWidget);
       });
     });
 

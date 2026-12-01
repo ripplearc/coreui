@@ -64,9 +64,10 @@ class CoreSizesColumn {
 /// A [CoreGeometryArea] renders one table per entry in its `tables` list, each
 /// with its own columns, rows and callbacks. Every callback is optional, and a
 /// null callback hides the affordance that drives it: a table with no
-/// [onReordered] renders no drag handles, and a table with no [onAdd] renders
-/// no add action. That lets the same widget express a reorderable, extendable
-/// sizes table and a fixed, read-only rates table.
+/// [onReordered] renders no drag handles, a table with no [addLabel] renders
+/// no add action, and a table with neither [onSaved] nor [onEdit] renders no
+/// pencil. That lets the same widget express a reorderable, extendable sizes
+/// table and a fixed, read-only rates table.
 class CoreSizesTableData {
   /// Creates a table. [id] must not be empty, and each callback and
   /// [unitOptions] needs the labels its assert names, such as
@@ -88,6 +89,7 @@ class CoreSizesTableData {
     this.editRowSemanticsLabelBuilder,
     this.deleteRowSemanticsLabelBuilder,
     this.onAdd,
+    this.onEdit,
     this.onSaved,
     this.onDeleted,
     this.onReordered,
@@ -121,10 +123,11 @@ class CoreSizesTableData {
           'itself in English. Pass null rather than an empty list for none.',
         ),
         assert(
-          onSaved == null || editRowSemanticsLabelBuilder != null,
-          'CoreSizesTableData: a table with onSaved renders a pencil on every '
-          'row, so it must supply editRowSemanticsLabelBuilder — otherwise the '
-          'button reaches screen readers unlabelled.',
+          (onSaved == null && onEdit == null) ||
+              editRowSemanticsLabelBuilder != null,
+          'CoreSizesTableData: a table with onSaved or onEdit renders a pencil '
+          'on every row, so it must supply editRowSemanticsLabelBuilder — '
+          'otherwise the button reaches screen readers unlabelled.',
         ),
         assert(
           onDeleted == null || deleteRowSemanticsLabelBuilder != null,
@@ -225,8 +228,8 @@ class CoreSizesTableData {
   ///
   /// A builder rather than a fixed string so the label can name the row it acts
   /// on — `'Edit ${row.values.first}'` reads far better than ten identical
-  /// `'Edit'`s. Required whenever [onSaved] is provided, since that is what
-  /// renders the button.
+  /// `'Edit'`s. Required whenever [onSaved] or [onEdit] is provided, since
+  /// either is what renders the button.
   final String Function(CoreSizeCardData row)? editRowSemanticsLabelBuilder;
 
   /// Builds the semantic label for a row's delete button, from that row.
@@ -241,6 +244,24 @@ class CoreSizesTableData {
   /// When null the add action falls back to the built-in entry sheet, which
   /// reports through [onSaved]. [addLabel] is what renders the action at all.
   final VoidCallback? onAdd;
+
+  /// Invoked when the user taps a row's pencil, or the row itself, taking
+  /// ownership of the edit flow, as [onAdd] does for the add action: the app
+  /// opens its own sheet, with its own fields and validator, for `row`, the
+  /// `index`-th row of [rows]. Each tap calls it, so an app that opens a
+  /// sheet should ignore a tap while that sheet is open. `index` is the
+  /// row's place when the table was built, and [rows] may change while the
+  /// app's sheet is open, so once it has awaited, the app should find the
+  /// row by its [CoreSizeCardData.id], not by `index`.
+  ///
+  /// When null the pencil falls back to the built-in entry sheet, pre-filled
+  /// with the row's cell text, which reports through [onSaved]. Set alongside
+  /// [onSaved], this wins for the rows, and an add action with no [onAdd]
+  /// still opens the built-in sheet and reports through [onSaved]; the edit
+  /// sheet's [editLabel] and [editResultLabel] are then never shown. Renders
+  /// the pencil on its own, so [editRowSemanticsLabelBuilder] is required
+  /// with it.
+  final void Function(CoreSizeCardData row, int index)? onEdit;
 
   /// Invoked when the user saves a row from the entry bottom sheet.
   ///
