@@ -28,6 +28,7 @@ onChanged: (value) {
 | `controller`           | `TextEditingController?`     | Controller for the text field                               |
 | `onChanged`            | `void Function(String)?`     | Callback function when text changes                         |
 | `keyboardType`         | `TextInputType?`             | The type of keyboard to show for this text field            |
+| `textInputAction`      | `TextInputAction?`           | The action button of the system keyboard, e.g. `next`       |
 | `enabled`              | `bool`                       | Whether the text field is enabled for input                 |
 | `validator`            | `String? Function(String?)?` | Function to validate the input                              |
 | `focusNode`            | `FocusNode?`                 | Focus node for the text field                               |

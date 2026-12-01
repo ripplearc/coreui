@@ -1,7 +1,8 @@
 # CoreValueEditorSheet
 
 A bottom sheet that edits one or more numeric values with a `CoreKeyboard`
-mounted beneath the fields. It backs two flows that used to look like two
+mounted beneath the fields, and optionally a name typed with the system
+keyboard above them. It backs two flows that used to look like two
 different problems:
 
 - the **size row** editor `CoreGeometryArea` opens from a table's add action or
@@ -72,7 +73,10 @@ final result = await CoreValueEditorSheet.showSingleValue(
   its own label (`Inch`, `CM`).
 - **Validation blocks the commit.** `validator` runs against every field on
   submit. A non-null return is shown beneath the offending field and the sheet
-  stays open. Editing that field clears its message.
+  stays open. Editing that field clears its message. Focus moves to the first
+  field with a message, the name field first. A `validator` or `nameValidator`
+  that throws keeps the sheet open with no new message, asks `onSubmit`
+  nothing, and its error goes to `FlutterError.reportError`.
 - **The app can answer the commit before the sheet closes.** `onSubmit`
   (multi-column, with the `SizeEntryResult`) or `onSubmitValue` (single value,
   with the `CoreValueEditorResult`) is awaited on Add or Update once the
@@ -112,8 +116,43 @@ final result = await CoreValueEditorSheet.showSingleValue(
     },
   );
   ```
+
+- **A name can be typed with the system keyboard.** `nameLabel` adds a leading
+  text field above the number fields — the densities table's "+ Add material",
+  which takes "topsoil" and 2,000 lbs/yd³. It renders with a trailing `*` like
+  the others and starts with `initialName`. While it has focus the calculator
+  keyboard gives way to the system one; the system keyboard's "next" action, or
+  a tap on a number field, brings the calculator keyboard back. `nameValidator`
+  refuses the name on the commit the way `validator` refuses a number: the
+  message shows beneath the name field, the sheet stays open, and the first
+  keystroke clears it. The commit reports the name as typed through
+  `SizeEntryResult.name` or `CoreValueEditorResult.name` — `null` on a sheet
+  without a name field; `onSaved` does not carry it. While the name field has
+  focus the calculator keyboard and its commit key are out of sight, so Add or
+  Update is pressed after "next" or a tap on a number field. While `onSubmit`
+  or `onSubmitValue` answers, the name field keeps its normal look but takes no
+  tap and no focus, like the number fields that hold: a tap on it does nothing
+  and the calculator keyboard stays. `nameLabel` must not be empty; a label of
+  only spaces is not caught, as the constructor is `const`.
+
+  ```dart
+  final result = await CoreValueEditorSheet.show(
+    context: context,
+    titles: [l10n.density],
+    addSizeTitle: l10n.addMaterial,
+    editSizeTitle: l10n.editMaterial,
+    resultLabel: l10n.add,
+    nameLabel: l10n.name,
+    nameValidator: (name) => name.trim().isEmpty ? l10n.typeAName : null,
+    validator: (value) =>
+        (double.tryParse(value) ?? 0) > 0 ? null : l10n.densityMustBePositive,
+  );
+  // result.name == 'topsoil', result.values == ['2000']
+  ```
 - **Focus drives input.** Digits, operators and control actions all land in
-  whichever field currently has focus; the first field takes focus on open.
+  whichever number field currently has focus; the first number field takes
+  focus on open. The name field, when there is one, is typed with the system
+  keyboard instead.
 - **Rebuilds are safe.** Changing the length of `titles` on an already-mounted
   sheet resizes the fields, disposing the ones that fall away.
 
@@ -136,10 +175,14 @@ final result = await CoreValueEditorSheet.showSingleValue(
 | `unitGroupLabel` | `String?` | `null` | Names the unit row in the keyboard's group header. **Required whenever `unitOptions` is set** (debug assert) — this package ships no user-facing English. |
 | `keyboardSemantics` | `CoreKeyboardSemantics` | `CoreKeyboardSemantics.english` | The screen-reader strings of the keyboard the sheet embeds. Pass the app's localised set. |
 | `keyboardLabels` | `CoreKeyboardLabels` | `CoreKeyboardLabels.english` | The visible words of that keyboard that are not a key's face ("View all", the "… group" headers, the sheet's title, "Measurement System", "Imperial" / "Metric"). Pass the app's localised set. |
-| `validator` | `String? Function(String)?` | `null` | Returns a message to reject a value and keep the sheet open. |
+| `validator` | `String? Function(String)?` | `null` | Returns a message to reject a value and keep the sheet open. A throw keeps the sheet open with no new message and is reported through `FlutterError.reportError`. |
 | `onSaved` | `void Function(String, String?)?` | `null` | Single-value mode only: the committed value and selected unit. With `onSubmitValue`, called only once the answer is `null`. |
 | `onSubmit` | `CoreSizeEntrySubmit?` | `null` | Multi-column mode only: `Future<CoreValueEditorError?> Function(SizeEntryResult)`, awaited on the commit with the key disabled and the fields held. `null` closes the sheet; an error keeps it open and shows above the fields; a throw keeps it open with no message. |
 | `onSubmitValue` | `CoreValueEditorSubmit?` | `null` | Single-value mode only: the same for `CoreValueEditorResult`. `showSingleValue` takes it as `onSubmit`. |
+| `nameLabel` | `String?` | `null` | Adds a leading text field for a name, typed with the system keyboard, rendered with a trailing `*`. Null builds no name field. |
+| `initialName` | `String?` | `null` | Pre-fills the name field. Needs `nameLabel` (debug assert). |
+| `nameValidator` | `String? Function(String)?` | `null` | Returns a message to reject the name and keep the sheet open; shown beneath the name field, cleared by the first keystroke. A throw is handled as for `validator`. Needs `nameLabel` (debug assert). |
+| `nameFieldKey` | `Key` (static) | `value_editor_name_field` | The key of the name field, for Patrol and widget tests. |
 | `submitErrorKey` | `Key` (static) | `value_editor_submit_error` | The key of the error block a refused commit shows, for Patrol and widget tests. |
 
 ### `CoreValueEditorError`
@@ -154,6 +197,7 @@ final result = await CoreValueEditorSheet.showSingleValue(
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `value` | `String` | The text the user committed. |
+| `name` | `String?` | What the user typed into the name field, as typed; null on a sheet without `nameLabel`. |
 | `unit` | `String?` | The unit the user selected, or null if they selected none. Usually one of `unitOptions`, but it can be a keyboard-column label (`Inch`, `CM`) — including on a sheet with no unit row. Match on it rather than indexing into `unitOptions`. |
 
 ### `SizeEntryResult`
@@ -163,6 +207,7 @@ final result = await CoreValueEditorSheet.showSingleValue(
 | `values` | `List<String>` | One entry per column, in `titles` order. |
 | `intent` | `SizeOperationIntent` | `add` when `initialData` was null, otherwise `edit`. |
 | `index` | `int?` | The `initialIndex` handed in, for the caller to write back against. |
+| `name` | `String?` | What the user typed into the name field, as typed; null on a sheet without `nameLabel`. |
 
 ## Migration
 

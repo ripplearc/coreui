@@ -64,6 +64,102 @@ void main() {
     });
 
     testWidgets(
+        'a sheet with a name field meets basic accessibility guidelines',
+        (WidgetTester tester) async {
+      await setTestViewport(tester);
+
+      await setupA11yTest(tester);
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        (theme) => MaterialApp(
+          theme: theme,
+          home: const Scaffold(
+            body: CoreValueEditorSheet(
+              titles: ['Density'],
+              addSizeTitle: 'Add material',
+              editSizeTitle: 'Edit material',
+              resultLabel: 'Add',
+              nameLabel: 'Name',
+              initialName: 'topsoil',
+            ),
+          ),
+        ),
+        find.byType(CoreValueEditorSheet),
+        checkTapTargetSize: _checkTapTargetSizeInKeyboardTestOnly,
+      );
+    });
+
+    testWidgets(
+        'the name field is read as its label and comes before the number '
+        'field', (tester) async {
+      await setTestViewport(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: const Scaffold(
+            body: CoreValueEditorSheet(
+              titles: ['Density'],
+              addSizeTitle: 'Add material',
+              editSizeTitle: 'Edit material',
+              resultLabel: 'Add',
+              nameLabel: 'Name',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final labels = find.semantics
+          .byPredicate(
+            (node) => const {'Name*', 'Density*'}
+                .contains(node.getSemanticsData().label),
+            describeMatch: (plurality) => 'the two field labels',
+          )
+          .evaluate()
+          .map((node) => node.getSemanticsData().label)
+          .toList();
+      expect(labels, ['Name*', 'Density*']);
+      handle.dispose();
+    });
+
+    testWidgets('a refused name meets the guidelines in both themes',
+        (tester) async {
+      await setTestViewport(tester);
+      await setupA11yTest(tester);
+
+      for (final theme in kA11yTestThemes) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(theme),
+            theme: theme,
+            home: Scaffold(
+              body: CoreValueEditorSheet(
+                titles: const ['Density'],
+                addSizeTitle: 'Add material',
+                editSizeTitle: 'Edit material',
+                resultLabel: 'Add',
+                nameLabel: 'Name',
+                nameValidator: (name) =>
+                    name.trim().isEmpty ? 'Type a name.' : null,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Type a name.'), findsOneWidget);
+        await expectMeetsTapTargetAndLabelGuidelines(
+          tester,
+          find.byKey(CoreValueEditorSheet.nameFieldKey),
+          checkTapTargetSize: _checkTapTargetSizeInKeyboardTestOnly,
+        );
+      }
+    });
+
+    testWidgets(
         'a refused commit meets the guidelines and is announced as a live '
         'region that reads the title and the message', (tester) async {
       await setTestViewport(tester);

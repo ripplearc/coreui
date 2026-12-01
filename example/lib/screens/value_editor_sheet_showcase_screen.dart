@@ -20,6 +20,8 @@ class _ValueEditorSheetShowcaseScreenState
 
   static const _unitGroupLabel = 'Unit';
 
+  static const _materials = {'concrete', 'gravel', 'sand'};
+
   String _lastResult = 'Nothing committed yet.';
 
   void _report(String description) {
@@ -108,6 +110,32 @@ class _ValueEditorSheetShowcaseScreenState
     _report('Sheet size committed: ${result.value} (unit: ${result.unit})');
   }
 
+  Future<void> _openMaterialSheet() async {
+    final result = await CoreValueEditorSheet.show(
+      context: context,
+      titles: const ['Density'],
+      addSizeTitle: 'Add material',
+      editSizeTitle: 'Edit material',
+      resultLabel: 'Add',
+      nameLabel: 'Name',
+      nameValidator: (name) {
+        final typed = name.trim().toLowerCase();
+        if (typed.isEmpty) return 'Type a name.';
+        if (_materials.contains(typed)) {
+          return '“$typed” is already in the list.';
+        }
+        return null;
+      },
+      validator: (value) => (double.tryParse(value) ?? 0) > 0
+          ? null
+          : 'Density must be more than zero.',
+      keyboardSemantics: showcaseKeyboardSemantics,
+      keyboardLabels: showcaseKeyboardLabels,
+    );
+    if (result == null) return;
+    _report('Material committed: ${result.name} at ${result.values.first}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColorsExtension.of(context);
@@ -133,6 +161,11 @@ class _ValueEditorSheetShowcaseScreenState
             CoreButton(
               label: 'Single value — sheet size, with unit row (0 is refused)',
               onPressed: _openSheetSizeSheet,
+            ),
+            const SizedBox(height: CoreSpacing.space4),
+            CoreButton(
+              label: 'Add material — a name field and a density',
+              onPressed: _openMaterialSheet,
             ),
             const SizedBox(height: CoreSpacing.space8),
             Text(

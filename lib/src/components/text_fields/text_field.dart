@@ -45,6 +45,11 @@ class CoreTextField extends StatelessWidget {
   /// Keyboard to open. Ignored when [isPhoneNumber] is true.
   final TextInputType? keyboardType;
 
+  /// The action button of the system keyboard, such as
+  /// [TextInputAction.next] to move focus to the next field. Null leaves
+  /// the platform's default.
+  final TextInputAction? textInputAction;
+
   /// When false the field draws its disabled look and takes no input.
   /// Defaults to true.
   final bool enabled;
@@ -108,6 +113,7 @@ class CoreTextField extends StatelessWidget {
     this.controller,
     this.onChanged,
     this.keyboardType,
+    this.textInputAction,
     this.enabled = true,
     this.validator,
     this.focusNode,
@@ -155,6 +161,7 @@ class CoreTextField extends StatelessWidget {
       validator: validator,
       cursorColor: isDisabled ? colors.transparent : colors.outlineFocus,
       keyboardType: isPhoneNumber ? TextInputType.phone : keyboardType,
+      textInputAction: textInputAction,
       style: typography.bodyLargeRegular.copyWith(
         color: isDisabled ? colors.textDisable : colors.textDark,
       ),
@@ -355,7 +362,6 @@ class CoreTextField extends StatelessWidget {
     );
   }
 
-  //todo need to be updated
   void _showPhonePrefixBottomSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
