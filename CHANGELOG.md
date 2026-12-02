@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.107.0] - A text field's showsFocus draws only the border
+
+### 🔧 Fixes
+
+- **CoreTextField.showsFocus** draws only the focused border. It no longer changes the
+  resting label colour. A floated label, as in `SingleItemSelector`, keeps `floatingLabelStyle`,
+  so nothing changes on screen. The 0.45.0 and 0.54.0 notes said it also drew the label (CA-1395)
+
 ## [0.106.0] - A strip note and an error chip are never cut with "…"
 
 ### 🔧 Fixes

@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -194,8 +195,100 @@ void main() {
 
       final focusedBorder = decoration().enabledBorder as OutlineInputBorder;
       expect(focusedBorder.borderSide.color, colors.outlineHover);
-      final labelStyle = decoration().labelStyle as TextStyle;
-      expect(labelStyle.color, colors.textDark);
+    });
+
+    testWidgets(
+        'draws the focus look again when Tab leaves the field and comes back',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SingleItemSelector<String>(
+                labelText: 'Role',
+                modalTitle: 'Select Role',
+                items: const ['Engineer', 'Designer'],
+                selectedItem: 'Designer',
+                onItemSelected: (_) {},
+              ),
+              TextButton(onPressed: () {}, child: const Text('Next')),
+            ],
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final colors = AppColorsExtension.of(
+        tester.element(find.byType(TextField)),
+      );
+      Color borderColor() => (tester
+              .widget<TextField>(find.byType(TextField))
+              .decoration!
+              .enabledBorder as OutlineInputBorder)
+          .borderSide
+          .color;
+      Color? labelColor() => tester
+          .renderObject<RenderParagraph>(find.text('Role'))
+          .text
+          .style!
+          .color;
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(borderColor(), colors.outlineHover);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(borderColor(), colors.lineDarkOutline);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+      await tester.pumpAndSettle();
+      expect(borderColor(), colors.outlineHover);
+      expect(labelColor(), colors.textDark);
+    });
+
+    testWidgets('keeps the focus look after the sheet opened with Enter closes',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          SingleItemSelector<String>(
+            labelText: 'Role',
+            modalTitle: 'Select Role',
+            items: const ['Engineer', 'Designer'],
+            selectedItem: 'Designer',
+            onItemSelected: (_) {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final colors = AppColorsExtension.of(
+        tester.element(find.byType(TextField)),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Select Role'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Select Role'), findsNothing);
+
+      final border = tester
+          .widget<TextField>(find.byType(TextField))
+          .decoration!
+          .enabledBorder as OutlineInputBorder;
+      expect(border.borderSide.color, colors.outlineHover);
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text('Role'))
+            .text
+            .style!
+            .color,
+        colors.textDark,
+      );
     });
 
     testWidgets('opens the sheet with Enter after Tab', (tester) async {
