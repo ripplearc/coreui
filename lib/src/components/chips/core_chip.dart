@@ -155,6 +155,9 @@ class CoreChip extends StatefulWidget {
   /// Called when the user taps the close (×) icon.
   ///
   /// The caller is responsible for removing the chip from the widget tree.
+  ///
+  /// In a parent that forces a width, a closable chip keeps its own width at
+  /// the start edge.
   final VoidCallback? onRemove;
 
   /// Draws the close (×) button after the text. It shows only when
@@ -173,7 +176,10 @@ class CoreChip extends StatefulWidget {
 class _CoreChipState extends State<CoreChip> {
   final ValueNotifier<bool> _pressed = ValueNotifier(false);
   final ValueNotifier<bool> _highlighted = ValueNotifier(false);
-  late final FocusNode _focusNode;
+  FocusNode? _ownFocusNode;
+
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownFocusNode ??= FocusNode());
   final ValueNotifier<bool> _focused = ValueNotifier(false);
   bool _isCloseFocused = false;
 
@@ -199,9 +205,24 @@ class _CoreChipState extends State<CoreChip> {
   @override
   void initState() {
     super.initState();
-    _focusNode = widget.focusNode ?? FocusNode();
     _focusNode.addListener(_handleFocusChange);
     _focused.value = _focusNode.hasFocus;
+  }
+
+  @override
+  void didUpdateWidget(CoreChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusNode != oldWidget.focusNode) {
+      // Move the listener to the new node. The chip's own node is kept until
+      // dispose, so it is never disposed while the InkWell still holds it.
+      (oldWidget.focusNode ?? _ownFocusNode)
+          ?.removeListener(_handleFocusChange);
+      _focusNode.addListener(_handleFocusChange);
+      _focused.value = _focusNode.hasFocus;
+    }
+    // The × leaves the tree without calling onFocusChange(false), so the
+    // ring would come back with it.
+    if (!_hasCloseIcon) _isCloseFocused = false;
   }
 
   @override
@@ -209,9 +230,7 @@ class _CoreChipState extends State<CoreChip> {
     _pressed.dispose();
     _highlighted.dispose();
     _focusNode.removeListener(_handleFocusChange);
-    if (widget.focusNode == null) {
-      _focusNode.dispose();
-    }
+    _ownFocusNode?.dispose();
     _focused.dispose();
     super.dispose();
   }
@@ -433,7 +452,7 @@ class _CoreChipState extends State<CoreChip> {
     // draws a ring around the × and leaves the chip border at rest, so Tab
     // on the chip and Tab on the × look different. A small chip is under
     // 48 dp high, so the Stack is at least 48 dp high with the chip centred.
-    return ConstrainedBox(
+    final closable = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: CoreSpacing.space12),
       child: Stack(
         alignment: AlignmentDirectional.center,
@@ -468,6 +487,15 @@ class _CoreChipState extends State<CoreChip> {
           ),
         ],
       ),
+    );
+    // A parent that forces a wider box (an Expanded) would stretch the
+    // Stack and move the target off the × to the far end. The Align keeps
+    // the Stack the chip's size, at the start like a Row child.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: closable,
     );
   }
 }

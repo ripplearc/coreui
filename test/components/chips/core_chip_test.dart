@@ -389,6 +389,90 @@ void main() {
       expect(border.top.color, colors.lineHighlight);
     });
 
+    group('when the parent changes the focusNode', () {
+      final selected = ValueNotifier<bool>(false);
+
+      Future<void> pumpChip(WidgetTester tester, FocusNode? focusNode) =>
+          tester.pumpWidget(
+            MaterialApp(
+              theme: CoreTheme.light(),
+              home: Scaffold(
+                body: CoreChip(
+                  label: 'Focus Chip',
+                  selected: selected,
+                  focusNode: focusNode,
+                ),
+              ),
+            ),
+          );
+
+      Color borderColor(WidgetTester tester) {
+        final container = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(CoreChip),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        return ((container.decoration as BoxDecoration).border as Border)
+            .top
+            .color;
+      }
+
+      Color highlight(WidgetTester tester) =>
+          AppColorsExtension.of(tester.element(find.byType(CoreChip)))
+              .lineHighlight;
+
+      testWidgets('the new node focuses the chip and the old one does not',
+          (tester) async {
+        final first = FocusNode();
+        final second = FocusNode();
+        addTearDown(first.dispose);
+        addTearDown(second.dispose);
+
+        await pumpChip(tester, first);
+        await pumpChip(tester, second);
+        first.requestFocus();
+        await tester.pump();
+        expect(first.hasFocus, isFalse);
+        expect(borderColor(tester), isNot(highlight(tester)));
+
+        second.requestFocus();
+        await tester.pump();
+        expect(second.hasFocus, isTrue);
+        expect(borderColor(tester), highlight(tester));
+      });
+
+      testWidgets(
+          'dropping the given node leaves it usable and Tab still '
+          'focuses the chip', (tester) async {
+        final given = FocusNode();
+        addTearDown(given.dispose);
+
+        await pumpChip(tester, given);
+        await pumpChip(tester, null);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(given.hasFocus, isFalse);
+        expect(borderColor(tester), highlight(tester));
+      });
+
+      testWidgets('a node given later takes over from the chip\'s own node',
+          (tester) async {
+        final given = FocusNode();
+        addTearDown(given.dispose);
+
+        await pumpChip(tester, null);
+        await pumpChip(tester, given);
+        given.requestFocus();
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(borderColor(tester), highlight(tester));
+      });
+    });
+
     testWidgets('focused state overridden by pressed state',
         (WidgetTester tester) async {
       final selected = ValueNotifier<bool>(false);
@@ -1071,6 +1155,123 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(surfaceOf(tester).color, isNot(colors.pageBackground));
+    });
+
+    Future<void> pumpExpandedChip(
+      WidgetTester tester, {
+      CoreChipSize size = CoreChipSize.medium,
+      TextDirection textDirection = TextDirection.ltr,
+      bool removable = true,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Directionality(
+            textDirection: textDirection,
+            child: Scaffold(
+              body: Row(
+                children: [
+                  Expanded(
+                    child: CoreChip(
+                      label: 'Filter',
+                      size: size,
+                      selected: selected,
+                      withCloseIcon: true,
+                      onRemove: removable ? () => removes++ : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Rect closeIconRect(WidgetTester tester) {
+      return tester.getRect(find.byWidgetPredicate(
+        (widget) => widget is CoreIconWidget && widget.icon == CoreIcons.close,
+      ));
+    }
+
+    for (final size in CoreChipSize.values) {
+      testWidgets(
+          'in an Expanded, a tap on the ${size.name} close icon '
+          'removes the chip', (tester) async {
+        await pumpExpandedChip(tester, size: size);
+
+        final target = tester.getRect(find.byKey(const Key('close_icon')));
+        expect(target.contains(closeIconRect(tester).center), isTrue);
+        await tester.tapAt(closeIconRect(tester).center);
+        await tester.pumpAndSettle();
+
+        expect(removes, 1);
+        expect(selected.value, isFalse);
+      });
+    }
+
+    testWidgets(
+        'in an Expanded, right to left, a tap on the close icon '
+        'removes the chip', (tester) async {
+      await pumpExpandedChip(tester, textDirection: TextDirection.rtl);
+
+      await tester.tapAt(closeIconRect(tester).center);
+      await tester.pumpAndSettle();
+
+      expect(removes, 1);
+      expect(selected.value, isFalse);
+    });
+
+    testWidgets('in an Expanded, the chip surface keeps its own width',
+        (tester) async {
+      await pumpChip(tester);
+      final alone = tester.getSize(find.byKey(CoreChip.surfaceKey));
+
+      await pumpExpandedChip(tester);
+
+      expect(tester.getSize(find.byKey(CoreChip.surfaceKey)), alone);
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets(
+          'in an Expanded, the ${direction.name} chip starts at the '
+          'start edge', (tester) async {
+        await pumpExpandedChip(tester, textDirection: direction);
+
+        final row = tester.getRect(find.byType(Row).first);
+        final surface = tester.getRect(find.byKey(CoreChip.surfaceKey));
+        expect(
+          direction == TextDirection.ltr
+              ? surface.left == row.left
+              : surface.right == row.right,
+          isTrue,
+        );
+      });
+    }
+
+    testWidgets(
+        'a focused close button that goes away and comes back has '
+        'no ring', (tester) async {
+      await pumpExpandedChip(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(closeRingOf(tester).border, isNotNull);
+
+      await pumpExpandedChip(tester, removable: false);
+      await tester.pumpAndSettle();
+      await pumpExpandedChip(tester);
+      await tester.pumpAndSettle();
+
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      expect(
+        find.ancestor(
+          of: find.byElementPredicate((element) => element == focused),
+          matching: find.byKey(const Key('close_icon')),
+        ),
+        findsNothing,
+      );
+      expect(closeRingOf(tester).border, isNull);
     });
 
     testWidgets('a removeSemanticsLabel replaces the English label',
