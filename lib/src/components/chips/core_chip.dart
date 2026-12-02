@@ -155,6 +155,9 @@ class CoreChip extends StatefulWidget {
   /// Called when the user taps the close (×) icon.
   ///
   /// The caller is responsible for removing the chip from the widget tree.
+  ///
+  /// In a parent that forces a width, a closable chip keeps its own width at
+  /// the start edge.
   final VoidCallback? onRemove;
 
   /// Draws the close (×) button after the text. It shows only when
