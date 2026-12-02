@@ -63,11 +63,14 @@ class _HistoryPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: CoreSpacing.space3),
+                SizedBox(
+                  height:
+                      _isCollapsed ? CoreSpacing.space2 : CoreSpacing.space3,
+                ),
                 if (stage == DisplayAreaStage.expandedPrevious)
                   const _DragHandle(),
                 _buildChipsRow(colors, typography),
-                const SizedBox(height: CoreSpacing.space1),
+                if (!_isCollapsed) const SizedBox(height: CoreSpacing.space1),
               ],
             ),
           ),
@@ -121,7 +124,13 @@ class _HistoryPanel extends StatelessWidget {
       children: [
         if (chipsList.isEmpty)
           Expanded(
-            child: _buildCloseIcon(colors: colors, typography: typography),
+            child: Padding(
+              // Keeps the close button 12 dp below the collapsed card's top.
+              padding: EdgeInsets.only(
+                top: _isCollapsed ? CoreSpacing.space1 : 0,
+              ),
+              child: _buildCloseIcon(colors: colors, typography: typography),
+            ),
           )
         else
           _alignedWithFirstChipRow(
@@ -210,17 +219,11 @@ class _HistoryPanel extends StatelessWidget {
 
   Widget _alignedWithFirstChipRow(Widget closeIcon) {
     if (!_isCollapsed) return closeIcon;
-    // The first chip row's 48 dp boxes start below the tape's top padding.
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: _HistoryChips._collapsedVerticalPadding,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: CoreCalculatorChip.minTapTargetSize,
       ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: CoreCalculatorChip.minTapTargetSize,
-        ),
-        child: Align(widthFactor: 1, heightFactor: 1, child: closeIcon),
-      ),
+      child: Align(widthFactor: 1, heightFactor: 1, child: closeIcon),
     );
   }
 

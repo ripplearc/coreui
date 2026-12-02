@@ -89,10 +89,12 @@ so the chip keeps its size. A touch tap does not focus the chip, so it draws no 
 
 **Tap area.** The visible chip is 30 px high, but every chip takes up at least 48 x 48 px
 (`CoreCalculatorChip.minTapTargetSize`), with the visible chip centred in it, so it meets the 48 dp tap-target guideline.
-A tap anywhere in that box reaches the chip. On the calculator tape this puts the rows 56 px apart (48 px plus the 8 px
-run spacing) instead of 38 px. A chip narrower than 48 px, such as a one-digit chip (about 36 px), is centred in a
-48 px wide box, so the space beside it grows too: about 14 px to a long chip instead of 8 px, and about 20 px between
-two such chips. `CoreCalculatorChip.pillKey` finds the visible chip in tests.
+A tap anywhere in that box reaches the chip. On the current tape of `CoreDisplayArea` the 48 px boxes of two rows touch,
+so the rows are 48 px apart instead of 38 px, and the visible chips of two rows are 18 px apart instead of 8 px.
+Previous-session cards keep 8 px between their rows' boxes, so their rows are 56 px apart. A chip narrower than 48 px,
+such as a one-digit chip (about 36 px), is centred in a 48 px wide box, so the space beside it grows too: about 14 px to
+a long chip instead of 8 px, and about 20 px between two such chips. `CoreCalculatorChip.pillKey` finds the visible chip
+in tests.
 
 The `error` value drops to `bodyMediumRegular` (the chip carries a sentence, not a number). The `dashed` outline is a
 `CoreDashedBorderDecoration` applied in foreground position over the chip — `CoreCalculatorChipTheme.dashedOutline`

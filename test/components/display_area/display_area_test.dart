@@ -43,7 +43,7 @@ void main() {
       final decoration = container.decoration as BoxDecoration;
       final colors = AppColorsExtension.of(tester.element(displayAreaFinder));
       final size = tester.getSize(find.byType(CoreDisplayArea));
-      expect(size.height, CoreDisplayArea.collapsedHeight);
+      expect(size.height, CoreSpacing.space57);
       expect(size.width,
           tester.view.physicalSize.width / tester.view.devicePixelRatio);
       expect(decoration.color, colors.backgroundBlueLight);
@@ -826,7 +826,7 @@ void main() {
       expect(
           find.byKey(const Key('display_area_previous_section')), findsNothing);
       expect(tester.getSize(find.byType(CoreDisplayArea)).height,
-          CoreDisplayArea.collapsedHeight);
+          CoreSpacing.space57);
     });
 
     testWidgets(
@@ -2028,7 +2028,8 @@ void main() {
 
     testWidgets(
         'with two chip rows and a dependent key, the O.C pill is fully '
-        'inside the collapsed card', (WidgetTester tester) async {
+        'inside the 228 dp collapsed card, with at least 8 dp under it',
+        (WidgetTester tester) async {
       await pumpCollapsed(tester, chips: twoRows);
 
       final card = tester.getRect(find.byType(CoreDisplayArea));
@@ -2041,8 +2042,68 @@ void main() {
           .toSet();
       expect(pillTops.length, greaterThanOrEqualTo(2),
           reason: 'the tape must have two rows, or this proves nothing');
-      expect(card.height, CoreDisplayArea.collapsedHeight);
+      expect(card.height, CoreSpacing.space57);
       expect(pill.bottom, lessThanOrEqualTo(card.bottom));
+      expect(
+          card.bottom - pill.bottom, greaterThanOrEqualTo(CoreSpacing.space2));
+    });
+
+    List<double> rowTops(WidgetTester tester, Rect card) => tester
+        .widgetList(find.byType(CoreCalculatorChip))
+        .map((w) => tester.getRect(find.byWidget(w)))
+        .where((box) => box.top >= card.top && box.bottom <= card.bottom)
+        .map((box) => box.top)
+        .toSet()
+        .toList()
+      ..sort();
+
+    testWidgets('in the collapsed card, the 48 dp boxes of two tape rows touch',
+        (WidgetTester tester) async {
+      await pumpCollapsed(tester, chips: twoRows);
+
+      final tops =
+          rowTops(tester, tester.getRect(find.byType(CoreDisplayArea)));
+      expect(tops.length, 2,
+          reason: 'the card must show two whole rows, or this proves nothing');
+      expect(tops[1] - tops[0], CoreCalculatorChip.minTapTargetSize);
+    });
+
+    testWidgets(
+        'in the expanded card, the 48 dp boxes of each tape row touch the '
+        'next row', (WidgetTester tester) async {
+      await pumpCollapsed(
+        tester,
+        chips: [
+          ...twoRows,
+          chip('Area', '1ft'),
+          chip('Depth', '2ft'),
+          chip('Rate', '3ft'),
+        ],
+      );
+      await tester.fling(
+          find.byType(CoreDisplayArea), const Offset(0, 200), 1000);
+      await tester.pumpAndSettle();
+
+      final tops =
+          rowTops(tester, tester.getRect(find.byType(CoreDisplayArea)));
+      expect(tops.length, greaterThanOrEqualTo(3),
+          reason: 'the expanded tape must show three rows, or this proves '
+              'nothing');
+      for (var row = 1; row < tops.length; row++) {
+        expect(tops[row] - tops[row - 1], CoreCalculatorChip.minTapTargetSize);
+      }
+    });
+
+    testWidgets(
+        'with an empty tape, the close button ring starts 12 dp below the '
+        'top of the collapsed card', (WidgetTester tester) async {
+      await pumpCollapsed(tester, chips: const []);
+
+      final card = tester.getRect(find.byType(CoreDisplayArea));
+      final button =
+          tester.getRect(find.bySemanticsLabel(testCloseSemanticLabel));
+      const ringWidth = 1.5;
+      expect(button.top - card.top, CoreSpacing.space3 + ringWidth);
     });
 
     testWidgets(

@@ -313,11 +313,11 @@ void main() {
     addTearDown(() => debugDisableShadows = true);
 
     // physicalSize is in physical pixels; logical size = physicalSize / DPR.
-    // 824x528 @ 2.0 => 412x264 logical: exactly the collapsed display area
-    // (CoreDisplayArea.collapsedHeight tall), so the golden holds the area and nothing
+    // 824x456 @ 2.0 => 412x228 logical: exactly the collapsed display area
+    // (CoreSpacing.space57 tall), so the golden holds the area and nothing
     // else. Four pills outgrow the width on purpose: the row anchors the
     // trailing pill and scrolls the leading one off the start edge.
-    tester.view.physicalSize = const Size(824, 528);
+    tester.view.physicalSize = const Size(824, 456);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -419,10 +419,10 @@ void main() {
     addTearDown(() => debugDisableShadows = true);
 
     // physicalSize is in physical pixels; logical size = physicalSize / DPR.
-    // 824x528 @ 2.0 => 412x264 logical: exactly the collapsed display area
-    // (CoreDisplayArea.collapsedHeight tall), so the golden holds the empty tape row with
+    // 824x456 @ 2.0 => 412x228 logical: exactly the collapsed display area
+    // (CoreSpacing.space57 tall), so the golden holds the empty tape row with
     // the pill in its slot and nothing else.
-    tester.view.physicalSize = const Size(824, 528);
+    tester.view.physicalSize = const Size(824, 456);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -498,11 +498,11 @@ void main() {
     addTearDown(() => debugDisableShadows = true);
 
     // physicalSize is in physical pixels; logical size = physicalSize / DPR.
-    // 780x528 @ 2.0 => 390x264 logical: a phone-wide collapsed display area
-    // (CoreDisplayArea.collapsedHeight tall) with its text at twice the size, where the
+    // 780x456 @ 2.0 => 390x228 logical: a phone-wide collapsed display area
+    // (CoreSpacing.space57 tall) with its text at twice the size, where the
     // label wraps and the chip's name ends in an ellipsis; no value, which
     // the fixed collapsed height would cut at this text size.
-    tester.view.physicalSize = const Size(780, 528);
+    tester.view.physicalSize = const Size(780, 456);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
