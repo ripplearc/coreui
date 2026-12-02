@@ -481,7 +481,8 @@ void main() {
     for (final gap in [0.0, 4.0, 8.0]) {
       testWidgets(
           'with no label and a ${gap}px gap between two fields, a tap '
-          'on either field focuses that field', (tester) async {
+          'on either field, or in the gap nearer to it, focuses that field',
+          (tester) async {
         final upper = FocusNode();
         final lower = FocusNode();
         addTearDown(upper.dispose);
@@ -518,6 +519,17 @@ void main() {
         await tester.tapAt(Offset(lowerRect.center.dx, lowerRect.top + 1));
         await tester.pump();
         expect(lower.hasFocus, isTrue);
+
+        if (gap > 0) {
+          await tester
+              .tapAt(Offset(upperRect.center.dx, upperRect.bottom + 0.5));
+          await tester.pump();
+          expect(upper.hasFocus, isTrue);
+
+          await tester.tapAt(Offset(lowerRect.center.dx, lowerRect.top - 0.5));
+          await tester.pump();
+          expect(lower.hasFocus, isTrue);
+        }
       });
     }
 

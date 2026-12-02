@@ -72,7 +72,8 @@ import 'underline_field_metrics.dart';
 /// as a regular field with no label (33px), takes taps up to 48px, centred,
 /// without changing the design's spacing. That reach covers only space its
 /// parents leave around it, such as the gap to the next row of a form, and
-/// never a point that a widget before it in the same row or column takes. A
+/// never a point that a widget before it in the same row or column takes. In
+/// a gap that two such fields both reach, a tap goes to the nearer field. A
 /// ListView wraps each item in a box of the item's own size, so there the
 /// reach does nothing: give such a row at least 48px with its own vertical
 /// padding. The text field's own accessibility node is 48px tall as well.
@@ -767,12 +768,18 @@ class _RenderMinTouchHeight extends RenderProxyBox {
       final siblingData = sibling.parentData;
       if (siblingData is! ContainerBoxParentData<RenderBox>) return false;
       final isTaken = sibling.hitTest(
-        BoxHitTestResult(),
-        position: inParent - siblingData.offset,
-      );
+            BoxHitTestResult(),
+            position: inParent - siblingData.offset,
+          ) &&
+          !(sibling is _RenderMinTouchHeight &&
+              _gapTo(data.offset & size, inParent) <
+                  _gapTo(siblingData.offset & sibling.size, inParent));
       if (isTaken) return true;
       sibling = siblingData.previousSibling;
     }
     return false;
   }
+
+  double _gapTo(Rect rect, Offset point) =>
+      math.max(0.0, math.max(rect.top - point.dy, point.dy - rect.bottom));
 }
