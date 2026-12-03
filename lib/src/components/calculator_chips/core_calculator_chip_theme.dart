@@ -99,7 +99,8 @@ abstract final class CoreCalculatorChipTheme {
 
   /// Returns the dashed outline for a calculator chip given its [type] and
   /// the current [colors] theme, or `null` unless the variant [isDashed].
-  /// [CoreCalculatorChip] applies it as its `foregroundDecoration`.
+  /// [CoreCalculatorChip] paints it over the chip with a `DecoratedBox` in
+  /// foreground position while the chip has no keyboard focus.
   static CoreDashedBorderDecoration? dashedOutline({
     required CoreCalculatorChipType type,
     required AppColorsExtension colors,
