@@ -10,7 +10,7 @@
 
 ### 🧪 Tests
 
-- The light `pageBackground` is #FFFFFF, the dark one stays #101828, and the light `pageBackground` differs from `backgroundGrayLight`. The preference row's fill is `backgroundGrayLight` and differs from the page. Goldens re-rendered: 167. In 164 of them the only change is the page turning white (#F9FAFB to #FFFFFF; other pixels move less than 6 %). The other 3 are the preference sheet's two dark goldens (the row fill) and the colour token sheet
+- The light `pageBackground` is #FFFFFF, the dark one stays #101828, and the light `pageBackground` differs from `backgroundGrayLight`. The preference row's fill is `backgroundGrayLight` and differs from the page. Goldens re-rendered: 172. In 167 of them the only change is the page turning white (#F9FAFB to #FFFFFF; other pixels move less than 6 %). The other 5 are the preference sheet's four goldens, `core_preferences_sheet_{light,dark}.png` and `core_preferences_sheet_pressed_{light,dark}.png` (the row fill), and the colour token sheet
 
 ## [0.108.0] - CoreCalculatorChip Pressed look
 
