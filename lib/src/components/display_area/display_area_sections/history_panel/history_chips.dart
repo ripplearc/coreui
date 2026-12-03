@@ -13,10 +13,8 @@ class _HistoryChips extends StatelessWidget {
   final String errorMessage;
   final bool isCollapsed;
 
-  /// 2 chip rows × ~30 dp chip height + 8 dp runSpacing gap between rows
-  static const double _twoRowMaxHeight = 68.0;
-
-  static const double _collapsedVerticalPadding = CoreSpacing.space1;
+  static const double _twoRowMaxHeight =
+      CoreCalculatorChip.minTapTargetSize * 2;
 
   static const double _expandedVerticalPadding = CoreSpacing.space3;
 
@@ -52,20 +50,20 @@ class _HistoryChips extends StatelessWidget {
 
     final wrap = Wrap(
       spacing: CoreSpacing.space2,
-      runSpacing: CoreSpacing.space2,
+      // The 48 dp chip boxes of two rows touch; their pills stay 18 dp apart.
+      runSpacing: 0,
+      // A chip is a 48 dp box with its pill in the middle; the error message is
+      // a plain pill. Centring each row keeps them on one line.
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: chipWidgets,
     );
 
     if (isCollapsed) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxHeight: _twoRowMaxHeight + _collapsedVerticalPadding * 2,
-        ),
+        constraints: const BoxConstraints(maxHeight: _twoRowMaxHeight),
         child: SingleChildScrollView(
           reverse: true,
           physics: const NeverScrollableScrollPhysics(),
-          padding:
-              const EdgeInsets.symmetric(vertical: _collapsedVerticalPadding),
           child: wrap,
         ),
       );

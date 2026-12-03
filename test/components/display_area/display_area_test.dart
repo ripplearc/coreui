@@ -1969,4 +1969,204 @@ void main() {
       expect(find.byType(CoreDivider), findsNothing);
     });
   });
+
+  group('CoreDisplayArea collapsed tape with 48 dp chips', () {
+    CoreCalculatorChip chip(String label, String value) => CoreCalculatorChip(
+          label: label,
+          value: value,
+          type: CoreCalculatorChipType.editable,
+        );
+
+    Future<void> pumpCollapsed(
+      WidgetTester tester, {
+      required List<CoreCalculatorChip> chips,
+      bool hasError = false,
+      double width = 412,
+    }) async {
+      await tester.binding.setSurfaceSize(ui.Size(width, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CoreDisplayArea(
+                  closeSemanticLabel: testCloseSemanticLabel,
+                  historyPlaceholder: testHistoryPlaceholder,
+                  label: 'Length',
+                  value: '12ft',
+                  hasError: hasError,
+                  errorMessage: 'Dimension Error',
+                  errorTitle: 'Error',
+                  chipsList: chips,
+                  dependentKeys: [
+                    CoreDependentKeyData(
+                      label: 'O.C',
+                      value: '16in',
+                      kind: CoreDependentKeyKind.editable,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    final twoRows = [
+      chip('Length', '16ft 14in'),
+      chip('Width', '10ft'),
+      chip('Height', '8ft'),
+      chip('Weight', '20lbs'),
+      chip('Volume', '100gal'),
+    ];
+
+    testWidgets(
+        'with two chip rows and a dependent key, the O.C pill is fully '
+        'inside the 228 dp collapsed card, with at least 8 dp under it',
+        (WidgetTester tester) async {
+      await pumpCollapsed(tester, chips: twoRows);
+
+      final card = tester.getRect(find.byType(CoreDisplayArea));
+      final pill = tester.getRect(
+        find.byKey(CoreDisplayArea.dependentKeyTestKey(0)),
+      );
+      final pillTops = tester
+          .widgetList(find.byKey(CoreCalculatorChip.pillKey))
+          .map((w) => tester.getRect(find.byWidget(w)).top)
+          .toSet();
+      expect(pillTops.length, greaterThanOrEqualTo(2),
+          reason: 'the tape must have two rows, or this proves nothing');
+      expect(card.height, CoreSpacing.space57);
+      expect(pill.bottom, lessThanOrEqualTo(card.bottom));
+      expect(
+          card.bottom - pill.bottom, greaterThanOrEqualTo(CoreSpacing.space2));
+    });
+
+    List<double> rowTops(WidgetTester tester, Rect card) => tester
+        .widgetList(find.byType(CoreCalculatorChip))
+        .map((w) => tester.getRect(find.byWidget(w)))
+        .where((box) => box.top >= card.top && box.bottom <= card.bottom)
+        .map((box) => box.top)
+        .toSet()
+        .toList()
+      ..sort();
+
+    testWidgets('in the collapsed card, the 48 dp boxes of two tape rows touch',
+        (WidgetTester tester) async {
+      await pumpCollapsed(tester, chips: twoRows);
+
+      final tops =
+          rowTops(tester, tester.getRect(find.byType(CoreDisplayArea)));
+      expect(tops.length, 2,
+          reason: 'the card must show two whole rows, or this proves nothing');
+      expect(tops[1] - tops[0], CoreCalculatorChip.minTapTargetSize);
+    });
+
+    testWidgets(
+        'in the expanded card, the 48 dp boxes of each tape row touch the '
+        'next row', (WidgetTester tester) async {
+      await pumpCollapsed(
+        tester,
+        chips: [
+          ...twoRows,
+          chip('Area', '1ft'),
+          chip('Depth', '2ft'),
+          chip('Rate', '3ft'),
+        ],
+      );
+      await tester.fling(
+          find.byType(CoreDisplayArea), const Offset(0, 200), 1000);
+      await tester.pumpAndSettle();
+
+      final tops =
+          rowTops(tester, tester.getRect(find.byType(CoreDisplayArea)));
+      expect(tops.length, greaterThanOrEqualTo(3),
+          reason: 'the expanded tape must show three rows, or this proves '
+              'nothing');
+      for (var row = 1; row < tops.length; row++) {
+        expect(tops[row] - tops[row - 1], CoreCalculatorChip.minTapTargetSize);
+      }
+    });
+
+    testWidgets(
+        'with an empty tape, the close button ring starts 12 dp below the '
+        'top of the collapsed card', (WidgetTester tester) async {
+      await pumpCollapsed(tester, chips: const []);
+
+      final card = tester.getRect(find.byType(CoreDisplayArea));
+      final button =
+          tester.getRect(find.bySemanticsLabel(testCloseSemanticLabel));
+      const ringWidth = 1.5;
+      expect(button.top - card.top, CoreSpacing.space3 + ringWidth);
+    });
+
+    testWidgets(
+        'the close button and the first visible chip row share one '
+        'centre line', (WidgetTester tester) async {
+      await pumpCollapsed(tester, chips: twoRows);
+
+      final card = tester.getRect(find.byType(CoreDisplayArea));
+      final close =
+          tester.getRect(find.bySemanticsLabel(testCloseSemanticLabel));
+      final visibleCentres = tester
+          .widgetList(find.byKey(CoreCalculatorChip.pillKey))
+          .map((w) => tester.getRect(find.byWidget(w)).center.dy)
+          .where((dy) => dy > card.top)
+          .toList()
+        ..sort();
+      expect(close.center.dy, visibleCentres.first);
+    });
+
+    testWidgets(
+        'with chips in the collapsed card, a tap on the close button '
+        'reaches onClose', (WidgetTester tester) async {
+      var closed = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            body: CoreDisplayArea(
+              closeSemanticLabel: testCloseSemanticLabel,
+              historyPlaceholder: testHistoryPlaceholder,
+              onClose: () => closed++,
+              chipsList: twoRows,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.bySemanticsLabel(testCloseSemanticLabel));
+      await tester.pump();
+
+      expect(closed, 1);
+    });
+
+    testWidgets(
+        'the error message shares one centre line with the chip in its '
+        'row', (WidgetTester tester) async {
+      await pumpCollapsed(
+        tester,
+        chips: [chip('Width', '10ft')],
+        hasError: true,
+        width: 600,
+      );
+
+      final chipPill = tester.getRect(find.byKey(CoreCalculatorChip.pillKey));
+      final error = tester.getRect(find
+          .ancestor(
+            of: find.text('Dimension Error'),
+            matching: find.byType(Container),
+          )
+          .first);
+      expect(error.left, greaterThan(chipPill.right),
+          reason: 'the error must sit in the chip row, or this proves nothing');
+      expect(error.center.dy, chipPill.center.dy);
+    });
+  });
 }

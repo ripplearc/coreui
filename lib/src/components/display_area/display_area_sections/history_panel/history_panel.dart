@@ -63,11 +63,14 @@ class _HistoryPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: CoreSpacing.space3),
+                SizedBox(
+                  height:
+                      _isCollapsed ? CoreSpacing.space2 : CoreSpacing.space3,
+                ),
                 if (stage == DisplayAreaStage.expandedPrevious)
                   const _DragHandle(),
                 _buildChipsRow(colors, typography),
-                const SizedBox(height: CoreSpacing.space1),
+                if (!_isCollapsed) const SizedBox(height: CoreSpacing.space1),
               ],
             ),
           ),
@@ -121,10 +124,18 @@ class _HistoryPanel extends StatelessWidget {
       children: [
         if (chipsList.isEmpty)
           Expanded(
-            child: _buildCloseIcon(colors: colors, typography: typography),
+            child: Padding(
+              // Keeps the close button 12 dp below the collapsed card's top.
+              padding: EdgeInsets.only(
+                top: _isCollapsed ? CoreSpacing.space1 : 0,
+              ),
+              child: _buildCloseIcon(colors: colors, typography: typography),
+            ),
           )
         else
-          _buildCloseIcon(colors: colors, typography: typography),
+          _alignedWithFirstChipRow(
+            _buildCloseIcon(colors: colors, typography: typography),
+          ),
         if (chipsList.isNotEmpty)
           Expanded(
             child: _HistoryChips(
@@ -203,6 +214,16 @@ class _HistoryPanel extends StatelessWidget {
               ],
             )
           : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _alignedWithFirstChipRow(Widget closeIcon) {
+    if (!_isCollapsed) return closeIcon;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: CoreCalculatorChip.minTapTargetSize,
+      ),
+      child: Align(widthFactor: 1, heightFactor: 1, child: closeIcon),
     );
   }
 
