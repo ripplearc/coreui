@@ -50,10 +50,11 @@ match the library's Pressed and Focused states.
   even with `canRequestFocus: false`. If you draw your own ring, set
   `focusColor` to transparent (#252).
 - Read press and focus pixels on the real page colour, not a transparent
-  box. In the light theme `backgroundGrayLight` and `pageBackground` are the
-  same colour (gray50; in dark they differ, gray800 and gray900), so a Grey
-  Light press is invisible on the page; a test on a transparent background
-  still passes (#252, see CA-1373).
+  box. Before 0.109.0 the light `backgroundGrayLight` and `pageBackground`
+  were the same colour (gray50), so a Grey Light press was invisible on the
+  page, and a test on a transparent background still passed (#252). Since
+  CA-1373 the light page is white (gray25) and Grey Light is gray50, so check
+  that a press still differs from the page by measuring it there.
 
 ### 2. A coloured parent
 
