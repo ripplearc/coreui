@@ -81,8 +81,14 @@ Active `66782:201549`). The colour is the storyboard's pressed layer, Text Color
 theme and white in the dark one, so a pressed chip also changes on the dark page, whose fill is the same gray900 as
 `backgroundDarkGray`. The chip's fill is drawn with `Ink`, so the layer is painted on top of it.
 
+**Focused.** When Tab moves to a chip that takes input, an `outlineFocus` edge 2 px wide
+(`CoreCalculatorChipTheme.focusOutline`, twice the 1 px border, as on the other chips) is drawn over the chip's own
+edge: dashed on the dashed variants (`dashed`, `bracketOpen`, `stale`), solid on the rest. It is drawn over the chip,
+so the chip keeps its size. A touch tap does not focus the chip, so it draws no outline. Tab skips a `disabled` or
+`inert` chip. `CoreCalculatorChip.outlineKey` finds the outline in tests.
+
 The `error` value drops to `bodyMediumRegular` (the chip carries a sentence, not a number). The `dashed` outline is a
-`CoreDashedBorderDecoration` applied as the chip's `foregroundDecoration` — `CoreCalculatorChipTheme.dashedOutline`
+`CoreDashedBorderDecoration` applied in foreground position over the chip — `CoreCalculatorChipTheme.dashedOutline`
 resolves it, and the solid border is painted transparent at the same width so every variant measures the same.
 
 The tokens follow the Figma **Calculator Chip** component set (Design System page, node `58781:24269`, variants

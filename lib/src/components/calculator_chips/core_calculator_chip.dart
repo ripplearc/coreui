@@ -124,6 +124,10 @@ enum CoreCalculatorChipType {
 /// )
 /// ```
 class CoreCalculatorChip extends StatelessWidget {
+  /// Finds the outline drawn over the chip: the dashed edge of a dashed
+  /// variant, or the focus outline while the chip has keyboard focus.
+  static const Key outlineKey = Key('calculator_chip_outline');
+
   /// Creates a calculator chip. A disabled chip needs a [label], a stale
   /// chip a [semanticsLabel] and no [value], and a closed bracket a [value].
   /// [tapSemanticLabel] needs [onTap], and [longPressSemanticLabel] needs
@@ -321,12 +325,11 @@ class CoreCalculatorChip extends StatelessWidget {
                     : colors.transparent,
               ),
               borderRadius: borderRadius,
-              child: Container(
-                foregroundDecoration: CoreCalculatorChipTheme.dashedOutline(
-                  type: type,
-                  colors: colors,
-                ),
-                // The fill is on Ink, not on the Container, so the Pressed
+              child: _ChipOutline(
+                type: type,
+                colors: colors,
+                borderRadius: borderRadius,
+                // The fill is on Ink, not on the outline, so the Pressed
                 // layer is painted over it and can be seen.
                 child: Ink(
                   padding: CoreCalculatorChipTheme.padding,
@@ -410,6 +413,38 @@ class CoreCalculatorChip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ChipOutline extends StatelessWidget {
+  const _ChipOutline({
+    required this.type,
+    required this.colors,
+    required this.borderRadius,
+    required this.child,
+  });
+
+  final CoreCalculatorChipType type;
+  final AppColorsExtension colors;
+  final BorderRadius borderRadius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = Focus.of(context).hasPrimaryFocus
+        ? CoreCalculatorChipTheme.focusOutline(
+            type: type,
+            colors: colors,
+            radius: borderRadius,
+          )
+        : CoreCalculatorChipTheme.dashedOutline(type: type, colors: colors);
+    if (outline == null) return child;
+    return DecoratedBox(
+      key: CoreCalculatorChip.outlineKey,
+      position: DecorationPosition.foreground,
+      decoration: outline,
+      child: child,
     );
   }
 }
