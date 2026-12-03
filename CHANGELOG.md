@@ -298,6 +298,7 @@ The Check row's pressed fill is `backgroundGrayMid`, Background/Grey Mid as the 
 ### 🧪 Tests
 
 - On all four alert kinds, in light and dark, the title and body of a titled alert and the body of a small alert use `textDark`. Goldens changed for the body text: `toast_component` and `core_preference_option_sheet_info`, light and dark
+
 ## [0.66.0] - CoreChip close button: 48 dp target, keyboard focus, own label
 
 ### 🔧 Fixes
