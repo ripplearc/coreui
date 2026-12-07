@@ -6,13 +6,8 @@
 class CoreStrokes {
   CoreStrokes._();
 
-  /// One logical pixel: the rule of [CoreDivider], the date picker header
-  /// and the sheet header, the border of a calculator chip, a [CoreChip], a
-  /// chip-style [CoreButton], a status badge, a details row, an outlined
-  /// icon button and the switch's off track, the outline of a text field
-  /// and a search box and the rule beside a phone prefix, the ring round
-  /// today in the date picker, and the underline of a regular or compact
-  /// underline field. Not Flutter's `0` device-pixel hairline, so a
-  /// high-DPR screen paints it several device pixels wide.
+  /// The 1 px width of every rule, border and underline the components
+  /// draw. Not Flutter's `0` device-pixel hairline, so a high-DPR screen
+  /// paints it several device pixels wide.
   static const double hairline = 1.0;
 }
