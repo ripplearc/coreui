@@ -139,7 +139,12 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Mini excavator');
       await tester.pumpAndSettle();
 
-      expect(hintOpacity(), 0);
+      expect(find.text('Name the equipment'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+
+      expect(hintOpacity(), 1);
     });
 
     testWidgets('starts with initialValue', (tester) async {

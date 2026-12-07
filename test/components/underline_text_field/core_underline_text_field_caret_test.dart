@@ -26,8 +26,21 @@ void main() {
   const chipKey = Key('chip');
   final input = find.byType(TextField);
 
-  double gapAfterInput(WidgetTester tester, Finder next) =>
-      tester.getRect(next).left - tester.getRect(input).right;
+  double textEnd(WidgetTester tester) {
+    final editable = tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .renderEditable;
+    final painter = TextPainter(
+      text: editable.text,
+      textDirection: TextDirection.ltr,
+      textScaler: editable.textScaler,
+    )..layout();
+    addTearDown(painter.dispose);
+    return editable.localToGlobal(Offset(painter.width, 0)).dx;
+  }
+
+  double gapAfterText(WidgetTester tester, Finder next) =>
+      tester.getRect(next).left - textEnd(tester);
 
   double leftOf(WidgetTester tester, Finder finder) =>
       tester.getRect(finder).left;
@@ -47,10 +60,10 @@ void main() {
       );
 
       expect(inner(tester).cursorWidth, 0);
-      expect(gapAfterInput(tester, find.text('days')), 4);
+      expect(gapAfterText(tester, find.text('days')), 4);
     });
 
-    testWidgets('focus draws the 2px caret and moves the unit 2px right',
+    testWidgets('focus draws the 2px caret and moves the unit 3px right',
         (tester) async {
       await pumpField(
         tester,
@@ -64,11 +77,11 @@ void main() {
       await focus(tester);
 
       expect(inner(tester).cursorWidth, 2);
-      expect(leftOf(tester, find.text('days')), restLeft + 2);
-      expect(gapAfterInput(tester, find.text('days')), 4);
+      expect(leftOf(tester, find.text('days')), restLeft + 3);
+      expect(gapAfterText(tester, find.text('days')), 4 + 3);
     });
 
-    testWidgets('the large unit moves by the same 2px', (tester) async {
+    testWidgets('the large unit moves by the same 3px', (tester) async {
       await pumpField(
         tester,
         const CoreUnderlineTextField(
@@ -78,12 +91,12 @@ void main() {
           unitText: 'days',
         ),
       );
-      expect(gapAfterInput(tester, find.text('days')), 8);
+      expect(gapAfterText(tester, find.text('days')), 8);
       final restLeft = leftOf(tester, find.text('days'));
 
       await focus(tester);
-      expect(leftOf(tester, find.text('days')), restLeft + 2);
-      expect(gapAfterInput(tester, find.text('days')), 8);
+      expect(leftOf(tester, find.text('days')), restLeft + 3);
+      expect(gapAfterText(tester, find.text('days')), 8 + 3);
     });
 
     testWidgets('a suffix touches the value at rest and clears the caret',
@@ -96,12 +109,39 @@ void main() {
           suffixText: '%',
         ),
       );
-      expect(gapAfterInput(tester, find.text('%')), 0);
+      expect(gapAfterText(tester, find.text('%')), 0);
       final restLeft = leftOf(tester, find.text('%'));
 
       await focus(tester);
-      expect(gapAfterInput(tester, find.text('%')), 0);
-      expect(leftOf(tester, find.text('%')), restLeft + 2);
+      expect(gapAfterText(tester, find.text('%')), 3);
+      expect(leftOf(tester, find.text('%')), restLeft + 3);
+    });
+
+    testWidgets('in right-to-left text the value moves 3px left on focus',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          const Directionality(
+            textDirection: TextDirection.rtl,
+            child: SizedBox(
+              width: 372,
+              child: CoreUnderlineTextField(
+                label: 'Waste',
+                initialValue: '10',
+                suffixText: '%',
+              ),
+            ),
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final value = find.byType(EditableText);
+      final restLeft = leftOf(tester, value);
+
+      await focus(tester);
+      expect(leftOf(tester, value), restLeft - 3);
+      expect(tester.getRect(find.text('%')).right, leftOf(tester, value));
     });
 
     testWidgets('an accessory right after the value follows the caret',
@@ -114,12 +154,12 @@ void main() {
           inlineAccessory: SizedBox(key: chipKey, width: 63, height: 32),
         ),
       );
-      expect(gapAfterInput(tester, find.byKey(chipKey)), 12);
+      expect(gapAfterText(tester, find.byKey(chipKey)), 12);
       final restLeft = leftOf(tester, find.byKey(chipKey));
 
       await focus(tester);
-      expect(gapAfterInput(tester, find.byKey(chipKey)), 12);
-      expect(leftOf(tester, find.byKey(chipKey)), restLeft + 2);
+      expect(gapAfterText(tester, find.byKey(chipKey)), 12 + 3);
+      expect(leftOf(tester, find.byKey(chipKey)), restLeft + 3);
     });
 
     testWidgets('an accessory after a unit keeps its 12px from the unit',
@@ -158,7 +198,7 @@ void main() {
 
       expect(inner(tester).showCursor, isFalse);
       expect(inner(tester).cursorWidth, 0);
-      expect(gapAfterInput(tester, find.text('%')), 0);
+      expect(gapAfterText(tester, find.text('%')), 0);
       expect(leftOf(tester, find.text('%')), restLeft);
     });
 
@@ -192,7 +232,7 @@ void main() {
       await focus(tester);
 
       expect(inner(tester).cursorWidth, 0);
-      expect(gapAfterInput(tester, find.text('/day')), 4);
+      expect(gapAfterText(tester, find.text('/day')), 4);
     });
 
     testWidgets('losing focus gives the room back', (tester) async {
@@ -211,7 +251,15 @@ void main() {
       final restLeft = leftOf(tester, find.text('days'));
       focusNode.requestFocus();
       await tester.pumpAndSettle();
-      expect(leftOf(tester, find.text('days')), restLeft + 2);
+      expect(leftOf(tester, find.text('days')), restLeft + 3);
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(leftOf(tester, find.text('days')), restLeft);
+
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(leftOf(tester, find.text('days')), restLeft + 3);
 
       focusNode.unfocus();
       await tester.pumpAndSettle();

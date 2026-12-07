@@ -44,7 +44,8 @@ import 'underline_field_metrics.dart';
 ///
 /// ### Placeholder
 /// While the field is empty, [hintText] shows in the value row in
-/// `textDisable`.
+/// `textDisable`. Once a value is typed the hint is gone and no longer sets
+/// the width, so a suffix, unit or accessory follows the value.
 ///
 /// ### Prefix, suffix and unit
 /// [prefixText], [suffixText] and [unitText] are drawn by the field around the
@@ -283,11 +284,11 @@ class CoreUnderlineTextField extends StatefulWidget {
   /// or to `false` for a [readOnly] field. Turn it off for a value edited on
   /// an own number pad, such as a `%` waste field.
   ///
-  /// The caret takes 2px of room in the row only while it shows. A suffix,
-  /// unit or accessory after the value moves 2px right when the field gains
-  /// focus and back when it loses it. With `showCursor: false` nothing moves.
-  /// In right-to-left text the value itself moves 2px left when the caret
-  /// appears.
+  /// The caret takes 3px of room in the row only while it shows: 2px for
+  /// the caret and 1px after it. A suffix, unit or accessory after the value
+  /// moves 3px right when the field gains focus and back when it loses it.
+  /// With `showCursor: false` nothing moves. In right-to-left text the value
+  /// itself moves 3px left when the caret appears.
   final bool? showCursor;
 
   /// Called when the user taps anywhere on the field except a tappable slot:
@@ -340,6 +341,7 @@ class CoreUnderlineTextField extends StatefulWidget {
 class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
   TextEditingController? _ownedController;
   FocusNode? _ownedFocusNode;
+  late bool _isEmpty = _controller.text.isEmpty;
 
   TextEditingController get _controller =>
       widget.controller ??
@@ -361,6 +363,7 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
   void initState() {
     super.initState();
     _focusNode.addListener(_onFocusChanged);
+    _controller.addListener(_onTextChanged);
   }
 
   @override
@@ -372,6 +375,13 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
       );
       _focusNode.addListener(_onFocusChanged);
       _releaseOwnedFocusNode();
+    }
+    if (oldWidget.controller != widget.controller) {
+      (oldWidget.controller ?? _ownedController)?.removeListener(
+        _onTextChanged,
+      );
+      _controller.addListener(_onTextChanged);
+      _isEmpty = _controller.text.isEmpty;
     }
   }
 
@@ -385,6 +395,7 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
   @override
   void dispose() {
     _focusNode.removeListener(_onFocusChanged);
+    _controller.removeListener(_onTextChanged);
     _ownedFocusNode?.dispose();
     _ownedController?.dispose();
     super.dispose();
@@ -395,6 +406,11 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
     if (_focusNode.hasFocus && widget.selectAllOnFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _selectAll());
     }
+  }
+
+  void _onTextChanged() {
+    if (_controller.text.isEmpty == _isEmpty) return;
+    setState(() => _isEmpty = _controller.text.isEmpty);
   }
 
   void _selectAll() {
@@ -541,7 +557,9 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
           Text(prefixText, style: softStyle),
         ],
         if (hugsValue)
-          Flexible(child: IntrinsicWidth(child: input))
+          Flexible(
+            child: IntrinsicWidth(child: _WithoutCaretGap(child: input)),
+          )
         else
           Expanded(child: input),
         if (suffixText != null) Text(suffixText, style: softStyle),
@@ -622,7 +640,7 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
           contentPadding: EdgeInsets.symmetric(
             vertical: (fieldHeight - rowHeight) / 2,
           ),
-          hintText: widget.hintText,
+          hintText: _isEmpty ? widget.hintText : null,
           hintStyle: style.copyWith(color: colors.textDisable),
           filled: false,
           border: InputBorder.none,
@@ -729,6 +747,95 @@ class _RenderUnpaddedHeight extends RenderShiftedBox {
       parentData.offset = Offset(0, -_padding);
     }
     size = _unpadded(constraints, child.size);
+  }
+}
+
+class _WithoutCaretGap extends SingleChildRenderObjectWidget {
+  const _WithoutCaretGap({required super.child});
+
+  @override
+  _RenderWithoutCaretGap createRenderObject(BuildContext context) =>
+      _RenderWithoutCaretGap();
+}
+
+class _RenderWithoutCaretGap extends RenderShiftedBox {
+  _RenderWithoutCaretGap() : super(null);
+
+  static const double _flutterCaretGap = 1;
+
+  double get _caretGap {
+    final child = this.child;
+    final editable = child == null ? null : _editableIn(child);
+    if (child == null || editable == null) return 0;
+    // Flutter's RenderEditable always keeps 1px of empty room after the
+    // text, even with no caret (`_kCaretGap` in rendering/editable.dart).
+    // The CUJ 4 waste frames draw no room at rest and about 1px beside the
+    // caret, so the room is kept while the caret shows.
+    if (editable.cursorWidth > 0) return 0;
+    // It is dropped only when the text sets the width: a wider hint sets it
+    // otherwise, and a hint has no such room.
+    final width = child.getMaxIntrinsicWidth(double.infinity);
+    final textWidth = editable.getMaxIntrinsicWidth(double.infinity);
+    return width > textWidth ? 0 : _flutterCaretGap;
+  }
+
+  RenderEditable? _editableIn(RenderObject node) {
+    RenderEditable? found;
+    node.visitChildren((child) {
+      found ??= child is RenderEditable ? child : _editableIn(child);
+    });
+    return found;
+  }
+
+  BoxConstraints _childConstraints(BoxConstraints constraints) {
+    final gap = _caretGap;
+    return constraints.copyWith(
+      minWidth: constraints.minWidth + gap,
+      maxWidth: constraints.maxWidth + gap,
+    );
+  }
+
+  Size _withoutGap(BoxConstraints constraints, Size childSize) =>
+      constraints.constrain(
+        Size(childSize.width - _caretGap, childSize.height),
+      );
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(0, super.computeMinIntrinsicWidth(height) - _caretGap);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(0, super.computeMaxIntrinsicWidth(height) - _caretGap);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    return _withoutGap(
+      constraints,
+      child.getDryLayout(_childConstraints(constraints)),
+    );
+  }
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) =>
+      child?.getDryBaseline(_childConstraints(constraints), baseline);
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    // The room overflows this box, so a suffix, unit or accessory is
+    // measured from where the text ends: "10%" as in the CUJ 4 waste frame.
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = _withoutGap(constraints, child.size);
   }
 }
 

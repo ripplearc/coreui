@@ -123,10 +123,13 @@ typed text, never inside it:
 - the controller's text holds only what the user typed;
 - an empty field still reads `$` with a caret, and backspace can never delete it;
 - the value hugs its text when something follows it, so `4 days` and
-  `3 [gal]` read as one unit. With nothing after it the value fills the row.
+  `3 [gal]` read as one unit. With nothing after it the value fills the row;
+- a `hintText` wider than the value sets the width only while the field is
+  empty. Once a value is typed, the suffix, unit or accessory follows it.
 
-While the field has focus the caret takes 2px of room, and the suffix, unit or
-accessory after the value moves 2px right with it. At rest nothing is reserved,
+While the field has focus the caret takes 3px of room (2px for the caret, 1px
+after it), and the suffix, unit or accessory after the value moves 3px right
+with it. At rest nothing is reserved,
 so `10%` touches and `4 days` sits 4px from the number. With `showCursor: false`
 the caret and its room are both gone, as on the `%` waste editors, which the
 design draws with no cursor. A read-only field draws no caret by default.
