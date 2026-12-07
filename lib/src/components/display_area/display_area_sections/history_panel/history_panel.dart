@@ -123,12 +123,14 @@ class _HistoryPanel extends StatelessWidget {
           Expanded(
             child: _buildCloseIcon(colors: colors, typography: typography),
           )
-        else
+        else if (_isCollapsed)
           _centredOnFirstChipRow(
             context,
             _buildCloseIcon(colors: colors, typography: typography),
             typography,
-          ),
+          )
+        else
+          _buildCloseIcon(colors: colors, typography: typography),
         if (chipsList.isNotEmpty)
           Expanded(
             child: _HistoryChips(

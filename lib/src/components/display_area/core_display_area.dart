@@ -71,7 +71,10 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// From about 125% text up, the close icon of the collapsed area is centred
 /// on the first row of chips and stays beside that row when the chips wrap
 /// onto more rows. Below that the icon is taller than a chip row and sits
-/// where it always did, its centre 2.5 dp below the chip's at 100%.
+/// where it always did, its centre 2.5 dp below the chip's at 100%. In
+/// [DisplayAreaStage.expandedCurrent] the icon is not centred on the chips,
+/// which have 12 dp of padding above them there: it stays at the top of the
+/// row, where it is at the default text size, at every text size.
 class CoreDisplayArea extends StatefulWidget {
   /// Chip-count threshold. More than this value activates the three-stage path.
   static const int _twoRowChipThreshold = 5;

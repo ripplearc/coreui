@@ -20,13 +20,14 @@ class SmallTextOnlyScaler extends TextScaler {
   double get textScaleFactor => 2;
 }
 
-/// The collapsed display area at 85%, 100%, 130% and 200% text (CA-1487,
-/// CA-1489, CA-1492).
+/// The collapsed display area at 80% to 300% text, and the close icon in
+/// collapsed and expandedCurrent (CA-1487, CA-1489, CA-1492).
 void main() {
   const label = 'Pitch-rise per 12in run';
   const value = '6in/12in';
   const scales = [1.0, 1.3, 2.0, 3.0];
   const pillKey = Key('units_pill');
+  const valueKey = Key('display_area_value');
 
   setUpAll(() async {
     await loadFonts();
@@ -117,7 +118,7 @@ void main() {
 
         expect(tester.takeException(), isNull);
         final areaRect = tester.getRect(find.byType(CoreDisplayArea));
-        final valueRect = tester.getRect(find.text(value).last);
+        final valueRect = tester.getRect(find.byKey(valueKey));
         expect(valueRect.bottom, lessThanOrEqualTo(areaRect.bottom));
         expect(valueRect.top, greaterThanOrEqualTo(areaRect.top));
         expect(areaRect.height, greaterThanOrEqualTo(CoreSpacing.space57));
@@ -164,7 +165,7 @@ void main() {
       );
 
       final areaRect = tester.getRect(find.byType(CoreDisplayArea));
-      final valueRect = tester.getRect(find.text(value).last);
+      final valueRect = tester.getRect(find.byKey(valueKey));
       expect(valueRect.bottom, greaterThan(CoreSpacing.space57),
           reason: 'the value must need more than 228 dp here, or the test '
               'proves nothing');
@@ -283,7 +284,7 @@ void main() {
       expect(const SmallTextOnlyScaler().scale(CoreSpacing.space57),
           CoreSpacing.space57);
       final areaRect = tester.getRect(find.byType(CoreDisplayArea));
-      final valueRect = tester.getRect(find.text(value).last);
+      final valueRect = tester.getRect(find.byKey(valueKey));
       expect(valueRect.bottom, greaterThan(CoreSpacing.space57),
           reason: 'the value must need more than 228 dp here, or the test '
               'proves nothing');
@@ -489,6 +490,31 @@ void main() {
     });
 
     testWidgets(
+        'at 1.25 times the text size, where the icon starts to follow the '
+        'chips, the close icon and the first chip share a centre and the icon '
+        'is still 13.5 dp from the top', (WidgetTester tester) async {
+      setPhone(tester, 390);
+      await pumpArea(
+        tester,
+        scale: 1.25,
+        area: CoreDisplayArea(
+          closeSemanticLabel: testCloseSemanticLabel,
+          historyPlaceholder: testHistoryPlaceholder,
+          label: label,
+          value: value,
+          chipsList: chips(1),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final areaRect = tester.getRect(find.byType(CoreDisplayArea));
+      final iconRect = tester.getRect(find.byType(IconButton));
+      final chipRect = tester.getRect(find.byKey(const Key('chip_0')));
+      expect(iconRect.center.dy, moreOrLessEquals(chipRect.center.dy));
+      expect(iconRect.top - areaRect.top, moreOrLessEquals(13.5));
+    });
+
+    testWidgets(
         'when the chips wrap onto more rows the close icon stays beside '
         'the first row', (WidgetTester tester) async {
       setPhone(tester, 390);
@@ -537,12 +563,72 @@ void main() {
       final iconRect = tester.getRect(find.byType(IconButton));
       final firstRect = tester.getRect(find.byKey(const Key('chip_0')));
       final secondRect = tester.getRect(find.byKey(const Key('chip_1')));
-      final valueRect = tester.getRect(find.text(value).last);
+      final valueRect = tester.getRect(find.byKey(valueKey));
       expect(secondRect.top, greaterThanOrEqualTo(firstRect.bottom),
           reason: 'the chips must wrap here, or the test proves nothing');
       expect(iconRect.center.dy, moreOrLessEquals(firstRect.center.dy));
       expect(valueRect.bottom, lessThanOrEqualTo(areaRect.bottom));
       expect(areaRect.height, lessThanOrEqualTo(CoreSpacing.space57 * 2));
+    });
+  });
+
+  group('CoreDisplayArea close icon in expandedCurrent', () {
+    Future<void> pumpExpandedCurrent(
+      WidgetTester tester, {
+      required double scale,
+    }) async {
+      var stage = DisplayAreaStage.collapsed;
+      await pumpArea(
+        tester,
+        scale: scale,
+        area: CoreDisplayArea(
+          closeSemanticLabel: testCloseSemanticLabel,
+          historyPlaceholder: testHistoryPlaceholder,
+          value: value,
+          chipsList: chips(7),
+          onStageChanged: (next) => stage = next,
+        ),
+      );
+      await tester.fling(
+          find.byType(CoreDisplayArea), const Offset(0, 300), 1000);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(stage, DisplayAreaStage.expandedCurrent,
+          reason: 'one fling down must open expandedCurrent, or the test '
+              'proves nothing');
+    }
+
+    testWidgets(
+        'at the default text size the close icon is 13.5 dp from the top and '
+        'the first chip 24 dp, below the chips\' 12 dp padding, so the icon is '
+        'not centred on the chip and the goldens do not change',
+        (WidgetTester tester) async {
+      setPhone(tester, 390);
+      await pumpExpandedCurrent(tester, scale: 1);
+
+      expect(tester.takeException(), isNull);
+      final areaRect = tester.getRect(find.byType(CoreDisplayArea));
+      final iconRect = tester.getRect(find.byType(IconButton));
+      final chipRect = tester.getRect(find.byKey(const Key('chip_0')));
+      expect(iconRect.top - areaRect.top, 13.5);
+      expect(iconRect.height, 40);
+      expect(chipRect.top - areaRect.top, 24);
+      expect(chipRect.height, 30);
+    });
+
+    testWidgets(
+        'at twice the text size the close icon stays 13.5 dp from the top, '
+        'where it is at the default text size', (WidgetTester tester) async {
+      setPhone(tester, 390);
+      await pumpExpandedCurrent(tester, scale: 2);
+
+      expect(tester.takeException(), isNull);
+      final areaRect = tester.getRect(find.byType(CoreDisplayArea));
+      final iconRect = tester.getRect(find.byType(IconButton));
+      final chipRect = tester.getRect(find.byKey(const Key('chip_0')));
+      expect(chipRect.height, greaterThan(40),
+          reason: 'the chip must be taller than the icon here, or the test '
+              'proves nothing');
+      expect(iconRect.top - areaRect.top, 13.5);
     });
   });
 
