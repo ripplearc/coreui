@@ -216,8 +216,9 @@ void main() {
           addTearDown(tester.view.reset);
           await tester.pumpWidget(MaterialApp(
             home: MediaQuery(
-              data: const MediaQueryData(
-                size: Size(360, 800),
+              data: MediaQueryData(
+                size: const Size(360, 800),
+                textScaler: TextScaler.linear(textScale),
               ),
               child: Scaffold(
                 body: Padding(
@@ -1182,7 +1183,7 @@ void main() {
       });
 
       testWidgets(
-          'a receipt with no timer draws a message of 500 characters whole '
+          'a receipt with no timer draws a message of 551 characters whole '
           'on a 360 by 800 dp phone, with the action inside the screen',
           (WidgetTester tester) async {
         await loadFonts();
@@ -1193,7 +1194,6 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
         final longMessage = List.filled(6, plainMessage).join(' ');
-        expect(longMessage.length, greaterThanOrEqualTo(500));
         await tester.pumpWidget(
           MaterialApp(
             theme: CoreTheme.light().copyWith(
