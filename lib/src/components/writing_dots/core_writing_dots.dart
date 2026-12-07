@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../themed_lottie_fills.dart';
+
 /// A typing indicator widget that displays an animated "writing dots" pattern.
 ///
 /// This widget wraps a Lottie animation to convey that another participant
@@ -42,25 +44,8 @@ class CoreWritingDots extends StatelessWidget {
   /// that much see-through.
   final Color? color;
 
-  static const List<String> _fillsOfEveryDot = ['**', 'Fill'];
-
-  /// The colour the dots are drawn in: [color], else the theme's `iconDark`.
-  /// Under a theme without [AppColorsExtension] that is the `iconDark` of
-  /// the CoreUI colours that match the theme's brightness, so the dots are
-  /// visible on a plain dark theme too.
-  static Color resolveColor(BuildContext context, Color? color) {
-    if (color != null) return color;
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppColorsExtension>() ??
-        (theme.brightness == Brightness.dark
-            ? AppColorsExtension.createDark()
-            : AppColorsExtension.create());
-    return colors.iconDark;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final dotColor = resolveColor(context, color);
     return Semantics(
       label: 'Writing',
       child: Lottie.asset(
@@ -69,17 +54,8 @@ class CoreWritingDots extends StatelessWidget {
         height: size,
         width: size,
         fit: BoxFit.contain,
-        delegates: LottieDelegates(
-          values: [
-            ValueDelegate.color(
-              _fillsOfEveryDot,
-              value: dotColor.withValues(alpha: 1),
-            ),
-            ValueDelegate.opacity(
-              _fillsOfEveryDot,
-              value: (dotColor.a * 100).round(),
-            ),
-          ],
+        delegates: ThemedLottieFills.delegates(
+          ThemedLottieFills.resolveColor(context, color),
         ),
       ),
     );

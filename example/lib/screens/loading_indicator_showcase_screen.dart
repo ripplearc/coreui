@@ -92,6 +92,29 @@ class LoadingIndicatorShowcaseScreen extends StatelessWidget {
                 ),
               ),
             ),
+
+            const SizedBox(height: CoreSpacing.space8),
+
+            Text(
+              'Custom colour (textSuccess, and the same at 40%)',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: CoreSpacing.space2),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CoreLoadingIndicator(
+                  color: Theme.of(context).coreColors.textSuccess,
+                ),
+                const SizedBox(width: CoreSpacing.space8),
+                CoreLoadingIndicator(
+                  color: Theme.of(context)
+                      .coreColors
+                      .textSuccess
+                      .withValues(alpha: 0.4),
+                ),
+              ],
+            ),
           ],
         ),
       ),
