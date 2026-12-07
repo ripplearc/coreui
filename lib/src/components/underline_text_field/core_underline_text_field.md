@@ -61,7 +61,7 @@ $ 145.00 /day  [inlineAccessory]                [trailing]
 |-----------|-------|-----------------|-------------------|-------|--------------------------|--------|
 | `regular` | 12/16 | 16/24           | 16/24             | 12/16 | 1px, `lineDarkOutline`   | 53px   |
 | `compact` | 12/16 | 16/24           | 16/24             | 12/16 | 1px, `lineDarkOutline`   | 53px   |
-| `large`   | 14/20 | 24/32, semibold | 24/32, semibold   | 16/24 | 2px, `lineMid`           | 66px   |
+| `large`   | 14/20 | 24/32, semibold | 24/32, semibold   | 16/24 | 2px, `outlineHover`      | 66px   |
 
 `compact` draws the same as `regular`. The design draws its underline 6px under
 the value row, but the library keeps every gap on the 4px grid, so it is 8px,
@@ -109,9 +109,12 @@ CoreUnderlineTextField(
 ## Underline and focus
 
 The underline is the field's whole focus affordance. At rest it is
-`lineDarkOutline` (`lineMid` for `large`). On focus it turns `outlineHover`
+`lineDarkOutline`. On focus it turns `outlineHover`
 (`#003A54` in light mode, which is what the design draws) and the caret is
-`outlineFocus`. The weight does not change on focus.
+`outlineFocus`. The weight does not change on focus. A `large` field asks a
+single question, and the CUJ 4 quantity frames draw its line `#003A54` with or
+without focus, so `large` is `outlineHover` at rest too. A disabled field is
+`lineMid` at every size.
 
 An `errorText` turns the underline `statusError`, in rest and in focus.
 
@@ -133,6 +136,8 @@ with it. At rest nothing is reserved,
 so `10%` touches and `4 days` sits 4px from the number. With `showCursor: false`
 the caret and its room are both gone, as on the `%` waste editors, which the
 design draws with no cursor. A read-only field draws no caret by default.
+While the value is selected the 1px stays, so a selected `10` sits 1px from
+its `%`, as the waste frames draw a selection.
 
 `suffixText` suits a soft `%`. `unitText` suits a unit word. Pass `unitText`
 only once there is a value to put it beside.

@@ -19,9 +19,10 @@ import 'underline_field_metrics.dart';
 /// the underline, which is the field's whole focus affordance.
 ///
 /// ### Underline
-/// At rest the underline is `lineDarkOutline` (`lineMid` for the
-/// [CoreUnderlineTextFieldSize.large] size). While the field has focus it
-/// turns `outlineHover`, and the caret is `outlineFocus`. The weight does not
+/// At rest the underline is `lineDarkOutline`. While the field has focus it
+/// turns `outlineHover`, and the caret is `outlineFocus`. The
+/// [CoreUnderlineTextFieldSize.large] size is `outlineHover` at rest too, as
+/// the CUJ 4 quantity frames draw it. The weight does not
 /// change with focus: it is 1px for [CoreUnderlineTextFieldSize.regular] and
 /// [CoreUnderlineTextFieldSize.compact], and 2px for
 /// [CoreUnderlineTextFieldSize.large]. An [errorText] turns it
@@ -342,6 +343,7 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
   TextEditingController? _ownedController;
   FocusNode? _ownedFocusNode;
   late bool _isEmpty = _controller.text.isEmpty;
+  late bool _hasSelection = !_controller.selection.isCollapsed;
 
   TextEditingController get _controller =>
       widget.controller ??
@@ -382,6 +384,7 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
       );
       _controller.addListener(_onTextChanged);
       _isEmpty = _controller.text.isEmpty;
+      _hasSelection = !_controller.selection.isCollapsed;
     }
   }
 
@@ -409,8 +412,13 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
   }
 
   void _onTextChanged() {
-    if (_controller.text.isEmpty == _isEmpty) return;
-    setState(() => _isEmpty = _controller.text.isEmpty);
+    final isEmpty = _controller.text.isEmpty;
+    final hasSelection = !_controller.selection.isCollapsed;
+    if (isEmpty == _isEmpty && hasSelection == _hasSelection) return;
+    setState(() {
+      _isEmpty = isEmpty;
+      _hasSelection = hasSelection;
+    });
   }
 
   void _selectAll() {
@@ -454,8 +462,9 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
     final helperText = widget.helperText;
     final hasHelper = helperText != null && helperText.isNotEmpty;
     final message = hasError ? errorText : (hasHelper ? helperText : null);
-    final restLineColor =
-        _isLarge || !widget.enabled ? colors.lineMid : colors.lineDarkOutline;
+    final restLineColor = !widget.enabled
+        ? colors.lineMid
+        : (_isLarge ? colors.outlineHover : colors.lineDarkOutline);
     final lineColor = _focusNode.hasFocus ? colors.outlineHover : restLineColor;
 
     final hasLabelTrailing = widget.labelTrailing != null;
@@ -558,7 +567,12 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
         ],
         if (hugsValue)
           Flexible(
-            child: IntrinsicWidth(child: _WithoutCaretGap(child: input)),
+            child: IntrinsicWidth(
+              child: _WithoutCaretGap(
+                keepsGap: _showsCaret || (_focusNode.hasFocus && _hasSelection),
+                child: input,
+              ),
+            ),
           )
         else
           Expanded(child: input),
@@ -751,17 +765,37 @@ class _RenderUnpaddedHeight extends RenderShiftedBox {
 }
 
 class _WithoutCaretGap extends SingleChildRenderObjectWidget {
-  const _WithoutCaretGap({required super.child});
+  const _WithoutCaretGap({required this.keepsGap, required super.child});
+
+  final bool keepsGap;
 
   @override
   _RenderWithoutCaretGap createRenderObject(BuildContext context) =>
-      _RenderWithoutCaretGap();
+      _RenderWithoutCaretGap(keepsGap: keepsGap);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderWithoutCaretGap renderObject,
+  ) {
+    renderObject.keepsGap = keepsGap;
+  }
 }
 
 class _RenderWithoutCaretGap extends RenderShiftedBox {
-  _RenderWithoutCaretGap() : super(null);
+  _RenderWithoutCaretGap({required bool keepsGap})
+      : _keepsGap = keepsGap,
+        super(null);
 
   static const double _flutterCaretGap = 1;
+
+  bool _keepsGap;
+
+  set keepsGap(bool value) {
+    if (value == _keepsGap) return;
+    _keepsGap = value;
+    markNeedsLayout();
+  }
 
   double get _caretGap {
     final child = this.child;
@@ -769,9 +803,10 @@ class _RenderWithoutCaretGap extends RenderShiftedBox {
     if (child == null || editable == null) return 0;
     // Flutter's RenderEditable always keeps 1px of empty room after the
     // text, even with no caret (`_kCaretGap` in rendering/editable.dart).
-    // The CUJ 4 waste frames draw no room at rest and about 1px beside the
-    // caret, so the room is kept while the caret shows.
-    if (editable.cursorWidth > 0) return 0;
+    // The CUJ 4 waste frames draw no room at rest, about 1px beside the
+    // caret, and 1px after a selected value (`.tsel{padding:0 1px}`), so
+    // the room is kept while the caret or a selection shows.
+    if (_keepsGap) return 0;
     // It is dropped only when the text sets the width: a wider hint sets it
     // otherwise, and a hint has no such room.
     final width = child.getMaxIntrinsicWidth(double.infinity);

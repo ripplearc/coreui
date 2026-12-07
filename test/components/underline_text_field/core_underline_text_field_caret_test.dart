@@ -265,5 +265,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(leftOf(tester, find.text('days')), restLeft);
     });
+
+    testWidgets('a selected value sits 1px before its suffix', (tester) async {
+      await pumpField(
+        tester,
+        const CoreUnderlineTextField(
+          label: 'Waste',
+          initialValue: '25',
+          suffixText: '%',
+          showCursor: false,
+          selectAllOnFocus: true,
+        ),
+      );
+      expect(gapAfterText(tester, find.text('%')), 0);
+
+      await focus(tester);
+      final selection = tester
+          .widget<EditableText>(find.byType(EditableText))
+          .controller
+          .selection;
+      expect(selection.textInside('25'), '25');
+      expect(gapAfterText(tester, find.text('%')), 1);
+    });
+
+    testWidgets('the 1px goes when the selection collapses or focus leaves',
+        (tester) async {
+      final controller = TextEditingController(text: '25');
+      addTearDown(controller.dispose);
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      await pumpField(
+        tester,
+        CoreUnderlineTextField(
+          label: 'Waste',
+          controller: controller,
+          focusNode: focusNode,
+          suffixText: '%',
+          showCursor: false,
+        ),
+      );
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      controller.selection =
+          const TextSelection(baseOffset: 0, extentOffset: 2);
+      await tester.pumpAndSettle();
+      expect(gapAfterText(tester, find.text('%')), 1);
+
+      controller.selection = const TextSelection.collapsed(offset: 2);
+      await tester.pumpAndSettle();
+      expect(gapAfterText(tester, find.text('%')), 0);
+
+      controller.selection =
+          const TextSelection(baseOffset: 0, extentOffset: 2);
+      await tester.pumpAndSettle();
+      expect(gapAfterText(tester, find.text('%')), 1);
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(controller.selection.isCollapsed, isFalse);
+      expect(gapAfterText(tester, find.text('%')), 0);
+    });
   });
 }

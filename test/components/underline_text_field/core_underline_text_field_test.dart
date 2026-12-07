@@ -347,10 +347,26 @@ void main() {
         expect(underlineWeight(tester), 1);
       });
 
-      testWidgets('large rests on lineMid, 2px ($name)', (tester) async {
+      testWidgets('large rests on outlineHover, 2px ($name)', (tester) async {
         await pumpField(
           tester,
           const CoreUnderlineTextField(
+            label: 'Amount',
+            size: CoreUnderlineTextFieldSize.large,
+          ),
+          theme: theme,
+        );
+
+        expect(underlineColor(tester), theme.coreColors.outlineHover);
+        expect(underlineWeight(tester), 2);
+      });
+
+      testWidgets('a disabled large field rests on lineMid ($name)',
+          (tester) async {
+        await pumpField(
+          tester,
+          const CoreUnderlineTextField(
+            enabled: false,
             label: 'Amount',
             size: CoreUnderlineTextFieldSize.large,
           ),
@@ -410,6 +426,30 @@ void main() {
       focusNode.unfocus();
       await tester.pumpAndSettle();
       expect(underlineColor(tester), colors.lineDarkOutline);
+    });
+
+    testWidgets('a large field keeps outlineHover when focus leaves',
+        (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      await pumpField(
+        tester,
+        CoreUnderlineTextField(
+          label: 'How many sheets?',
+          size: CoreUnderlineTextFieldSize.large,
+          focusNode: focusNode,
+        ),
+      );
+      final colors = CoreTheme.light().coreColors;
+
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
     });
 
     testWidgets('tapping the label or the underline focuses the field',
