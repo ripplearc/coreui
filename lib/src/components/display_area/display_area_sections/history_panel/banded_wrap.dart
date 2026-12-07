@@ -29,7 +29,7 @@ String? _bandLabelToAnnounce(
   required int chipCount,
 }) {
   if (band == null || band.start >= chipCount) return null;
-  return band.semanticsLabel.isEmpty ? null : band.semanticsLabel;
+  return band.semanticsLabel;
 }
 
 class _BandedWrap extends Wrap {
@@ -191,7 +191,6 @@ class _AnnouncedBandedWrap extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAnnounced = label != null;
     return Semantics(
-      container: isAnnounced,
       explicitChildNodes: isAnnounced,
       label: label,
       child: _BandedWrap(
@@ -234,29 +233,32 @@ class _FadingBandState extends State<_FadingBand> {
   @override
   void didUpdateWidget(_FadingBand oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final band = widget.band;
-    if (band != null) {
-      _shown = band;
-    } else if (!_theBandedChipsAreStillThere(oldWidget.chips)) {
-      _shown = null;
-    }
+    _shown = widget.band ?? _theBandAsDrawnWhileItsChipsStay(oldWidget.chips);
   }
 
-  bool _theBandedChipsAreStillThere(List<CoreCalculatorChip> before) {
+  CoreWorkedFirstBand? _theBandAsDrawnWhileItsChipsStay(
+    List<CoreCalculatorChip> before,
+  ) {
+    // The fading band keeps the chips it was drawn behind, so a tape that
+    // grows while it fades does not widen it onto chips it never covered.
     final shown = _shown;
+    if (shown == null) return null;
     final after = widget.chips;
-    if (shown == null || shown.start >= after.length) return false;
     final end = math.min(shown.end, before.length - 1);
-    if (end >= after.length) return false;
+    if (shown.start > end || end >= after.length) return null;
     for (var index = shown.start; index <= end; index++) {
       final was = before[index];
       final now = after[index];
       final isTheSameChip = Widget.canUpdate(was, now) &&
           was.label == now.label &&
           was.value == now.value;
-      if (!isTheSameChip) return false;
+      if (!isTheSameChip) return null;
     }
-    return true;
+    return CoreWorkedFirstBand(
+      start: shown.start,
+      end: end,
+      semanticsLabel: shown.semanticsLabel,
+    );
   }
 
   @override

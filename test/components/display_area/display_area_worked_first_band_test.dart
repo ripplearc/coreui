@@ -1047,4 +1047,224 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('CoreDisplayArea worked-first band as it fades and as the chips change',
+      () {
+    const threeChips = ['2', '+3', '×4'];
+
+    testWidgets(
+        'half-way through the fade-in the fill and the edge are painted '
+        'part-way between the tape and their full colours', (tester) async {
+      final colors = CoreTheme.light().coreColors;
+      await pumpArea(tester, chipsList: chips(threeChips));
+      final chip = tester.getRect(find.byKey(const Key('chip_0')));
+      final insideTheReach = chip.centerLeft - const Offset(sideReach / 2, 0);
+      final onTheEdge = Offset(chip.left - sideReach + 0.25, chip.center.dy);
+
+      await tester.pumpWidget(
+        areaApp(chipsList: chips(threeChips), band: band()),
+      );
+      await tester.pump(const Duration(milliseconds: 75));
+
+      final fadingFill = await paintedArgbAt(tester, insideTheReach);
+      expect(fadingFill, isNot(colors.backgroundWorkedFirstBand.toARGB32()));
+      expect(fadingFill, isNot(colors.backgroundBlueLight.toARGB32()));
+      final fadingEdge = await paintedArgbAt(tester, onTheEdge);
+      expect(fadingEdge, isNot(colors.lineWorkedFirstBand.toARGB32()));
+      expect(fadingEdge, isNot(colors.backgroundBlueLight.toARGB32()));
+
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(await paintedArgbAt(tester, insideTheReach),
+          colors.backgroundWorkedFirstBand.toARGB32());
+      expect(await paintedArgbAt(tester, onTheEdge),
+          colors.lineWorkedFirstBand.toARGB32());
+    });
+
+    testWidgets(
+        'a chip that keeps its value under a new label is a new chip, so '
+        'when the span goes the band goes at once', (tester) async {
+      List<CoreCalculatorChip> labelled(String firstLabel) => [
+            CoreCalculatorChip(
+              key: const Key('chip_0'),
+              label: firstLabel,
+              value: '12',
+              type: CoreCalculatorChipType.editable,
+            ),
+            const CoreCalculatorChip(
+              key: Key('chip_1'),
+              value: '+3',
+              type: CoreCalculatorChipType.editable,
+            ),
+          ];
+      await pumpArea(tester, chipsList: labelled('Length'), band: band());
+      expect(bandRects(tester), hasLength(1));
+
+      await tester.pumpWidget(areaApp(chipsList: labelled('Width')));
+
+      expect(bandRects(tester), isEmpty);
+    });
+
+    testWidgets(
+        'a chip that keeps its value under a new key is a new chip, so when '
+        'the span goes the band goes at once', (tester) async {
+      List<CoreCalculatorChip> keyed(String prefix) => [
+            for (var i = 0; i < threeChips.length; i++)
+              CoreCalculatorChip(
+                key: Key('${prefix}_$i'),
+                value: threeChips[i],
+                type: CoreCalculatorChipType.editable,
+              ),
+          ];
+      await pumpArea(tester, chipsList: keyed('chip'), band: band());
+      expect(bandRects(tester), hasLength(1));
+
+      await tester.pumpWidget(areaApp(chipsList: keyed('other')));
+
+      expect(bandRects(tester), isEmpty);
+    });
+
+    testWidgets(
+        'when a span that ran past the chips goes as the tape grows, the '
+        'band fades over the chips it was drawn behind and no further',
+        (tester) async {
+      await pumpArea(
+        tester,
+        chipsList: chips(['2', '+3']),
+        band: band(end: 5),
+      );
+
+      await tester.pumpWidget(
+        areaApp(chipsList: chips(['2', '+3', '×4', '−5', '+6', '×7', '÷8'])),
+      );
+      await tester.pump(const Duration(milliseconds: 75));
+
+      expect(tester.takeException(), isNull);
+      final second = chipRectInWrap(tester, 1);
+      expect(chipRectInWrap(tester, 2).top, second.top,
+          reason: 'the new chips must share the run, or the test proves '
+              'nothing');
+      expect(bandOpacity(tester), greaterThan(0));
+      expect(bandRects(tester).single.right, second.right + sideReach);
+
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(bandRects(tester), isEmpty);
+    });
+
+    testWidgets(
+        'a span that starts past the chips lays out with no error when it '
+        'goes', (tester) async {
+      await pumpArea(
+        tester,
+        chipsList: chips(['2', '+3']),
+        band: band(start: 2, end: 3),
+      );
+
+      await tester.pumpWidget(areaApp(chipsList: chips(['2', '+3'])));
+      await tester.pump(const Duration(milliseconds: 75));
+
+      expect(tester.takeException(), isNull);
+      expect(bandRects(tester), isEmpty);
+    });
+
+    testWidgets(
+        'when the tape grows while the span stays, the band stays behind its '
+        'chips at full strength, with no fade', (tester) async {
+      await pumpArea(
+        tester,
+        chipsList: chips(['2', '+3', '×']),
+        band: band(),
+      );
+      final shown = bandRects(tester).single;
+
+      await tester.pumpWidget(
+        areaApp(chipsList: chips(threeChips), band: band()),
+      );
+
+      expect(bandOpacity(tester), 1);
+      expect(bandRects(tester).single, shown);
+      expect(bandRects(tester).single.right,
+          lessThan(chipRectInWrap(tester, 2).left));
+    });
+
+    testWidgets(
+        'when the tape is replaced while the span stays, the band is drawn '
+        'behind the new chips of the span at full strength at once',
+        (tester) async {
+      await pumpArea(tester, chipsList: chips(threeChips), band: band());
+
+      await tester.pumpWidget(
+        areaApp(chipsList: chips(['10 ft', '× 12 ft', '+ 3 ft']), band: band()),
+      );
+
+      expect(bandOpacity(tester), 1);
+      final first = chipRectInWrap(tester, 0);
+      final second = chipRectInWrap(tester, 1);
+      final box = bandRects(tester).single;
+      expect(box.left, first.left - sideReach);
+      expect(box.right, second.right + sideReach);
+    });
+
+    testWidgets(
+        'when the tape is replaced in a later build during the fade-out, the '
+        'band goes at once', (tester) async {
+      await pumpArea(tester, chipsList: chips(threeChips), band: band());
+      await tester.pumpWidget(areaApp(chipsList: chips(threeChips)));
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(bandRects(tester), hasLength(1),
+          reason: 'the band must be fading here, or the test proves nothing');
+
+      await tester.pumpWidget(areaApp(chipsList: chips(['10 ft', '× 12 ft'])));
+
+      expect(bandRects(tester), isEmpty);
+    });
+
+    testWidgets(
+        'when the tape grows in a later build during the fade-out, the band '
+        'fades on over its own chips', (tester) async {
+      await pumpArea(tester, chipsList: chips(threeChips), band: band());
+      final shown = bandRects(tester).single;
+      await tester.pumpWidget(areaApp(chipsList: chips(threeChips)));
+      await tester.pump(const Duration(milliseconds: 75));
+      final reached = bandOpacity(tester);
+
+      await tester.pumpWidget(
+        areaApp(chipsList: chips([...threeChips, '+5'])),
+      );
+
+      expect(bandRects(tester).single, shown);
+      expect(bandOpacity(tester), moreOrLessEquals(reached));
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(bandRects(tester), isEmpty);
+    });
+
+    testWidgets(
+        'in a session card that cannot be restored, the band label is a node '
+        'of its own that holds the chips and not the card\'s date',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpArea(
+        tester,
+        chipsList: chips(['7']),
+        previousSessions: [
+          CoreHistorySessionData(
+            dateLabel: 'Today',
+            chipsList: chips(threeChips),
+            value: '20',
+            workedFirstBand: band(),
+          ),
+        ],
+      );
+      await swipeToThePreviousSession(tester);
+
+      final bandNode = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(bandNode.label, label);
+      final sessionChip = find.descendant(
+        of: find.byKey(const Key('display_area_previous_section')),
+        matching: find.byKey(const Key('chip_0')),
+      );
+      expect(tester.getSemantics(sessionChip).parent, bandNode);
+      expect(tester.getSemantics(find.text('Today')), isNot(bandNode));
+      handle.dispose();
+    });
+  });
 }
