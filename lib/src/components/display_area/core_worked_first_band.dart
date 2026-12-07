@@ -10,12 +10,11 @@ import 'core_display_area.dart';
 /// chip before that × or ÷, so `2 + 3 × 4` bands `2` and `+3`. The consumer
 /// works the span out from the keys and hands it over as chip indexes into
 /// the tape's chip list; [CoreDisplayArea.workedFirstBand] draws it. This
-/// class names the span and what a screen reader hears for it; it says
-/// nothing about the order itself, and the band is never saved.
+/// class names the span and gives the band a label; it says nothing about
+/// the order itself, and the band is never saved.
 ///
-/// [semanticsLabel] is what a screen reader hears once for the band —
-/// "Worked first, 2 plus 3, equals 5" — before each chip, which stays its
-/// own stop. It is the consumer's string: localisation is the caller's
+/// [semanticsLabel] names the band in words, "Worked first, 2 plus 3,
+/// equals 5". It is the consumer's string: localisation is the caller's
 /// responsibility.
 ///
 /// A debug build refuses a span that starts below 0 or ends before it
@@ -32,7 +31,7 @@ class CoreWorkedFirstBand {
   })  : assert(start >= 0 && end >= start,
             'A band covers at least one chip, from start to end inclusive.'),
         assert(semanticsLabel != '',
-            'A band a screen reader cannot name is not announced at all.');
+            'A band needs a label that names it in words.');
 
   /// Index of the first chip under the band, into the chip list.
   final int start;
@@ -40,7 +39,7 @@ class CoreWorkedFirstBand {
   /// Index of the last chip under the band, inclusive.
   final int end;
 
-  /// What a screen reader hears for the band, once.
+  /// The band in words, "Worked first, 2 plus 3, equals 5".
   final String semanticsLabel;
 
   /// Whether the chip at [index] is under the band.

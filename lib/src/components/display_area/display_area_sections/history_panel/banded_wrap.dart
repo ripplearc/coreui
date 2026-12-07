@@ -58,7 +58,7 @@ class _RenderBandedWrap extends RenderWrap {
     horizontal: sideReach,
     vertical: CoreSpacing.space1,
   );
-  static const double _cornerRadius = CoreSpacing.space3;
+  static const double _cornerRadius = CoreRadius.radius12;
 
   _BandPaint? _band;
   _BandPaint? get band => _band;

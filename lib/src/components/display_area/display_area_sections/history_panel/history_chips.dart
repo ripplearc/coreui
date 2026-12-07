@@ -74,12 +74,11 @@ class _HistoryChips extends StatelessWidget {
     ];
 
     final band = this.band;
-    final lastChip = chipsList.length - 1;
-    final _BandPaint? bandPaint = band == null || band.start > lastChip
+    final _BandPaint? bandPaint = band == null
         ? null
         : (
             start: band.start,
-            end: math.min(band.end, lastChip),
+            end: math.min(band.end, chipsList.length - 1),
             fill: colors.backgroundWorkedFirstBand,
             edge: colors.lineWorkedFirstBand,
           );

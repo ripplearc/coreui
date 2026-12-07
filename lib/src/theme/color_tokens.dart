@@ -97,6 +97,12 @@ abstract class _CoreColorPalette {
   static const Color royalBlue500 = Color(0xFF2970FF);
   static const Color amber500 = Color(0xFFF79009);
   static const Color emerald500 = Color(0xFF12B76A);
+
+  // Worked-first band, the UX Design Doc's colours (rule 4.6)
+  static const Color workedFirstBandFill = Color(0xFFE3E7EE);
+  static const Color workedFirstBandEdge = Color(0xFFC4CBD6);
+  static const Color workedFirstBandFillDark = Color(0xFF2B313A);
+  static const Color workedFirstBandEdgeDark = Color(0xFF434C58);
 }
 // Text-related color tokens
 // https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/Construculator-Visual-Design?node-id=1-601&t=TW26RstPBOLMrBqw-4
@@ -129,8 +135,10 @@ class CoreBackgroundColors {
   static const Color backgroundBlueMid = _CoreColorPalette.blue50;
 
   /// The fill of the band behind the part of a chain that is worked first
-  /// (UX Design Doc rule 4.6). Not a palette step: the doc gives it.
-  static const Color backgroundWorkedFirstBand = Color(0xFFE3E7EE);
+  /// (UX Design Doc rule 4.6), a colour the doc gives rather than a step of
+  /// a palette scale.
+  static const Color backgroundWorkedFirstBand =
+      _CoreColorPalette.workedFirstBandFill;
   static const Color backgroundGreenLight = _CoreColorPalette.green25;
   static const Color backgroundGreenMid = _CoreColorPalette.green50;
   static const Color backgroundRedLight = _CoreColorPalette.red25;
@@ -152,8 +160,10 @@ class CoreBorderColors {
   static const Color lineBlue = _CoreColorPalette.blueLine;
 
   /// The 1 px edge of the band behind the part of a chain that is worked
-  /// first (UX Design Doc rule 4.6). Not a palette step: the doc gives it.
-  static const Color lineWorkedFirstBand = Color(0xFFC4CBD6);
+  /// first (UX Design Doc rule 4.6), a colour the doc gives rather than a
+  /// step of a palette scale.
+  static const Color lineWorkedFirstBand =
+      _CoreColorPalette.workedFirstBandEdge;
   static const Color outlineHover = _CoreColorPalette.orient900;
   static const Color outlineFocus = _CoreColorPalette.orient800;
   static const Color tabsHighlight = _CoreColorPalette.orient500;
@@ -310,9 +320,10 @@ class CoreDarkBackgroundColors {
   static const Color backgroundBlueMid = _CoreColorPalette.blue800;
 
   /// The dark-mode fill of the band behind the part of a chain that is
-  /// worked first (UX Design Doc rule 4.6). Not a palette step: the doc
-  /// gives it.
-  static const Color backgroundWorkedFirstBand = Color(0xFF2B313A);
+  /// worked first (UX Design Doc rule 4.6), a colour the doc gives rather
+  /// than a step of a palette scale.
+  static const Color backgroundWorkedFirstBand =
+      _CoreColorPalette.workedFirstBandFillDark;
   static const Color backgroundGreenLight = _CoreColorPalette.green900;
   static const Color backgroundGreenMid = _CoreColorPalette.green800;
   static const Color backgroundRedLight = _CoreColorPalette.red900;
@@ -335,9 +346,10 @@ class CoreDarkBorderColors {
   static const Color lineBlue = _CoreColorPalette.blue800;
 
   /// The dark-mode edge of the band behind the part of a chain that is
-  /// worked first (UX Design Doc rule 4.6). Not a palette step: the doc
-  /// gives it.
-  static const Color lineWorkedFirstBand = Color(0xFF434C58);
+  /// worked first (UX Design Doc rule 4.6), a colour the doc gives rather
+  /// than a step of a palette scale.
+  static const Color lineWorkedFirstBand =
+      _CoreColorPalette.workedFirstBandEdgeDark;
   static const Color outlineHover = _CoreColorPalette.orient300;
   static const Color outlineFocus = _CoreColorPalette.orient200;
   static const Color tabsHighlight = _CoreColorPalette.orient300;
