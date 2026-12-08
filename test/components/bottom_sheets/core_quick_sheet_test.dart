@@ -452,7 +452,7 @@ void main() {
 
     testWidgets('a child that does not fill still gets all the height',
         (WidgetTester tester) async {
-      const handleArea = CoreSpacing.space4 * 2 + CoreSpacing.space1;
+      const handleArea = CoreDragHandle.height;
       await openSheet(
         tester,
         fixedHeightRatio: 0.64,

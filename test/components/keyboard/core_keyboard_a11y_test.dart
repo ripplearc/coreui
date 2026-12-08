@@ -312,6 +312,37 @@ void main() {
     );
 
     testWidgets(
+      'the View all sheet handle adds no unlabelled tap target and closes '
+      'the sheet in both themes',
+      (tester) async {
+        await setupA11yTest(tester, screenSize: const Size(1100, 1600));
+
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(
+            buildTestApp(buildTestKeyboard(), theme: theme),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('View all'));
+          await tester.pumpAndSettle();
+
+          final sheet = find.byType(CoreFunctionKeyBottomSheet);
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            sheet,
+            checkTapTargetSize: false,
+            checkTextContrast: false,
+          );
+          await tester.tapAt(
+            tester.getRect(sheet).topCenter + const Offset(0, 47),
+          );
+          await tester.pumpAndSettle();
+
+          expect(sheet, findsNothing);
+        }
+      },
+    );
+
+    testWidgets(
       'View all sheet drag handles are announced with the reorder label',
       (tester) async {
         await setupA11yTest(tester, screenSize: const Size(600, 1000));

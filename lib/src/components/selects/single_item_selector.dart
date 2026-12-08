@@ -153,7 +153,7 @@ class _SingleItemSelectorState<T> extends State<SingleItemSelector<T>> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       backgroundColor: colors.pageBackground,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
@@ -164,6 +164,7 @@ class _SingleItemSelectorState<T> extends State<SingleItemSelector<T>> {
           heightFactor: 0.4,
           child: Column(
             children: [
+              const CoreDragHandle(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                 child: Row(
