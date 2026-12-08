@@ -7,6 +7,10 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// The rendered button carries [DigitTypeX.testKey] (`calc_key_seven`) for
 /// Patrol and widget tests.
 class CoreDigitInput extends StatelessWidget {
+  /// The flash every keyboard key draws over itself while it is pressed, in
+  /// `keyboardPressFlash`. All five key classes use this key.
+  static const Key pressFlashKey = ValueKey('core_keyboard_press_flash');
+
   /// The key's digit or decimal point, shown as its label.
   final DigitType digit;
 
@@ -600,6 +604,7 @@ class _KeyboardButtonState extends State<_KeyboardButton>
                       child: Opacity(
                         opacity: t * _KeyboardButton._flashOverlayMaxOpacity,
                         child: Container(
+                          key: CoreDigitInput.pressFlashKey,
                           decoration: BoxDecoration(
                             color: colors.keyboardPressFlash,
                             borderRadius: widget.borderRadius,
