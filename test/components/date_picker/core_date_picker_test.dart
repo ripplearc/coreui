@@ -421,4 +421,40 @@ void main() {
       expect(result, isNull);
     });
   });
+
+  group('CoreDatePicker – month arrows', () {
+    Color arrowColor(WidgetTester tester, String label) => tester
+        .widget<CoreIconWidget>(
+          find.descendant(
+            of: find.bySemanticsLabel(label),
+            matching: find.byType(CoreIconWidget),
+          ),
+        )
+        .color!;
+
+    testWidgets('a disabled month arrow is iconGrayLight', (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          CoreDatePicker(
+            selectedDate: DateTime(2025, 8, 17),
+            today: DateTime(2025, 8, 5),
+            firstDate: DateTime(2025, 8, 1),
+            onDateChanged: (_) {},
+            onCancel: () {},
+            onConfirm: () {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+
+      expect(
+        arrowColor(tester, 'Previous month'),
+        CoreTheme.light().coreColors.iconGrayLight,
+      );
+      expect(
+        arrowColor(tester, 'Next month'),
+        CoreTheme.light().coreColors.iconDark,
+      );
+    });
+  });
 }

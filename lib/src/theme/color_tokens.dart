@@ -170,6 +170,9 @@ class CoreKeyboardColors {
   static const Color main = _CoreColorPalette.blue800;
   static const Color transparent = _CoreColorPalette.transparent;
 
+  /// The flash drawn over a key while it is pressed.
+  static const Color pressFlash = _CoreColorPalette.gray300;
+
   /// The Basic geometry group's dot, 7.21:1 on the page background.
   static const Color groupGeometry = _CoreColorPalette.orient800;
 
@@ -193,7 +196,7 @@ class CoreIconColors {
   static const Color dark = _CoreColorPalette.orient800;
   static const Color grayDark = _CoreColorPalette.gray900;
   static const Color grayMid = _CoreColorPalette.gray500;
-  static const Color grayLight = _CoreColorPalette.gray300;
+  static const Color grayLight = _CoreColorPalette.gray400;
   static const Color white = _CoreColorPalette.gray25;
   static const Color red = _CoreColorPalette.red600;
   static const Color green = _CoreColorPalette.green500;
@@ -344,6 +347,9 @@ class CoreDarkKeyboardColors {
   static const Color actions = _CoreColorPalette.blue300;
   static const Color main = _CoreColorPalette.orient400;
   static const Color transparent = _CoreColorPalette.transparent;
+
+  /// The flash drawn over a key while it is pressed.
+  static const Color pressFlash = _CoreColorPalette.gray500;
 
   /// The Basic geometry group's dot, 6.87:1 on the dark page background.
   /// The prototype's deep teal reaches only 2.36:1 there, and `orient700`,

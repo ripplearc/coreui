@@ -95,6 +95,7 @@ Map<String, Color> fieldMap(AppColorsExtension colors) {
     'keyboardFunctions': colors.keyboardFunctions,
     'keyboardActions': colors.keyboardActions,
     'keyboardMain': colors.keyboardMain,
+    'keyboardPressFlash': colors.keyboardPressFlash,
     'keyboardGroupGeometry': colors.keyboardGroupGeometry,
     'keyboardGroupShapes': colors.keyboardGroupShapes,
     'keyboardGroupMaterials': colors.keyboardGroupMaterials,
@@ -330,6 +331,46 @@ void main() {
         );
         expect(dots(halfway)[i], isNot(dots(light)[i]));
       }
+    });
+  });
+
+  group('grey light icon and key flash tokens', () {
+    test('light iconGrayLight is Figma Icon Color/Grey Light (#98A2B3)', () {
+      expect(
+        AppColorsExtension.create().iconGrayLight,
+        const Color(0xFF98A2B3),
+      );
+    });
+
+    test('dark iconGrayLight stays gray500 (#667085)', () {
+      expect(
+        AppColorsExtension.createDark().iconGrayLight,
+        const Color(0xFF667085),
+      );
+    });
+
+    test('the key flash keeps the old grey in each theme', () {
+      expect(
+        AppColorsExtension.create().keyboardPressFlash,
+        const Color(0xFFD0D5DD),
+      );
+      expect(
+        AppColorsExtension.createDark().keyboardPressFlash,
+        const Color(0xFF667085),
+      );
+    });
+
+    test('copyWith and lerp carry keyboardPressFlash', () {
+      final light = AppColorsExtension.create();
+      final other = light.copyWith(keyboardPressFlash: const Color(0xFF000001))
+          as AppColorsExtension;
+      final halfway = light.lerp(other, 0.5) as AppColorsExtension;
+
+      expect(other.keyboardPressFlash, const Color(0xFF000001));
+      expect(
+        halfway.keyboardPressFlash,
+        Color.lerp(light.keyboardPressFlash, const Color(0xFF000001), 0.5),
+      );
     });
   });
 }
