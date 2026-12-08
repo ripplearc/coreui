@@ -397,8 +397,9 @@ void main() {
     });
 
     testWidgets(
-        'a theme whose value text has a font size of 0 keeps the area at '
-        '228 dp and lays out without an error', (WidgetTester tester) async {
+        'a theme whose chip value text (bodyMediumSemiBold) has a font size '
+        'of 0 keeps the area at 228 dp and lays out without an error',
+        (WidgetTester tester) async {
       setPhone(tester, 390);
       final typography = CoreTheme.light().coreTypography;
       await tester.pumpWidget(

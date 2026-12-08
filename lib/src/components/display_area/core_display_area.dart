@@ -66,7 +66,9 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// 228 dp times the scale of the text, so the value stays visible: at 200%
 /// a chip, a two-line label and the value need about 240 dp, and the area
 /// is that tall. Past that limit the area still cuts what does not fit, as
-/// a placeholder that wraps onto many lines at 300% does.
+/// a placeholder that wraps onto many lines at 300% does. The scale is read
+/// from the chips' value text (`bodyMediumSemiBold`, 14 dp), because small
+/// text grows the most.
 ///
 /// Each of the two chip rows the collapsed tape shows is as tall as a chip's
 /// 48 dp box, or as the chip's visible pill once the text makes that taller,
