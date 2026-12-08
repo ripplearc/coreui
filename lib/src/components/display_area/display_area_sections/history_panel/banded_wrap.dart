@@ -54,10 +54,7 @@ class _RenderBandedWrap extends RenderWrap {
   }) : _band = band;
 
   static const double sideReach = CoreSpacing.space2 - CoreSpacing.space1 / 2;
-  static const EdgeInsets _reach = EdgeInsets.symmetric(
-    horizontal: sideReach,
-    vertical: CoreSpacing.space1,
-  );
+  static const double verticalReach = CoreSpacing.space1;
   static const double _cornerRadius = CoreRadius.radius12;
 
   _BandPaint? _band;
@@ -77,14 +74,46 @@ class _RenderBandedWrap extends RenderWrap {
       final parentData = child.parentData;
       final isUnderTheBand = index >= band.start && index <= band.end;
       if (isUnderTheBand && parentData is WrapParentData) {
-        final rect = parentData.offset & child.size;
+        final rect = _visiblePillOf(child).shift(parentData.offset);
         final run = byRun[parentData.offset.dy];
         byRun[parentData.offset.dy] =
             run == null ? rect : run.expandToInclude(rect);
       }
       index++;
     }
-    return [for (final rect in byRun.values) _reach.inflateRect(rect)];
+    final runs = byRun.values.toList()..sort((a, b) => a.top.compareTo(b.top));
+    return [
+      for (var i = 0; i < runs.length; i++)
+        Rect.fromLTRB(
+          runs[i].left - sideReach,
+          runs[i].top -
+              (i == 0
+                  ? verticalReach
+                  : _reachInto(gap: runs[i].top - runs[i - 1].bottom)),
+          runs[i].right + sideReach,
+          runs[i].bottom +
+              (i == runs.length - 1
+                  ? verticalReach
+                  : _reachInto(gap: runs[i + 1].top - runs[i].bottom)),
+        ),
+    ];
+  }
+
+  static double _reachInto({required double gap}) =>
+      math.min(verticalReach, gap / 2);
+
+  static Rect _visiblePillOf(RenderBox chip) {
+    var origin = Offset.zero;
+    RenderObject node = chip;
+    while (node is RenderObjectWithChildMixin<RenderBox>) {
+      final child = node.child;
+      if (child == null) break;
+      final parentData = child.parentData;
+      if (parentData is BoxParentData) origin += parentData.offset;
+      if (node is RenderPositionedBox) return origin & child.size;
+      node = child;
+    }
+    return Offset.zero & chip.size;
   }
 
   @override

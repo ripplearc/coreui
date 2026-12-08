@@ -98,6 +98,14 @@ void main() {
   Rect chipRectInWrap(WidgetTester tester, int index) =>
       rectInWrap(tester, find.byKey(Key('chip_$index')));
 
+  Finder pillOf(int index) => find.descendant(
+        of: find.byKey(Key('chip_$index')),
+        matching: find.byKey(CoreCalculatorChip.pillKey),
+      );
+
+  Rect pillRectInWrap(WidgetTester tester, int index) =>
+      rectInWrap(tester, pillOf(index));
+
   Future<int> paintedArgbAt(WidgetTester tester, Offset position) async {
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(areaKey),
@@ -206,15 +214,16 @@ void main() {
 
         final after = [for (var i = 0; i < 3; i++) chipRectInWrap(tester, i)];
         expect(after, before, reason: 'the band moves no chip');
+        final pills = [for (var i = 0; i < 3; i++) pillRectInWrap(tester, i)];
         final rects = bandRects(tester);
         expect(rects, hasLength(1));
         final box = rects.single;
-        expect(box.left, before[0].left - sideReach);
-        expect(box.right, before[1].right + sideReach);
-        expect(box.top, before[0].top - verticalReach);
-        expect(box.bottom, before[1].bottom + verticalReach);
-        expect(box.right, lessThan(before[2].left),
-            reason: 'the box stops in the 8 dp gap before the third chip');
+        expect(box.left, pills[0].left - sideReach);
+        expect(box.right, pills[1].right + sideReach);
+        expect(box.top, pills[0].top - verticalReach);
+        expect(box.bottom, pills[1].bottom + verticalReach);
+        expect(box.right, lessThan(pills[2].left),
+            reason: 'the box stops in the gap before the third chip');
       });
     }
 
@@ -226,12 +235,40 @@ void main() {
         band: band(start: 1, end: 1),
       );
 
-      final chip = chipRectInWrap(tester, 1);
+      final pill = pillRectInWrap(tester, 1);
       final box = bandRects(tester).single;
-      expect(box.left, chip.left - sideReach);
-      expect(box.right, chip.right + sideReach);
-      expect(box.top, chip.top - verticalReach);
-      expect(box.bottom, chip.bottom + verticalReach);
+      expect(box.left, pill.left - sideReach);
+      expect(box.right, pill.right + sideReach);
+      expect(box.top, pill.top - verticalReach);
+      expect(box.bottom, pill.bottom + verticalReach);
+    });
+
+    testWidgets(
+        'the box is drawn round the chips\' pills, not round their 48 dp tap '
+        'boxes', (tester) async {
+      await pumpArea(
+        tester,
+        chipsList: chips(['2', '+3', '×4']),
+        band: band(start: 0, end: 0),
+      );
+
+      final tapBox = chipRectInWrap(tester, 0);
+      final pill = pillRectInWrap(tester, 0);
+      expect(tapBox.width - pill.width, greaterThan(2 * sideReach),
+          reason: 'the pill must be narrower than its 48 dp box by more than '
+              'the band reaches, or the test proves nothing');
+      final box = bandRects(tester).single;
+      expect(
+        box,
+        Rect.fromLTRB(
+          pill.left - sideReach,
+          pill.top - verticalReach,
+          pill.right + sideReach,
+          pill.bottom + verticalReach,
+        ),
+      );
+      expect(tapBox.contains(box.topLeft), isTrue,
+          reason: 'the box stays inside the tap box, round the pill');
     });
 
     testWidgets(
@@ -253,11 +290,12 @@ void main() {
           reason: 'each chip must take a run of its own here, or the test '
               'proves nothing');
       expect(rows[2].top, greaterThanOrEqualTo(rows[1].bottom));
+      final pills = [for (var i = 0; i < 3; i++) pillRectInWrap(tester, i)];
       final rects = bandRects(tester);
       expect(rects, hasLength(3));
       expect(
         rects.map((rect) => rect.top),
-        containsAll([for (final row in rows) row.top - verticalReach]),
+        containsAll([for (final pill in pills) pill.top - verticalReach]),
       );
     });
 
@@ -270,15 +308,15 @@ void main() {
         band: band(end: 2),
       );
       expect(bandRects(tester).single.right,
-          chipRectInWrap(tester, 2).right + sideReach);
+          pillRectInWrap(tester, 2).right + sideReach);
 
       await pumpArea(tester, chipsList: chips(['2']), band: band(end: 2));
 
       expect(tester.takeException(), isNull);
-      final chip = chipRectInWrap(tester, 0);
+      final pill = pillRectInWrap(tester, 0);
       final box = bandRects(tester).single;
-      expect(box.left, chip.left - sideReach);
-      expect(box.right, chip.right + sideReach);
+      expect(box.left, pill.left - sideReach);
+      expect(box.right, pill.right + sideReach);
     });
 
     testWidgets(
@@ -309,14 +347,14 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      final rows = [for (var i = 0; i < 3; i++) chipRectInWrap(tester, i)];
-      expect(rows[0].left, greaterThan(rows[1].right),
+      final pills = [for (var i = 0; i < 3; i++) pillRectInWrap(tester, i)];
+      expect(pills[0].left, greaterThan(pills[1].right),
           reason: 'the first chip must sit to the right of the second here, '
               'or the test proves nothing');
       final box = bandRects(tester).single;
-      expect(box.right, rows[0].right + sideReach);
-      expect(box.left, rows[1].left - sideReach);
-      expect(box.left, greaterThan(rows[2].right),
+      expect(box.right, pills[0].right + sideReach);
+      expect(box.left, pills[1].left - sideReach);
+      expect(box.left, greaterThan(pills[2].right),
           reason: 'the box stops in the gap before the third chip');
     });
 
@@ -366,16 +404,15 @@ void main() {
       );
       final renderWrap = tester.renderObject<RenderWrap>(tapeWrap);
       final rects = (renderWrap as dynamic).bandRects as List<Rect>;
-      Rect chipRect(int index) {
-        final chip =
-            tester.renderObject<RenderBox>(find.byKey(Key('chip_$index')));
-        return chip.localToGlobal(Offset.zero, ancestor: renderWrap) &
-            chip.size;
+      Rect pillRect(int index) {
+        final pill = tester.renderObject<RenderBox>(pillOf(index));
+        return pill.localToGlobal(Offset.zero, ancestor: renderWrap) &
+            pill.size;
       }
 
       expect(rects, hasLength(1));
-      expect(rects.single.left, chipRect(0).left - sideReach);
-      expect(rects.single.right, chipRect(1).right + sideReach);
+      expect(rects.single.left, pillRect(0).left - sideReach);
+      expect(rects.single.right, pillRect(1).right + sideReach);
     });
 
     testWidgets(
@@ -405,7 +442,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(bandRects(tester), hasLength(1));
-      final firstChip = tester.getRect(find.byKey(const Key('chip_0')));
+      final firstChip = tester.getRect(pillOf(0));
       expect(
         await paintedArgbAt(
           tester,
@@ -421,8 +458,7 @@ void main() {
       final colors = CoreTheme.light().coreColors;
       await pumpArea(tester, chipsList: chips(['2', '+3', '×4']));
       final besideTheFirstChip =
-          tester.getRect(find.byKey(const Key('chip_0'))).centerLeft -
-              const Offset(sideReach / 2, 0);
+          tester.getRect(pillOf(0)).centerLeft - const Offset(sideReach / 2, 0);
       expect(await paintedArgbAt(tester, besideTheFirstChip),
           colors.backgroundBlueLight.toARGB32());
 
@@ -449,14 +485,42 @@ void main() {
         width: 320,
       );
 
-      final first = chipRectInWrap(tester, 0);
-      final second = chipRectInWrap(tester, 1);
+      final first = pillRectInWrap(tester, 0);
+      final second = pillRectInWrap(tester, 1);
       expect(second.top, greaterThanOrEqualTo(first.bottom),
           reason: 'the chips must wrap here, or the test proves nothing');
       final rects = bandRects(tester);
       expect(rects, hasLength(2));
       expect(rects.map((rect) => rect.top),
           containsAll([first.top - verticalReach, second.top - verticalReach]));
+    });
+
+    testWidgets(
+        'at twice the text size, where the pills of two runs touch, the boxes '
+        'of the two runs meet between them and do not overlap', (tester) async {
+      await pumpArea(
+        tester,
+        chipsList: chips([
+          'Pitch-rise 6in/12in',
+          '+ Pitch-rise 6in/12in',
+          '×4',
+        ]),
+        band: band(),
+        width: 320,
+        textScale: 2,
+      );
+
+      final first = pillRectInWrap(tester, 0);
+      final second = pillRectInWrap(tester, 1);
+      expect(second.top, first.bottom,
+          reason: 'the pills of the two runs must touch here, or the test '
+              'proves nothing');
+      final rects = bandRects(tester)..sort((a, b) => a.top.compareTo(b.top));
+      expect(rects, hasLength(2));
+      expect(rects[0].top, first.top - verticalReach);
+      expect(rects[0].bottom, first.bottom);
+      expect(rects[1].top, second.top);
+      expect(rects[1].bottom, second.bottom + verticalReach);
     });
 
     testWidgets(
@@ -486,7 +550,7 @@ void main() {
           reason: 'the first run must be scrolled out of the tape here, or '
               'the test proves nothing');
       for (final shown in [1, 2]) {
-        final chip = tester.getRect(find.byKey(Key('chip_$shown')));
+        final chip = tester.getRect(pillOf(shown));
         expect(
           await paintedArgbAt(
             tester,
@@ -517,7 +581,7 @@ void main() {
         errorMessage: error,
       );
 
-      final lastChip = chipRectInWrap(tester, 1);
+      final lastChip = pillRectInWrap(tester, 1);
       final errorChip = rectInWrap(tester, find.bySemanticsLabel(error));
       expect(errorChip.left, greaterThan(lastChip.right),
           reason: 'the error chip must sit after the chips on their run, or '
