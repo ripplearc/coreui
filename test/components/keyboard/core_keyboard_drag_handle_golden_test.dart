@@ -68,6 +68,28 @@ void main() {
 
   for (final MapEntry(key: name, value: (theme, baseTextTheme))
       in themes.entries) {
+    testWidgets('CoreKeyboard drag handle open - $name', (tester) async {
+      await pumpKeyboard(tester, theme, baseTextTheme);
+
+      await expectLater(
+        find.byType(CoreKeyboard),
+        matchesGoldenFile('goldens/core_keyboard_drag_handle_open_$name.png'),
+      );
+    });
+
+    testWidgets('CoreKeyboard drag handle collapsed - $name', (tester) async {
+      await pumpKeyboard(tester, theme, baseTextTheme);
+      await tester.tap(dragHandle());
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(CoreKeyboard),
+        matchesGoldenFile(
+          'goldens/core_keyboard_drag_handle_collapsed_$name.png',
+        ),
+      );
+    });
+
     testWidgets('CoreKeyboard drag handle pressed - $name', (tester) async {
       await pumpKeyboard(tester, theme, baseTextTheme);
 

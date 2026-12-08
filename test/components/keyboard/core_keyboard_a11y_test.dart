@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -338,6 +339,41 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(sheet, findsNothing);
+        }
+      },
+    );
+
+    testWidgets(
+      'the drag handle takes a tap 47 dp under the keyboard top, open and '
+      'collapsed, and Tab draws its focus ring, in both themes',
+      (tester) async {
+        await setupA11yTest(tester, screenSize: const Size(1100, 1600));
+
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(
+            buildTestApp(buildTestKeyboard(), theme: theme),
+          );
+          await tester.pumpAndSettle();
+          final keyboard = find.byType(CoreKeyboard);
+          SizeTransition keys() =>
+              tester.widget<SizeTransition>(find.byType(SizeTransition));
+
+          await tester.tapAt(
+            tester.getTopLeft(keyboard) + const Offset(CoreSpacing.space5, 47),
+          );
+          await tester.pumpAndSettle();
+          expect(keys().sizeFactor.value, 0.0);
+
+          await tester.tapAt(
+            tester.getTopLeft(keyboard) + const Offset(CoreSpacing.space5, 47),
+          );
+          await tester.pumpAndSettle();
+          expect(keys().sizeFactor.value, 1.0);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+          expect(find.byKey(CoreDragHandle.focusRingKey), findsOneWidget);
+          await tester.pumpWidget(const SizedBox());
         }
       },
     );

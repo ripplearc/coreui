@@ -157,10 +157,8 @@ class CoreKeyboard extends StatefulWidget {
 
 class _CoreKeyboardState extends State<CoreKeyboard>
     with SingleTickerProviderStateMixin {
-  static const double _dragIndicatorHeight = CoreSpacing.space2;
-  static const double _dragIndicatorWidth = CoreSpacing.space8;
-
   bool _isCollapsed = false;
+  bool _isHandleFocused = false;
   double _groupSwipeDistance = 0;
   _FunctionsSheetHostState? _openFunctionsSheet;
   List<GroupNameType> _groupOrder = const [];
@@ -250,6 +248,35 @@ class _CoreKeyboardState extends State<CoreKeyboard>
     }
   }
 
+  void _toggleCollapsed() {
+    if (_isCollapsed) {
+      _expand();
+    } else {
+      _collapse();
+    }
+  }
+
+  void _handleHandleDragStart(DragStartDetails details) {
+    _updateContentHeight();
+  }
+
+  void _handleHandleDragUpdate(DragUpdateDetails details) {
+    _controller.value -= details.delta.dy / _contentHeight;
+  }
+
+  void _handleHandleDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity > 300) {
+      _collapse();
+    } else if (velocity < -300) {
+      _expand();
+    } else if (_controller.value < 0.5) {
+      _collapse();
+    } else {
+      _expand();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final group = widget.allGroups.firstWhere(
@@ -313,105 +340,79 @@ class _CoreKeyboardState extends State<CoreKeyboard>
             // Fixed at design-token value until PR-116 makes height dynamic.
             final double finalButtonHeight = CoreSpacing.space14;
 
-            return Container(
-              padding: const EdgeInsets.fromLTRB(horizontalPadding,
-                  verticalPadding, horizontalPadding, verticalPadding),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    label: widget.semantics.dragHandle,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragStart: (details) {
-                        _updateContentHeight();
-                      },
-                      onVerticalDragUpdate: (details) {
-                        _controller.value -= details.delta.dy / _contentHeight;
-                      },
-                      onVerticalDragEnd: (details) {
-                        final velocity = details.primaryVelocity ?? 0;
-                        if (velocity > 300) {
-                          _collapse();
-                        } else if (velocity < -300) {
-                          _expand();
-                        } else if (_controller.value < 0.5) {
-                          _collapse();
-                        } else {
-                          _expand();
-                        }
-                      },
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          onTap: () {
-                            if (_isCollapsed) {
-                              _expand();
-                            } else {
-                              _collapse();
-                            }
-                          },
-                          child: AnimatedBuilder(
-                            animation: _controller,
-                            builder: (context, child) {
-                              return Container(
-                                width: double.infinity,
-                                padding: EdgeInsets.only(
-                                    top: CoreSpacing.space1,
-                                    bottom: CoreSpacing.space1 *
-                                        (1.0 - _controller.value)),
-                                child: Center(
-                                  child: CustomPaint(
-                                    size: const Size(_dragIndicatorWidth,
-                                        _dragIndicatorHeight),
-                                    painter: _CurvedDragHandlePainter(
-                                      color: colors.lineDarkOutline,
-                                      collapseProgress: 1.0 - _controller.value,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
+            return Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: horizontalPadding),
+              child: CoreDragHandleArea(
+                tapAreaWidth: double.infinity,
+                onTap: _toggleCollapsed,
+                onVerticalDragStart: _handleHandleDragStart,
+                onVerticalDragUpdate: _handleHandleDragUpdate,
+                onVerticalDragEnd: _handleHandleDragEnd,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      label: widget.semantics.dragHandle,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onVerticalDragStart: _handleHandleDragStart,
+                        onVerticalDragUpdate: _handleHandleDragUpdate,
+                        onVerticalDragEnd: _handleHandleDragEnd,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            onTap: _toggleCollapsed,
+                            focusColor: colors.transparent,
+                            // backgroundGrayMid keeps the iconGrayLight mark
+                            // readable on the band while pressed.
+                            highlightColor: colors.backgroundGrayMid,
+                            splashColor: colors.backgroundGrayMid,
+                            onFocusChange: (focused) =>
+                                setState(() => _isHandleFocused = focused),
+                            child: CoreDragHandle(focused: _isHandleFocused),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  SizeTransition(
-                    sizeFactor: _controller,
-                    alignment: AlignmentDirectional.topStart,
-                    child: Container(
-                      key: _contentKey,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onHorizontalDragUpdate: _handleGroupSwipeUpdate,
-                            onHorizontalDragEnd: _handleGroupSwipeEnd,
-                            onHorizontalDragCancel: _handleGroupSwipeCancel,
-                            child: _FunctionKeyStrip(
-                              group: group,
-                              onKeyTapped: widget.onKeyTapped,
-                              accentColor: accent,
-                              semantics: widget.semantics,
-                              labels: widget.labels,
-                              onViewAll: () => _showFunctionsSheet(context),
+                    SizeTransition(
+                      sizeFactor: _controller,
+                      alignment: AlignmentDirectional.topStart,
+                      child: Container(
+                        key: _contentKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onHorizontalDragUpdate: _handleGroupSwipeUpdate,
+                              onHorizontalDragEnd: _handleGroupSwipeEnd,
+                              onHorizontalDragCancel: _handleGroupSwipeCancel,
+                              child: _FunctionKeyStrip(
+                                group: group,
+                                onKeyTapped: widget.onKeyTapped,
+                                accentColor: accent,
+                                semantics: widget.semantics,
+                                labels: widget.labels,
+                                onViewAll: () => _showFunctionsSheet(context),
+                              ),
                             ),
-                          ),
-                          SizedBox(height: functionStripSpacing),
-                          _buildColumnLayout(
-                            context,
-                            buttonWidth: finalButtonWidth,
-                            buttonHeight: finalButtonHeight,
-                            buttonSpacing: finalSpacing,
-                            heightSpacing: min(finalSpacing, maxHeightSpacing),
-                          ),
-                        ],
+                            SizedBox(height: functionStripSpacing),
+                            _buildColumnLayout(
+                              context,
+                              buttonWidth: finalButtonWidth,
+                              buttonHeight: finalButtonHeight,
+                              buttonSpacing: finalSpacing,
+                              heightSpacing:
+                                  min(finalSpacing, maxHeightSpacing),
+                            ),
+                            const SizedBox(height: verticalPadding),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -877,46 +878,5 @@ class _FunctionKeyStrip extends StatelessWidget {
         ],
       );
     });
-  }
-}
-
-/// Custom painter that draws a curved drag handle indicator.
-class _CurvedDragHandlePainter extends CustomPainter {
-  final Color color;
-  final double collapseProgress;
-
-  _CurvedDragHandlePainter({
-    required this.color,
-    this.collapseProgress = 0.0,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.0
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path();
-
-    final startY = size.height * 0.2 + (size.height * 0.6 * collapseProgress);
-    final controlY = size.height - (size.height * collapseProgress);
-
-    path.moveTo(0, startY);
-    path.quadraticBezierTo(
-      size.width / 2,
-      controlY,
-      size.width,
-      startY,
-    );
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CurvedDragHandlePainter oldDelegate) {
-    return oldDelegate.color != color ||
-        oldDelegate.collapseProgress != collapseProgress;
   }
 }
