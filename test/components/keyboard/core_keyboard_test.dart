@@ -18,6 +18,8 @@ void _ignoreUnitSystem(UnitSystem _) {}
 
 void _ignoreResult() {}
 
+void _ignoreGroup(GroupNameType _) {}
+
 class _ReorderingKeyboardHost extends StatefulWidget {
   const _ReorderingKeyboardHost({required this.initialGroups});
 
@@ -1026,6 +1028,96 @@ void main() {
 
       expect(actions, [ControlAction.clearAll, ControlAction.delete]);
       expect(find.text('( )'), findsOneWidget);
+    });
+  });
+  group('CoreKeyboard drag handle', () {
+    const basic = GroupNameType(id: 'basic', label: 'Basic Geometry');
+    const materials = GroupNameType(id: 'materials', label: 'Materials');
+    const groups = [
+      FunctionGroup(
+        name: basic,
+        keys: [KeyType(groupName: 'basic', id: 'Area', label: 'Area')],
+      ),
+      FunctionGroup(
+        name: materials,
+        keys: [KeyType(groupName: 'materials', id: 'Wood', label: 'Wood')],
+      ),
+    ];
+
+    Future<void> pumpKeyboard(WidgetTester tester) async {
+      addTearDown(() => tester.view.resetPhysicalSize());
+      tester.view.physicalSize = const ui.Size(1100, 1600);
+      await tester.pumpWidget(MaterialApp(
+        theme: CoreTheme.light(),
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: CoreKeyboard(
+              currentGroup: basic,
+              allGroups: groups,
+              onDigitPressed: _ignoreDigit,
+              onUnitSelected: _ignoreUnit,
+              onOperatorPressed: _ignoreOperator,
+              onControlAction: _ignoreControl,
+              onResultTapped: _ignoreResult,
+              onGroupSelected: _ignoreGroup,
+              onKeyTapped: _ignoreKey,
+              onUnitSystemChanged: _ignoreUnitSystem,
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openViewAll(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel('View all function keys'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a tap on the View all sheet handle closes the sheet',
+        (tester) async {
+      await pumpKeyboard(tester);
+      await openViewAll(tester);
+
+      final sheet = find.byType(CoreFunctionKeyBottomSheet);
+      await tester.tapAt(tester.getCenter(find.descendant(
+        of: sheet,
+        matching: find.byKey(CoreDragHandle.barKey),
+      )));
+      await tester.pumpAndSettle();
+
+      expect(sheet, findsNothing);
+    });
+
+    testWidgets('the View all sheet opens and closes by its handle twice',
+        (tester) async {
+      await pumpKeyboard(tester);
+      final sheet = find.byType(CoreFunctionKeyBottomSheet);
+
+      for (var round = 1; round <= 2; round++) {
+        await openViewAll(tester);
+        expect(sheet, findsOneWidget, reason: 'round $round');
+        await tester.tapAt(tester.getCenter(find.descendant(
+          of: sheet,
+          matching: find.byKey(CoreDragHandle.barKey),
+        )));
+        await tester.pumpAndSettle();
+        expect(sheet, findsNothing, reason: 'round $round');
+      }
+    });
+
+    testWidgets(
+        'a tap 47 dp under the View all sheet top, in the middle, '
+        'closes the sheet', (tester) async {
+      await pumpKeyboard(tester);
+      await openViewAll(tester);
+
+      final sheet = find.byType(CoreFunctionKeyBottomSheet);
+      await tester.tapAt(tester.getRect(sheet).topCenter + const Offset(0, 47));
+      await tester.pumpAndSettle();
+
+      expect(sheet, findsNothing);
     });
   });
 }
