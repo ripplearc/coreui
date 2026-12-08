@@ -1,13 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../load_fonts.dart';
+import '../../painted_pixels.dart';
 
 /// The loading indicator takes its colour from the theme and meets 3:1 on
 /// the page in both themes (CA-1488, WCAG 1.4.11).
@@ -18,16 +17,6 @@ void main() {
   setUpAll(() async {
     await loadFonts();
   });
-
-  double contrast(Color a, Color b) {
-    final la = a.computeLuminance();
-    final lb = b.computeLuminance();
-    final lighter = la > lb ? la : lb;
-    final darker = la > lb ? lb : la;
-    return (lighter + 0.05) / (darker + 0.05);
-  }
-
-  int channel(double value) => (value * 255).round();
 
   Future<void> pumpIndicator(
     WidgetTester tester, {
@@ -47,31 +36,6 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
   }
-
-  Future<List<(int, int, int, int)>> paintedPixels(WidgetTester tester) async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(paintedIndicatorKey),
-    );
-    final ByteData bytes = (await tester.runAsync<ByteData>(() async {
-      final image = await boundary.toImage();
-      final data = await image.toByteData();
-      image.dispose();
-      return data!;
-    }))!;
-    return [
-      for (var i = 0; i < bytes.lengthInBytes; i += 4)
-        if (bytes.getUint8(i + 3) > 0)
-          (
-            bytes.getUint8(i),
-            bytes.getUint8(i + 1),
-            bytes.getUint8(i + 2),
-            bytes.getUint8(i + 3),
-          ),
-    ];
-  }
-
-  (int, int, int, int) opaque(Color color) =>
-      (channel(color.r), channel(color.g), channel(color.b), 255);
 
   List<Map<String, dynamic>> fillsInFile() {
     final file = File('assets/animations/loading.json');
@@ -96,8 +60,8 @@ void main() {
       await pumpIndicator(tester, theme: theme);
 
       final colors = theme.coreColors;
-      final solid =
-          (await paintedPixels(tester)).where((pixel) => pixel.$4 == 255);
+      final solid = (await paintedPixels(tester, paintedIndicatorKey))
+          .where((pixel) => pixel.$4 == 255);
       expect(solid, isNotEmpty);
       expect(solid, everyElement(opaque(colors.iconDark)),
           reason: 'every dot is recoloured, not only the first');
@@ -133,7 +97,7 @@ void main() {
     final passedIn = CoreTheme.light().coreColors.textSuccess;
     await pumpIndicator(tester, theme: CoreTheme.light(), color: passedIn);
 
-    final pixels = await paintedPixels(tester);
+    final pixels = await paintedPixels(tester, paintedIndicatorKey);
     expect(pixels, contains(opaque(passedIn)));
     expect(
         pixels, isNot(contains(opaque(CoreTheme.light().coreColors.iconDark))));
@@ -145,7 +109,7 @@ void main() {
     final faded = CoreTheme.light().coreColors.iconDark.withValues(alpha: 0.4);
     await pumpIndicator(tester, theme: CoreTheme.light(), color: faded);
 
-    final strongest = (await paintedPixels(tester))
+    final strongest = (await paintedPixels(tester, paintedIndicatorKey))
         .map((pixel) => pixel.$4)
         .reduce((a, b) => a > b ? a : b);
     expect(strongest, closeTo(channel(0.4), 1));
@@ -156,7 +120,7 @@ void main() {
       'the iconDark of the dark CoreUI colours', (tester) async {
     await pumpIndicator(tester, theme: ThemeData.dark());
 
-    expect(await paintedPixels(tester),
+    expect(await paintedPixels(tester, paintedIndicatorKey),
         contains(opaque(AppColorsExtension.createDark().iconDark)));
   });
 }

@@ -1,14 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../load_fonts.dart';
+import '../../painted_pixels.dart';
 
 /// The dots take their colour from the theme and meet 3:1 on the display
 /// area's background in both themes (CA-1488, WCAG 1.4.11).
@@ -18,16 +17,6 @@ void main() {
   setUpAll(() async {
     await loadFonts();
   });
-
-  double contrast(Color a, Color b) {
-    final la = a.computeLuminance();
-    final lb = b.computeLuminance();
-    final lighter = la > lb ? la : lb;
-    final darker = la > lb ? lb : la;
-    return (lighter + 0.05) / (darker + 0.05);
-  }
-
-  int channel(double value) => (value * 255).round();
 
   Future<void> pumpDots(
     WidgetTester tester, {
@@ -48,31 +37,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  Future<List<(int, int, int, int)>> paintedPixels(WidgetTester tester) async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(paintedDotsKey),
-    );
-    final ByteData bytes = (await tester.runAsync<ByteData>(() async {
-      final image = await boundary.toImage();
-      final data = await image.toByteData();
-      image.dispose();
-      return data!;
-    }))!;
-    return [
-      for (var i = 0; i < bytes.lengthInBytes; i += 4)
-        if (bytes.getUint8(i + 3) > 0)
-          (
-            bytes.getUint8(i),
-            bytes.getUint8(i + 1),
-            bytes.getUint8(i + 2),
-            bytes.getUint8(i + 3),
-          ),
-    ];
-  }
-
-  (int, int, int, int) opaque(Color color) =>
-      (channel(color.r), channel(color.g), channel(color.b), 255);
-
   for (final (name, theme) in [
     ('light', CoreTheme.light()),
     ('dark', CoreTheme.dark()),
@@ -83,7 +47,7 @@ void main() {
       await pumpDots(tester, theme: theme);
 
       final colors = theme.coreColors;
-      final pixels = await paintedPixels(tester);
+      final pixels = await paintedPixels(tester, paintedDotsKey);
       expect(pixels, contains(opaque(colors.iconDark)));
       expect(
         pixels.where((pixel) => pixel.$4 == 255),
@@ -117,7 +81,7 @@ void main() {
     final passedIn = CoreTheme.light().coreColors.textSuccess;
     await pumpDots(tester, theme: CoreTheme.light(), color: passedIn);
 
-    final pixels = await paintedPixels(tester);
+    final pixels = await paintedPixels(tester, paintedDotsKey);
     expect(pixels, contains(opaque(passedIn)));
     expect(
         pixels, isNot(contains(opaque(CoreTheme.light().coreColors.iconDark))));
@@ -129,7 +93,7 @@ void main() {
     final faded = CoreTheme.light().coreColors.iconDark.withValues(alpha: 0.4);
     await pumpDots(tester, theme: CoreTheme.light(), color: faded);
 
-    final strongest = (await paintedPixels(tester))
+    final strongest = (await paintedPixels(tester, paintedDotsKey))
         .map((pixel) => pixel.$4)
         .reduce((a, b) => a > b ? a : b);
     expect(strongest, closeTo(channel(0.4), 1));
@@ -140,7 +104,7 @@ void main() {
     await pumpDots(tester, theme: CoreTheme.light(), color: unseen);
 
     expect(tester.takeException(), isNull);
-    expect(await paintedPixels(tester), isEmpty);
+    expect(await paintedPixels(tester, paintedDotsKey), isEmpty);
   });
 
   for (final (name, theme, fallback) in [
@@ -152,7 +116,8 @@ void main() {
         'the iconDark of the $name CoreUI colours', (tester) async {
       await pumpDots(tester, theme: theme);
 
-      expect(await paintedPixels(tester), contains(opaque(fallback.iconDark)));
+      expect(await paintedPixels(tester, paintedDotsKey),
+          contains(opaque(fallback.iconDark)));
     });
   }
 
