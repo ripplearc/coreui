@@ -12,4 +12,8 @@ class CoreRadius {
 
   /// 8 dp: the regular status badge.
   static const double radius8 = 8.0;
+
+  /// 12 dp: the corners of the worked-first band behind the display area's
+  /// chips.
+  static const double radius12 = 12.0;
 }

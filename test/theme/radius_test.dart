@@ -10,5 +10,9 @@ void main() {
     test('radius8 is 8 dp', () {
       expect(CoreRadius.radius8, 8.0);
     });
+
+    test('radius12 is 12 dp', () {
+      expect(CoreRadius.radius12, 12.0);
+    });
   });
 }
