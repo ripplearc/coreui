@@ -13,7 +13,6 @@ class _HistoryChips extends StatelessWidget {
   final String errorMessage;
   final bool isCollapsed;
 
-
   static const double _expandedVerticalPadding = CoreSpacing.space3;
 
   static double largeTextFactor(

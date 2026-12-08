@@ -297,7 +297,7 @@ void main() {
       () {
     testWidgets(
         'at twice the text size a tape of three rows shows its last two rows '
-        'whole, where the fixed 68 dp showed one and a half',
+        'whole, where two fixed 48 dp rows cut 4 dp off the upper one',
         (WidgetTester tester) async {
       setPhone(tester, 390);
       await pumpArea(
@@ -329,13 +329,10 @@ void main() {
           reason: 'the first row is the one scrolled out');
       expect(rows[1].top, greaterThanOrEqualTo(tapeRect.top));
       expect(rows[2].bottom, lessThanOrEqualTo(tapeRect.bottom));
-      expect(
-        tapeRect.height,
-        rows[1].height +
-            rows[2].height +
-            CoreSpacing.space2 +
-            2 * CoreSpacing.space1,
-      );
+      expect(rows[1].height, greaterThan(CoreCalculatorChip.minTapTargetSize),
+          reason: 'the chips must outgrow their 48 dp box here, or the test '
+              'proves nothing');
+      expect(tapeRect.height, rows[1].height + rows[2].height);
     });
 
     testWidgets(
@@ -369,13 +366,10 @@ void main() {
           reason: 'each chip must take a row of its own here, or the test '
               'proves nothing');
       expect(rows[2].top, greaterThanOrEqualTo(rows[1].bottom));
-      final oneLineChipHeight = rows[0].height;
-      expect(rows[1].height, oneLineChipHeight);
-      expect(rows[2].height, oneLineChipHeight);
-      expect(
-        tapeRect.height,
-        2 * oneLineChipHeight + CoreSpacing.space2 + 2 * CoreSpacing.space1,
-      );
+      final rowHeight = rows[0].height;
+      expect(rows[1].height, rowHeight);
+      expect(rows[2].height, rowHeight);
+      expect(tapeRect.height, 2 * rowHeight);
       final iconRect = tester.getRect(find.byType(IconButton));
       expect(rows[0].bottom, lessThanOrEqualTo(tapeRect.top),
           reason: 'the first row is the one scrolled out');
@@ -465,8 +459,9 @@ void main() {
     }
 
     testWidgets(
-        'at the default text size the close icon is where it was, so the '
-        'goldens do not change', (WidgetTester tester) async {
+        'at the default text size the close icon is 12 dp from the top and '
+        'centred on the chip\'s 48 dp box, so the goldens do not change',
+        (WidgetTester tester) async {
       setPhone(tester, 390);
       await pumpArea(
         tester,
@@ -483,20 +478,28 @@ void main() {
       final areaRect = tester.getRect(find.byType(CoreDisplayArea));
       final iconRect = tester.getRect(find.byType(IconButton));
       final chipRect = tester.getRect(find.byKey(const Key('chip_0')));
-      expect(iconRect.top - areaRect.top, 13.5);
+      final pillRect = tester.getRect(
+        find.descendant(
+          of: find.byKey(const Key('chip_0')),
+          matching: find.byKey(CoreCalculatorChip.pillKey),
+        ),
+      );
+      expect(iconRect.top - areaRect.top, 12);
       expect(iconRect.height, 40);
-      expect(chipRect.top - areaRect.top, 16);
-      expect(chipRect.height, 30);
+      expect(chipRect.top - areaRect.top, 8);
+      expect(chipRect.height, CoreCalculatorChip.minTapTargetSize);
+      expect(pillRect.height, 30);
+      expect(iconRect.center.dy, chipRect.center.dy);
     });
 
     testWidgets(
-        'at 1.25 times the text size, where the icon starts to follow the '
-        'chips, the close icon and the first chip share a centre and the icon '
-        'is still 13.5 dp from the top', (WidgetTester tester) async {
+        'at 1.8 times the text size, where the chip\'s pill still fits its '
+        '48 dp box, the close icon and the first chip share a centre and the '
+        'icon is still 12 dp from the top', (WidgetTester tester) async {
       setPhone(tester, 390);
       await pumpArea(
         tester,
-        scale: 1.25,
+        scale: 1.8,
         area: CoreDisplayArea(
           closeSemanticLabel: testCloseSemanticLabel,
           historyPlaceholder: testHistoryPlaceholder,
@@ -510,8 +513,11 @@ void main() {
       final areaRect = tester.getRect(find.byType(CoreDisplayArea));
       final iconRect = tester.getRect(find.byType(IconButton));
       final chipRect = tester.getRect(find.byKey(const Key('chip_0')));
+      expect(chipRect.height, CoreCalculatorChip.minTapTargetSize,
+          reason: 'the chip must still be its 48 dp box here, or the test '
+              'proves nothing');
       expect(iconRect.center.dy, moreOrLessEquals(chipRect.center.dy));
-      expect(iconRect.top - areaRect.top, moreOrLessEquals(13.5));
+      expect(iconRect.top - areaRect.top, moreOrLessEquals(12));
     });
 
     testWidgets(
@@ -599,8 +605,8 @@ void main() {
 
     testWidgets(
         'at the default text size the close icon is 13.5 dp from the top and '
-        'the first chip 24 dp, below the chips\' 12 dp padding, so the icon is '
-        'not centred on the chip and the goldens do not change',
+        'the first chip\'s 48 dp box 24 dp, below the chips\' 12 dp padding, '
+        'so the icon is not centred on the chip and the goldens do not change',
         (WidgetTester tester) async {
       setPhone(tester, 390);
       await pumpExpandedCurrent(tester, scale: 1);
@@ -612,7 +618,7 @@ void main() {
       expect(iconRect.top - areaRect.top, 13.5);
       expect(iconRect.height, 40);
       expect(chipRect.top - areaRect.top, 24);
-      expect(chipRect.height, 30);
+      expect(chipRect.height, CoreCalculatorChip.minTapTargetSize);
     });
 
     testWidgets(
