@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:ripplearc_coreui/src/theme/spacing.dart';
+import 'package:ripplearc_coreui/src/components/bottom_sheets/core_drag_handle.dart';
 import 'package:ripplearc_coreui/src/theme/theme_extensions.dart';
 
 /// A standardized bottom sheet component with consistent styling and behavior.
@@ -9,7 +9,7 @@ import 'package:ripplearc_coreui/src/theme/theme_extensions.dart';
 /// [CoreQuickSheet] provides a reusable bottom sheet with:
 /// - Automatic height sizing based on content (up to 90% of screen height)
 /// - Optional fixed height that does not change with the content
-/// - Custom drag handle with consistent styling
+/// - The shared [CoreDragHandle] at the top
 /// - Configurable dismiss behavior
 /// - Theme-aware background color
 ///
@@ -118,7 +118,6 @@ class _CoreQuickSheetContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = AppColorsExtension.of(context);
     final screenHeight = MediaQuery.of(context).size.height;
     final maxHeight = screenHeight * CoreQuickSheet._maxHeightRatio;
     final bottomInset =
@@ -134,19 +133,7 @@ class _CoreQuickSheetContent extends StatelessWidget {
       child: Column(
         mainAxisSize: isFixedHeight ? MainAxisSize.max : MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: CoreSpacing.space4,
-            ),
-            child: Container(
-              width: CoreSpacing.space8,
-              height: CoreSpacing.space1,
-              decoration: BoxDecoration(
-                color: colorTheme.lineDarkOutline,
-                borderRadius: BorderRadius.circular(100),
-              ),
-            ),
-          ),
+          const CoreDragHandle(),
           if (isFixedHeight)
             Expanded(child: child)
           else

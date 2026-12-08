@@ -31,6 +31,32 @@ void main() {
           colors.orientMid,
     };
 
+    testWidgets(
+        'a tap on the handle of a sheet built on its own leaves the page open',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            body: CoreFunctionKeyBottomSheet(
+              groups: testGroups,
+              groupAccentColors: testAccentColors,
+              selectedGroup:
+                  const GroupNameType(id: 'Trigonomety', label: 'Trigonomety'),
+              onGroupSelected: (_) {},
+              onKeyTapped: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(CoreDragHandle.barKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CoreFunctionKeyBottomSheet), findsOneWidget);
+    });
+
     testWidgets('calls onKeyTapped when key is tapped', (tester) async {
       KeyType? tappedKey;
       await tester.pumpWidget(
