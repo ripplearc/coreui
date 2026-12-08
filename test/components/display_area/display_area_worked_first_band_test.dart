@@ -98,6 +98,9 @@ void main() {
   Rect chipRectInWrap(WidgetTester tester, int index) =>
       rectInWrap(tester, find.byKey(Key('chip_$index')));
 
+  Rect chipRectOnScreen(WidgetTester tester, int index) =>
+      tester.getRect(find.byKey(Key('chip_$index')));
+
   Finder pillOf(int index) => find.descendant(
         of: find.byKey(Key('chip_$index')),
         matching: find.byKey(CoreCalculatorChip.pillKey),
@@ -200,6 +203,9 @@ void main() {
           textScale: textScale,
         );
         final before = [for (var i = 0; i < 3; i++) chipRectInWrap(tester, i)];
+        final beforeOnScreen = [
+          for (var i = 0; i < 3; i++) chipRectOnScreen(tester, i),
+        ];
         expect(before[2].top, before[0].top,
             reason: 'the three chips must share a run here, or the test '
                 'proves nothing');
@@ -213,7 +219,11 @@ void main() {
         );
 
         final after = [for (var i = 0; i < 3; i++) chipRectInWrap(tester, i)];
-        expect(after, before, reason: 'the band moves no chip');
+        final afterOnScreen = [
+          for (var i = 0; i < 3; i++) chipRectOnScreen(tester, i),
+        ];
+        expect(after, before, reason: 'no chip moves inside the wrap');
+        expect(afterOnScreen, beforeOnScreen, reason: 'the band moves no chip');
         final pills = [for (var i = 0; i < 3; i++) pillRectInWrap(tester, i)];
         final rects = bandRects(tester);
         expect(rects, hasLength(1));

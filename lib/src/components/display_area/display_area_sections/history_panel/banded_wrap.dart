@@ -65,6 +65,7 @@ class _RenderBandedWrap extends RenderWrap {
     markNeedsPaint();
   }
 
+  @visibleForTesting
   List<Rect> get bandRects {
     final band = _band;
     if (band == null) return const [];
