@@ -28,6 +28,7 @@ class _ValueSection extends StatelessWidget {
             liveRegion: true,
             child: Text(
               hasError && errorTitle.isNotEmpty ? errorTitle : (value ?? ''),
+              key: const Key('display_area_value'),
               style: typography.headlineLargeSemiBold
                   .copyWith(color: colors.textDark),
             ),

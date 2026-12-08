@@ -69,7 +69,7 @@ class _HistoryPanel extends StatelessWidget {
                 ),
                 if (stage == DisplayAreaStage.expandedPrevious)
                   const _DragHandle(),
-                _buildChipsRow(colors, typography),
+                _buildChipsRow(context, colors, typography),
                 if (!_isCollapsed) const SizedBox(height: CoreSpacing.space1),
               ],
             ),
@@ -115,8 +115,8 @@ class _HistoryPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildChipsRow(
-      AppColorsExtension colors, AppTypographyExtension typography) {
+  Widget _buildChipsRow(BuildContext context, AppColorsExtension colors,
+      AppTypographyExtension typography) {
     if (!showCurrentChips) return const SizedBox.shrink();
 
     return Row(
@@ -134,7 +134,9 @@ class _HistoryPanel extends StatelessWidget {
           )
         else
           _alignedWithFirstChipRow(
+            context,
             _buildCloseIcon(colors: colors, typography: typography),
+            typography,
           ),
         if (chipsList.isNotEmpty)
           Expanded(
@@ -217,11 +219,15 @@ class _HistoryPanel extends StatelessWidget {
     );
   }
 
-  Widget _alignedWithFirstChipRow(Widget closeIcon) {
+  Widget _alignedWithFirstChipRow(
+    BuildContext context,
+    Widget closeIcon,
+    AppTypographyExtension typography,
+  ) {
     if (!_isCollapsed) return closeIcon;
     return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minHeight: CoreCalculatorChip.minTapTargetSize,
+      constraints: BoxConstraints(
+        minHeight: _HistoryChips.chipRowHeight(context, typography),
       ),
       child: Align(widthFactor: 1, heightFactor: 1, child: closeIcon),
     );

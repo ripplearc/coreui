@@ -13,10 +13,33 @@ class _HistoryChips extends StatelessWidget {
   final String errorMessage;
   final bool isCollapsed;
 
-  static const double _twoRowMaxHeight =
-      CoreCalculatorChip.minTapTargetSize * 2;
-
   static const double _expandedVerticalPadding = CoreSpacing.space3;
+
+  static double largeTextFactor(
+    BuildContext context,
+    AppTypographyExtension typography,
+  ) {
+    final fontSize = typography.bodyMediumSemiBold.fontSize;
+    if (fontSize == null || fontSize <= 0) return 1;
+    return math.max(
+      1,
+      MediaQuery.textScalerOf(context).scale(fontSize) / fontSize,
+    );
+  }
+
+  static double chipRowHeight(
+    BuildContext context,
+    AppTypographyExtension typography,
+  ) {
+    final valueStyle = typography.bodyMediumSemiBold;
+    final lineHeight = (valueStyle.fontSize ?? 0) *
+        largeTextFactor(context, typography) *
+        (valueStyle.height ?? 1);
+    final pillHeight = lineHeight +
+        CoreCalculatorChipTheme.padding.vertical +
+        2 * CoreCalculatorChipTheme.borderWidth;
+    return math.max(CoreCalculatorChip.minTapTargetSize, pillHeight);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +83,9 @@ class _HistoryChips extends StatelessWidget {
 
     if (isCollapsed) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: _twoRowMaxHeight),
+        constraints: BoxConstraints(
+          maxHeight: 2 * chipRowHeight(context, typography),
+        ),
         child: SingleChildScrollView(
           reverse: true,
           physics: const NeverScrollableScrollPhysics(),
