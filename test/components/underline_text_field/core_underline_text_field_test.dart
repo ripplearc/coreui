@@ -450,6 +450,48 @@ void main() {
       focusNode.unfocus();
       await tester.pumpAndSettle();
       expect(underlineColor(tester), colors.outlineHover);
+
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
+    });
+
+    testWidgets('a read-only large field rests on outlineHover',
+        (tester) async {
+      await pumpField(
+        tester,
+        const CoreUnderlineTextField(
+          label: 'How many sheets?',
+          size: CoreUnderlineTextFieldSize.large,
+          initialValue: '25',
+          readOnly: true,
+        ),
+      );
+
+      expect(
+        underlineColor(tester),
+        CoreTheme.light().coreColors.outlineHover,
+      );
+    });
+
+    testWidgets('a large field goes back to outlineHover once its error clears',
+        (tester) async {
+      final colors = CoreTheme.light().coreColors;
+      CoreUnderlineTextField field(String? errorText) => CoreUnderlineTextField(
+            label: 'How many sheets?',
+            size: CoreUnderlineTextFieldSize.large,
+            errorText: errorText,
+          );
+
+      await pumpField(tester, field('Enter a quantity.'));
+      expect(underlineColor(tester), colors.statusError);
+
+      await pumpField(tester, field(null));
+      expect(underlineColor(tester), colors.outlineHover);
     });
 
     testWidgets('tapping the label or the underline focuses the field',
