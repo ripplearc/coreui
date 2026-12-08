@@ -816,8 +816,8 @@ void main() {
 
       final box = bandRects(tester).single;
       expect(box, isNot(firstBox));
-      expect(box.left, chipRectInWrap(tester, 2).left - sideReach);
-      expect(box.right, chipRectInWrap(tester, 3).right + sideReach);
+      expect(box.left, pillRectInWrap(tester, 2).left - sideReach);
+      expect(box.right, pillRectInWrap(tester, 3).right + sideReach);
       expect(bandOpacity(tester), greaterThanOrEqualTo(reached));
       expect(bandOpacity(tester), lessThan(1));
       await tester.pump(const Duration(milliseconds: 150));
@@ -1007,8 +1007,11 @@ void main() {
         tester,
         sessionWrapFinder,
         find.descendant(
-          of: sessionWrapFinder,
-          matching: find.byKey(const Key('chip_1')),
+          of: find.descendant(
+            of: sessionWrapFinder,
+            matching: find.byKey(const Key('chip_1')),
+          ),
+          matching: find.byKey(CoreCalculatorChip.pillKey),
         ),
       );
       final box = bandRectsOf(tester, sessionWrapFinder).single;
@@ -1056,13 +1059,17 @@ void main() {
         'half-way through the fade-in the fill and the edge are painted '
         'part-way between the tape and their full colours', (tester) async {
       final colors = CoreTheme.light().coreColors;
-      await pumpArea(tester, chipsList: chips(threeChips));
-      final chip = tester.getRect(find.byKey(const Key('chip_0')));
+      const wideFirstChip = ['10 ft', '+3', '×4'];
+      await pumpArea(tester, chipsList: chips(wideFirstChip));
+      final chip = tester.getRect(pillOf(0));
+      expect(chip.left, tester.getRect(find.byKey(const Key('chip_0'))).left,
+          reason: 'the pill must fill its tap box\'s width, so the edge falls '
+              'on whole pixels, or the test proves nothing');
       final insideTheReach = chip.centerLeft - const Offset(sideReach / 2, 0);
       final onTheEdge = Offset(chip.left - sideReach + 0.25, chip.center.dy);
 
       await tester.pumpWidget(
-        areaApp(chipsList: chips(threeChips), band: band()),
+        areaApp(chipsList: chips(wideFirstChip), band: band()),
       );
       await tester.pump(const Duration(milliseconds: 75));
 
@@ -1139,8 +1146,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 75));
 
       expect(tester.takeException(), isNull);
-      final second = chipRectInWrap(tester, 1);
-      expect(chipRectInWrap(tester, 2).top, second.top,
+      final second = pillRectInWrap(tester, 1);
+      expect(pillRectInWrap(tester, 2).top, second.top,
           reason: 'the new chips must share the run, or the test proves '
               'nothing');
       expect(bandOpacity(tester), greaterThan(0));
@@ -1183,7 +1190,7 @@ void main() {
       expect(bandOpacity(tester), 1);
       expect(bandRects(tester).single, shown);
       expect(bandRects(tester).single.right,
-          lessThan(chipRectInWrap(tester, 2).left));
+          lessThan(pillRectInWrap(tester, 2).left));
     });
 
     testWidgets(
@@ -1197,8 +1204,8 @@ void main() {
       );
 
       expect(bandOpacity(tester), 1);
-      final first = chipRectInWrap(tester, 0);
-      final second = chipRectInWrap(tester, 1);
+      final first = pillRectInWrap(tester, 0);
+      final second = pillRectInWrap(tester, 1);
       final box = bandRects(tester).single;
       expect(box.left, first.left - sideReach);
       expect(box.right, second.right + sideReach);
