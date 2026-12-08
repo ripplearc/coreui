@@ -206,8 +206,8 @@ class CoreDisplayArea extends StatefulWidget {
   ///
   /// The band fades in over 150 ms when the span arrives and out the same
   /// way when it goes, while the chips it was behind are still on the tape;
-  /// when the tape is replaced or cut short in the same build it goes at
-  /// once. A screen reader hears [CoreWorkedFirstBand.semanticsLabel] once,
+  /// when the tape is replaced or cut short, in the same build or later,
+  /// while it fades, it goes at once. A screen reader hears [CoreWorkedFirstBand.semanticsLabel] once,
   /// then each chip as its own stop, and hears nothing for a span that
   /// covers no chip. A session card shows its own band, with no fade,
   /// through [CoreHistorySessionData.workedFirstBand]. Defaults to `null`,

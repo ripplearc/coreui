@@ -33,8 +33,10 @@ class CoreWorkedFirstBand {
     required this.semanticsLabel,
   })  : assert(start >= 0 && end >= start,
             'A band covers at least one chip, from start to end inclusive.'),
-        assert(semanticsLabel != '',
-            'A band a screen reader cannot name is not announced at all.');
+        assert(
+            semanticsLabel != '',
+            'A band needs a semanticsLabel: a screen reader reads it once '
+            'before the chips.');
 
   /// Index of the first chip under the band, into the chip list.
   final int start;
