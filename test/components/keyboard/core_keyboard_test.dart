@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -1043,13 +1044,17 @@ void main() {
         keys: [KeyType(groupName: 'materials', id: 'Wood', label: 'Wood')],
       ),
     ];
+    Finder handle() => find.bySemanticsLabel('Keyboard drag handle');
 
-    Future<void> pumpKeyboard(WidgetTester tester) async {
+    Future<void> pumpKeyboard(
+      WidgetTester tester, {
+      ValueChanged<GroupNameType> onGroupSelected = _ignoreGroup,
+    }) async {
       addTearDown(() => tester.view.resetPhysicalSize());
       tester.view.physicalSize = const ui.Size(1100, 1600);
       await tester.pumpWidget(MaterialApp(
         theme: CoreTheme.light(),
-        home: const Scaffold(
+        home: Scaffold(
           body: Align(
             alignment: Alignment.bottomCenter,
             child: CoreKeyboard(
@@ -1060,7 +1065,7 @@ void main() {
               onOperatorPressed: _ignoreOperator,
               onControlAction: _ignoreControl,
               onResultTapped: _ignoreResult,
-              onGroupSelected: _ignoreGroup,
+              onGroupSelected: onGroupSelected,
               onKeyTapped: _ignoreKey,
               onUnitSystemChanged: _ignoreUnitSystem,
             ),
@@ -1069,6 +1074,101 @@ void main() {
       ));
       await tester.pumpAndSettle();
     }
+
+    Offset belowKeyboardTop(WidgetTester tester, double dx, double dy) =>
+        tester.getTopLeft(find.byType(CoreKeyboard)) + Offset(dx, dy);
+
+    double sizeFactor(WidgetTester tester) => tester
+        .widget<SizeTransition>(find.byType(SizeTransition))
+        .sizeFactor
+        .value;
+
+    testWidgets('draws the flat bar 8 dp under the top, open and collapsed',
+        (tester) async {
+      await pumpKeyboard(tester);
+
+      for (final state in ['open', 'collapsed']) {
+        final bar = tester.getRect(find.byKey(CoreDragHandle.barKey));
+        final top = tester.getTopLeft(find.byType(CoreKeyboard)).dy;
+        expect(bar.size, const Size(32, 4), reason: state);
+        expect(bar.top - top, 8, reason: state);
+        await tester.tap(handle());
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets(
+        'a collapsed keyboard is 48 dp high, and a tap 47 dp down '
+        'opens it', (tester) async {
+      await pumpKeyboard(tester);
+      await tester.tap(handle());
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(find.byType(CoreKeyboard)).height, 48);
+      await tester.tapAt(belowKeyboardTop(tester, 100, 47));
+      await tester.pumpAndSettle();
+
+      expect(sizeFactor(tester), 1.0);
+    });
+
+    testWidgets('a tap 40 dp down, on the group name, collapses the keyboard',
+        (tester) async {
+      await pumpKeyboard(tester);
+
+      await tester.tapAt(belowKeyboardTop(tester, 20, 40));
+      await tester.pumpAndSettle();
+
+      expect(sizeFactor(tester), 0.0);
+    });
+
+    testWidgets(
+        'with an empty group, a key under the handle area keeps its '
+        'tap', (tester) async {
+      addTearDown(() => tester.view.resetPhysicalSize());
+      tester.view.physicalSize = const ui.Size(1100, 1600);
+      final actions = <ControlAction>[];
+      await tester.pumpWidget(MaterialApp(
+        theme: CoreTheme.light(),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: CoreKeyboard(
+              currentGroup: basic,
+              allGroups: const [FunctionGroup(name: basic, keys: [])],
+              onDigitPressed: _ignoreDigit,
+              onUnitSelected: _ignoreUnit,
+              onOperatorPressed: _ignoreOperator,
+              onControlAction: actions.add,
+              onResultTapped: _ignoreResult,
+              onGroupSelected: _ignoreGroup,
+              onKeyTapped: _ignoreKey,
+              onUnitSystemChanged: _ignoreUnitSystem,
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final clear = tester.getRect(find.byKey(ControlAction.clearAll.testKey));
+      final top = tester.getTopLeft(find.byType(CoreKeyboard)).dy;
+      expect(clear.top - top, lessThan(47));
+
+      await tester.tapAt(Offset(clear.center.dx, top + 47));
+      await tester.pumpAndSettle();
+
+      expect(actions, [ControlAction.clearAll]);
+      expect(sizeFactor(tester), 1.0);
+    });
+
+    testWidgets('View all, under the handle area, still opens its sheet',
+        (tester) async {
+      await pumpKeyboard(tester);
+
+      await tester.tap(find.bySemanticsLabel('View all function keys'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CoreFunctionKeyBottomSheet), findsOneWidget);
+      expect(sizeFactor(tester), 1.0);
+    });
 
     Future<void> openViewAll(WidgetTester tester) async {
       await tester.tap(find.bySemanticsLabel('View all function keys'));
@@ -1118,6 +1218,49 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(sheet, findsNothing);
+    });
+
+    testWidgets('a swipe that starts in the handle area still changes group',
+        (tester) async {
+      final selected = <GroupNameType>[];
+      await pumpKeyboard(tester, onGroupSelected: selected.add);
+
+      await tester.dragFrom(
+        belowKeyboardTop(tester, 100, 40),
+        const Offset(-CoreSpacing.space40, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(selected, [materials]);
+      expect(sizeFactor(tester), 1.0);
+    });
+
+    testWidgets(
+        'the press band is backgroundGrayMid, so the mark stays '
+        'readable', (tester) async {
+      await pumpKeyboard(tester);
+
+      final ink = tester.widget<InkWell>(
+        find.descendant(of: handle(), matching: find.byType(InkWell)),
+      );
+      final colors = AppColorsExtension.create();
+      expect(ink.highlightColor, colors.backgroundGrayMid);
+      expect(ink.splashColor, colors.backgroundGrayMid);
+    });
+
+    testWidgets('Tab focus draws the focus ring and no grey band',
+        (tester) async {
+      await pumpKeyboard(tester);
+      expect(find.byKey(CoreDragHandle.focusRingKey), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(CoreDragHandle.focusRingKey), findsOneWidget);
+      final ink = tester.widget<InkWell>(
+        find.descendant(of: handle(), matching: find.byType(InkWell)),
+      );
+      expect(ink.focusColor, AppColorsExtension.create().transparent);
     });
   });
 }

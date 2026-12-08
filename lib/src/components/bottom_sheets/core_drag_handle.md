@@ -1,11 +1,12 @@
 # CoreDragHandle
 
-The drag handle at the top of a sheet. Every handle in coreui is this one flat bar, so the user learns one sign for "you can drag this".
+The drag handle at the top of a sheet or of the calculator keypad. Every handle in coreui is this one flat bar, so the user learns one sign for "you can drag this".
 
 - Bar: 32 x 4 dp (`CoreSpacing.space8` x `CoreSpacing.space1`), radius 2, `iconGrayLight`.
 - 8 dp above and 8 dp below the bar (`CoreSpacing.space2`), so the handle row is 20 dp high (`CoreDragHandle.height`).
+- Focused: a 3 dp `outlineFocus` ring 5 dp outside the bar, the same width and gap as `CoreButton`.
 
-`CoreQuickSheet`, `SingleItemSelector` and `CoreFunctionKeyBottomSheet` draw it. A sheet built on `CoreQuickSheet` already draws it.
+`CoreQuickSheet`, `SingleItemSelector`, `CoreFunctionKeyBottomSheet` and `CoreKeyboard` draw it. A sheet built on `CoreQuickSheet` already draws it.
 
 ## Usage
 
@@ -19,7 +20,7 @@ Column(
 )
 ```
 
-The handle row is only 20 dp high. A handle that does something on a tap, such as closing the sheet, gets a 48 dp tap area from `CoreDragHandleArea`, wrapped around the handle and the content under it:
+The handle row is only 20 dp high. A handle that does something on a tap (close the sheet, collapse the keypad) gets a 48 dp tap area from `CoreDragHandleArea`, wrapped around the handle and the content under it:
 
 ```dart
 CoreDragHandleArea(
@@ -33,20 +34,22 @@ CoreDragHandleArea(
 )
 ```
 
-The top 48 dp of the child, 48 dp wide and centred, then takes the handle's tap and vertical drag. Where that area reaches into the content, the content goes first: a button, a key or a scrolling list under it keeps its own taps and drags, and the handle only gets the gestures nobody under it wants. The child is at least 48 dp high, so a short child still has the whole area.
+The top 48 dp of the child, 48 dp wide and centred, then takes the handle's tap and vertical drag. Where that area reaches into the content, the content goes first: a button, a key or a scrolling list under it keeps its own taps and drags, and the handle only gets the gestures nobody under it wants. The child is at least 48 dp high, so a collapsed keypad still has the whole area.
 
 ## Properties
 
 ### CoreDragHandle
 
-`CoreDragHandle` takes no parameters.
+| Property | Type | Required | Default | Description |
+|---|---|---:|---|---|
+| `focused` | `bool` | No | `false` | Draws the `outlineFocus` ring around the bar. The caller owns focus, for example through an `InkWell`'s `onFocusChange`. |
 
 | Static | Value | Description |
 |---|---|---|
 | `barWidth`, `barHeight`, `barRadius` | 32, 4, 2 | The bar. |
 | `verticalPadding` | 8 | The space above and below the bar. |
 | `height` | 20 | The whole handle row. |
-| `barKey` | `Key` | Finds the bar in tests. |
+| `barKey`, `focusRingKey` | `Key` | Find the bar and the focus ring in tests. |
 
 ### CoreDragHandleArea
 
@@ -55,12 +58,14 @@ The top 48 dp of the child, 48 dp wide and centred, then takes the handle's tap 
 | `child` | `Widget` | Yes | — | The handle and the content under it. |
 | `onTap` | `VoidCallback?` | No | `null` | A tap in the area that the content does not take. |
 | `onVerticalDragStart` / `onVerticalDragUpdate` / `onVerticalDragEnd` | drag callbacks | No | `null` | A vertical drag that starts in the area. |
-| `tapAreaWidth` | `double` | No | `48` | The width of the area, centred. `double.infinity` takes the full width. |
+| `tapAreaWidth` | `double` | No | `48` | The width of the area, centred. `double.infinity` takes the full width, as on the keypad. |
 
 ## Accessibility
 
 - The tap area is at least 48 x 48 dp.
-- `CoreDragHandleArea` adds no semantics node. The widget that owns the handle gives it a label when screen readers need one. The Function keys sheet closes from screen readers through the modal barrier, like any Material sheet.
+- `CoreDragHandleArea` adds no semantics node. The widget that owns the handle gives it a label: the keypad's handle is announced as `CoreKeyboardSemantics.dragHandle`. The Function keys sheet closes from screen readers through the modal barrier, like any Material sheet.
+- Focus ring contrast against the keyboard: 7.53:1 light, 13.94:1 dark.
+- On the keypad the press band is `backgroundGrayMid`, so the mark stays readable while pressed: mark to band 2.34:1 light, 2.10:1 dark (at rest the mark is 2.58:1 and 3.57:1 on the keyboard).
 
 ## Not this widget
 

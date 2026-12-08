@@ -4,12 +4,13 @@ import 'package:flutter/rendering.dart';
 
 import '../../../ripplearc_coreui.dart';
 
-/// The drag handle at the top of every coreui sheet: one flat bar, 32 x 4,
-/// radius 2, in `iconGrayLight`, with 8 dp above and 8 dp below it.
+/// The drag handle at the top of every coreui sheet and of [CoreKeyboard]:
+/// one flat bar, 32 x 4, radius 2, in `iconGrayLight`, with 8 dp above and
+/// 8 dp below it.
 ///
-/// It draws only the bar. A sheet that closes on a tap wraps the handle and
-/// its content in [CoreDragHandleArea] to get a tap area at least
-/// [CoreDragHandleArea.minTapTargetSize] high.
+/// It draws only the bar. A sheet that closes or a keypad that collapses on
+/// a tap wraps the handle and its content in [CoreDragHandleArea] to get a
+/// tap area at least [CoreDragHandleArea.minTapTargetSize] high.
 ///
 /// ```dart
 /// Column(
@@ -38,8 +39,15 @@ class CoreDragHandle extends StatelessWidget {
   /// Finds the bar.
   static const Key barKey = ValueKey('core_drag_handle_bar');
 
+  /// Finds the focus ring drawn while [focused] is true.
+  static const Key focusRingKey = ValueKey('core_drag_handle_focus_ring');
+
+  /// Whether keyboard focus is on the handle. Draws an `outlineFocus` ring
+  /// around the bar, the same width and gap as [CoreButton]'s.
+  final bool focused;
+
   /// Creates the drag handle bar.
-  const CoreDragHandle({super.key});
+  const CoreDragHandle({super.key, this.focused = false});
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +55,40 @@ class CoreDragHandle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: verticalPadding),
       child: Center(
-        child: Container(
-          key: barKey,
-          width: barWidth,
-          height: barHeight,
-          decoration: BoxDecoration(
-            color: colors.iconGrayLight,
-            borderRadius: BorderRadius.circular(barRadius),
-          ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              key: barKey,
+              width: barWidth,
+              height: barHeight,
+              decoration: BoxDecoration(
+                color: colors.iconGrayLight,
+                borderRadius: BorderRadius.circular(barRadius),
+              ),
+            ),
+            if (focused)
+              Positioned.fill(
+                key: focusRingKey,
+                left: -CoreButton.focusRingOffset,
+                top: -CoreButton.focusRingOffset,
+                right: -CoreButton.focusRingOffset,
+                bottom: -CoreButton.focusRingOffset,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(
+                        barRadius + CoreButton.focusRingOffset,
+                      ),
+                      border: Border.all(
+                        color: colors.outlineFocus,
+                        width: CoreButton.focusRingWidth,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -72,8 +106,8 @@ class CoreDragHandle extends StatelessWidget {
 /// under the area keeps its own taps and drags, and the handle only gets the
 /// gestures nobody under it wants.
 ///
-/// [child] is at least [minTapTargetSize] high, so a short child still has
-/// the whole area.
+/// [child] is at least [minTapTargetSize] high, so a collapsed keypad still
+/// has the whole area.
 class CoreDragHandleArea extends StatefulWidget {
   /// The smallest height of the tap area, and the default [tapAreaWidth].
   static const double minTapTargetSize = CoreSpacing.space12;
