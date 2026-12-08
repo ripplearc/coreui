@@ -601,7 +601,7 @@ class _KeyboardButtonState extends State<_KeyboardButton>
                         opacity: t * _KeyboardButton._flashOverlayMaxOpacity,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: colors.iconGrayLight,
+                            color: colors.keyboardPressFlash,
                             borderRadius: widget.borderRadius,
                           ),
                         ),

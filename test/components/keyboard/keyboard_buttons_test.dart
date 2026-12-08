@@ -1102,4 +1102,48 @@ void main() {
       expect(find.byType(CoreResultButton), findsWidgets);
     });
   });
+
+  group('press flash', () {
+    Color flashColor(WidgetTester tester) {
+      final flash = tester.widget<Container>(
+        find.descendant(
+          of: find.descendant(
+            of: find.byType(CoreDigitInput),
+            matching: find.byType(IgnorePointer),
+          ),
+          matching: find.byType(Container),
+        ),
+      );
+      return (flash.decoration! as BoxDecoration).color!;
+    }
+
+    testWidgets('a pressed key flashes in keyboardPressFlash, #D0D5DD',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            body: CoreDigitInput(
+              digit: DigitType.five,
+              onDigitPressed: (_) {},
+              height: 40.0,
+              width: 40.0,
+            ),
+          ),
+        ),
+      );
+
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('5')));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(flashColor(tester), const Color(0xFFD0D5DD));
+      expect(
+        flashColor(tester),
+        CoreTheme.light().coreColors.keyboardPressFlash,
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
 }
