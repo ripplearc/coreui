@@ -16,13 +16,15 @@ import 'underline_field_metrics.dart';
 ///
 /// It is a sibling of [CoreTextField], not a replacement: [CoreTextField]
 /// draws an outlined box, this field draws no border at all. The only line is
-/// the underline, which is the field's whole focus affordance.
+/// the underline, which shows the focus together with the caret.
 ///
 /// ### Underline
 /// At rest the underline is `lineDarkOutline`. While the field has focus it
 /// turns `outlineHover`, and the caret is `outlineFocus`. The
 /// [CoreUnderlineTextFieldSize.large] size is `outlineHover` at rest too, as
-/// the CUJ 4 quantity frames draw it. The weight does not
+/// the CUJ 4 quantity frames draw it, so its caret shows the focus. A large
+/// field with focus and no caret ([readOnly], or `showCursor: false`) turns
+/// its underline `outlineFocus` instead. The weight does not
 /// change with focus: it is 1px for [CoreUnderlineTextFieldSize.regular] and
 /// [CoreUnderlineTextFieldSize.compact], and 2px for
 /// [CoreUnderlineTextFieldSize.large]. An [errorText] turns it
@@ -465,7 +467,9 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
     final restLineColor = !widget.enabled
         ? colors.lineMid
         : (_isLarge ? colors.outlineHover : colors.lineDarkOutline);
-    final lineColor = _focusNode.hasFocus ? colors.outlineHover : restLineColor;
+    final focusLineColor =
+        _isLarge && !_showsCaret ? colors.outlineFocus : colors.outlineHover;
+    final lineColor = _focusNode.hasFocus ? focusLineColor : restLineColor;
 
     final hasLabelTrailing = widget.labelTrailing != null;
 

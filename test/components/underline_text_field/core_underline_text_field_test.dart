@@ -460,6 +460,40 @@ void main() {
       expect(underlineColor(tester), colors.outlineHover);
     });
 
+    for (final (name, readOnly, showCursor) in [
+      ('read-only', true, null),
+      ('showCursor false', false, false),
+    ]) {
+      testWidgets(
+          'a large field with no caret turns outlineFocus on focus ($name)',
+          (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        final colors = CoreTheme.light().coreColors;
+
+        await pumpField(
+          tester,
+          CoreUnderlineTextField(
+            label: 'How many sheets?',
+            size: CoreUnderlineTextFieldSize.large,
+            initialValue: '25',
+            readOnly: readOnly,
+            showCursor: showCursor,
+            focusNode: focusNode,
+          ),
+        );
+        expect(underlineColor(tester), colors.outlineHover);
+
+        focusNode.requestFocus();
+        await tester.pumpAndSettle();
+        expect(underlineColor(tester), colors.outlineFocus);
+
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        expect(underlineColor(tester), colors.outlineHover);
+      });
+    }
+
     testWidgets('a read-only large field rests on outlineHover',
         (tester) async {
       await pumpField(

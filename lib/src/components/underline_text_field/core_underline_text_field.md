@@ -108,13 +108,15 @@ CoreUnderlineTextField(
 
 ## Underline and focus
 
-The underline is the field's whole focus affordance. At rest it is
+The underline shows the focus, together with the caret. At rest it is
 `lineDarkOutline`. On focus it turns `outlineHover`
 (`#003A54` in light mode, which is what the design draws) and the caret is
 `outlineFocus`. The weight does not change on focus. A `large` field asks a
 single question, and the CUJ 4 quantity frames draw its line `#003A54` with or
-without focus, so `large` is `outlineHover` at rest too. A disabled field is
-`lineMid` at every size.
+without focus, so `large` is `outlineHover` at rest too, and its caret shows
+the focus. A `large` field with focus and no caret (`readOnly`, or
+`showCursor: false`) turns its underline `outlineFocus`, so focus still shows.
+A disabled field is `lineMid` at every size.
 
 An `errorText` turns the underline `statusError`, in rest and in focus.
 
