@@ -1006,8 +1006,9 @@ void main() {
       expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
     });
 
-    testWidgets('at 200% text the error and the fields fit on a small phone',
-        (tester) async {
+    testWidgets(
+        'at 200% text on a small phone the error does not overflow the sheet '
+        'and its title can be scrolled into view', (tester) async {
       tester.view.physicalSize = const Size(640, 1136);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() {
