@@ -61,7 +61,7 @@ $ 145.00 /day  [inlineAccessory]                [trailing]
 |-----------|-------|-----------------|-------------------|-------|--------------------------|--------|
 | `regular` | 12/16 | 16/24           | 16/24             | 12/16 | 1px, `lineDarkOutline`   | 53px   |
 | `compact` | 12/16 | 16/24           | 16/24             | 12/16 | 1px, `lineDarkOutline`   | 53px   |
-| `large`   | 14/20 | 24/32, semibold | 24/32, semibold   | 16/24 | 2px, `lineMid`           | 66px   |
+| `large`   | 14/20 | 24/32, semibold | 24/32, semibold   | 16/24 | 2px, `outlineHover`      | 66px   |
 
 `compact` draws the same as `regular`. The design draws its underline 6px under
 the value row, but the library keeps every gap on the 4px grid, so it is 8px,
@@ -108,10 +108,15 @@ CoreUnderlineTextField(
 
 ## Underline and focus
 
-The underline is the field's whole focus affordance. At rest it is
-`lineDarkOutline` (`lineMid` for `large`). On focus it turns `outlineHover`
+The underline shows the focus, together with the caret. At rest it is
+`lineDarkOutline`. On focus it turns `outlineHover`
 (`#003A54` in light mode, which is what the design draws) and the caret is
-`outlineFocus`. The weight does not change on focus.
+`outlineFocus`. The weight does not change on focus. A `large` field asks a
+single question, and the CUJ 4 quantity frames draw its line `#003A54` with or
+without focus, so `large` is `outlineHover` at rest too, and its caret shows
+the focus. A `large` field with focus and no caret (`readOnly`, or
+`showCursor: false`) turns its underline `outlineFocus`, so focus still shows.
+A disabled field is `lineMid` at every size.
 
 An `errorText` turns the underline `statusError`, in rest and in focus.
 
@@ -123,13 +128,18 @@ typed text, never inside it:
 - the controller's text holds only what the user typed;
 - an empty field still reads `$` with a caret, and backspace can never delete it;
 - the value hugs its text when something follows it, so `4 days` and
-  `3 [gal]` read as one unit. With nothing after it the value fills the row.
+  `3 [gal]` read as one unit. With nothing after it the value fills the row;
+- a `hintText` wider than the value sets the width only while the field is
+  empty. Once a value is typed, the suffix, unit or accessory follows it.
 
-While the field has focus the caret takes 2px of room, and the suffix, unit or
-accessory after the value moves 2px right with it. At rest nothing is reserved,
+While the field has focus the caret takes 3px of room (2px for the caret, 1px
+after it), and the suffix, unit or accessory after the value moves 3px right
+with it. At rest nothing is reserved,
 so `10%` touches and `4 days` sits 4px from the number. With `showCursor: false`
 the caret and its room are both gone, as on the `%` waste editors, which the
 design draws with no cursor. A read-only field draws no caret by default.
+While the value is selected the 1px stays, so a selected `10` sits 1px from
+its `%`, as the waste frames draw a selection.
 
 `suffixText` suits a soft `%`. `unitText` suits a unit word. Pass `unitText`
 only once there is a value to put it beside.

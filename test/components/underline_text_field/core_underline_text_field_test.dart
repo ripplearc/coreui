@@ -139,7 +139,12 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Mini excavator');
       await tester.pumpAndSettle();
 
-      expect(hintOpacity(), 0);
+      expect(find.text('Name the equipment'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+
+      expect(hintOpacity(), 1);
     });
 
     testWidgets('starts with initialValue', (tester) async {
@@ -342,10 +347,26 @@ void main() {
         expect(underlineWeight(tester), 1);
       });
 
-      testWidgets('large rests on lineMid, 2px ($name)', (tester) async {
+      testWidgets('large rests on outlineHover, 2px ($name)', (tester) async {
         await pumpField(
           tester,
           const CoreUnderlineTextField(
+            label: 'Amount',
+            size: CoreUnderlineTextFieldSize.large,
+          ),
+          theme: theme,
+        );
+
+        expect(underlineColor(tester), theme.coreColors.outlineHover);
+        expect(underlineWeight(tester), 2);
+      });
+
+      testWidgets('a disabled large field rests on lineMid ($name)',
+          (tester) async {
+        await pumpField(
+          tester,
+          const CoreUnderlineTextField(
+            enabled: false,
             label: 'Amount',
             size: CoreUnderlineTextFieldSize.large,
           ),
@@ -405,6 +426,106 @@ void main() {
       focusNode.unfocus();
       await tester.pumpAndSettle();
       expect(underlineColor(tester), colors.lineDarkOutline);
+    });
+
+    testWidgets('a large field keeps outlineHover when focus leaves',
+        (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      await pumpField(
+        tester,
+        CoreUnderlineTextField(
+          label: 'How many sheets?',
+          size: CoreUnderlineTextFieldSize.large,
+          focusNode: focusNode,
+        ),
+      );
+      final colors = CoreTheme.light().coreColors;
+
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
+
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(underlineColor(tester), colors.outlineHover);
+    });
+
+    for (final (name, readOnly, showCursor) in [
+      ('read-only', true, null),
+      ('showCursor false', false, false),
+    ]) {
+      testWidgets(
+          'a large field with no caret turns outlineFocus on focus ($name)',
+          (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        final colors = CoreTheme.light().coreColors;
+
+        await pumpField(
+          tester,
+          CoreUnderlineTextField(
+            label: 'How many sheets?',
+            size: CoreUnderlineTextFieldSize.large,
+            initialValue: '25',
+            readOnly: readOnly,
+            showCursor: showCursor,
+            focusNode: focusNode,
+          ),
+        );
+        expect(underlineColor(tester), colors.outlineHover);
+
+        focusNode.requestFocus();
+        await tester.pumpAndSettle();
+        expect(underlineColor(tester), colors.outlineFocus);
+
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        expect(underlineColor(tester), colors.outlineHover);
+      });
+    }
+
+    testWidgets('a read-only large field rests on outlineHover',
+        (tester) async {
+      await pumpField(
+        tester,
+        const CoreUnderlineTextField(
+          label: 'How many sheets?',
+          size: CoreUnderlineTextFieldSize.large,
+          initialValue: '25',
+          readOnly: true,
+        ),
+      );
+
+      expect(
+        underlineColor(tester),
+        CoreTheme.light().coreColors.outlineHover,
+      );
+    });
+
+    testWidgets('a large field goes back to outlineHover once its error clears',
+        (tester) async {
+      final colors = CoreTheme.light().coreColors;
+      CoreUnderlineTextField field(String? errorText) => CoreUnderlineTextField(
+            label: 'How many sheets?',
+            size: CoreUnderlineTextFieldSize.large,
+            errorText: errorText,
+          );
+
+      await pumpField(tester, field('Enter a quantity.'));
+      expect(underlineColor(tester), colors.statusError);
+
+      await pumpField(tester, field(null));
+      expect(underlineColor(tester), colors.outlineHover);
     });
 
     testWidgets('tapping the label or the underline focuses the field',
