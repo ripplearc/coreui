@@ -15,9 +15,6 @@ class _TableLayout {
   final double endMargin;
   final List<double> columnWidths;
 
-  /// Width reserved for the row's trailing edit/delete buttons, zero when the
-  /// table renders neither. The header reserves the same width so its
-  /// fixed-width columns stay aligned with the row's flexible ones.
   final double actionsWidth;
 
   final bool isScrollable;
@@ -54,9 +51,7 @@ class _SizesTableState extends State<_SizesTable> {
       deleteButtonKey: CoreGeometryArea.deleteRowKey(table.id, row.id),
       editSemanticsLabel: table.editRowSemanticsLabelBuilder?.call(row),
       deleteSemanticsLabel: table.deleteRowSemanticsLabelBuilder?.call(row),
-      onEdit: table.onSaved == null
-          ? null
-          : () => _openEntrySheet(row: row, index: index),
+      onEdit: _editRow(row, index),
       onDelete:
           table.onDeleted == null ? null : () => table.onDeleted?.call(row.id),
     );
@@ -102,6 +97,17 @@ class _SizesTableState extends State<_SizesTable> {
 
   List<String> get _titles =>
       widget.table.columns.map((column) => column.title).toList();
+
+  bool get _rowsAreEditable =>
+      widget.table.onEdit != null || widget.table.onSaved != null;
+
+  VoidCallback? _editRow(CoreSizeCardData row, int index) {
+    if (!_rowsAreEditable) return null;
+    if (widget.table.onEdit case final onEdit?) {
+      return () => onEdit(row, index);
+    }
+    return () => _openEntrySheet(row: row, index: index);
+  }
 
   Future<void> _openEntrySheet({CoreSizeCardData? row, int? index}) async {
     final table = widget.table;
@@ -187,9 +193,7 @@ class _SizesTableState extends State<_SizesTable> {
           ),
           onDismissed: (_) => table.onDeleted?.call(row.id),
           child: GestureDetector(
-            onTap: table.onSaved == null
-                ? null
-                : () => _openEntrySheet(row: row, index: index),
+            onTap: _editRow(row, index),
             child: _card(
               row: row,
               index: index,
@@ -233,9 +237,8 @@ class _SizesTableState extends State<_SizesTable> {
 
         // Each button is a full 48 dp tap target, so the slot is sized by how
         // many of them the table's callbacks actually render.
-        final actionsWidth =
-            (table.onSaved == null ? 0.0 : _SizeCard.actionSize) +
-                (table.onDeleted == null ? 0.0 : _SizeCard.actionSize);
+        final actionsWidth = (_rowsAreEditable ? _SizeCard.actionSize : 0.0) +
+            (table.onDeleted == null ? 0.0 : _SizeCard.actionSize);
 
         final totalWidth = leadingSpace +
             trailingSpace +

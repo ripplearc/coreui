@@ -16,7 +16,6 @@ const String _sizesTitle = 'Concrete volumes';
 const String _addSizeLabel = 'Add size';
 const String _dragHandleLabel = 'Reorder';
 
-/// The fixture table used across the accessibility tests.
 CoreSizesTableData _a11yTable({
   required List<CoreSizeCardData> rows,
   void Function(String id)? onDeleted,
@@ -80,9 +79,11 @@ void main() {
           dimensions: [
             const CoreDimensionData(label: 'Area', value: '50.27ft²'),
           ],
-          tables: [_a11yTable(rows: const [
-            CoreSizeCardData(id: '1', values: ['10', '20']),
-          ])],
+          tables: [
+            _a11yTable(rows: const [
+              CoreSizeCardData(id: '1', values: ['10', '20']),
+            ])
+          ],
         ),
         find.byType(CoreGeometryArea),
         checkLabeledTapTarget: false,
@@ -251,13 +252,58 @@ void main() {
       // refuse to activate — and the tap-target guideline, which only inspects
       // nodes carrying a tap action, would pass vacuously.
       for (final label in ['Edit 10', 'Delete 10']) {
-        final data =
-            tester.getSemantics(find.bySemanticsLabel(label)).getSemanticsData();
+        final data = tester
+            .getSemantics(find.bySemanticsLabel(label))
+            .getSemanticsData();
         expect(data.flagsCollection.isButton, isTrue, reason: label);
         expect(data.hasAction(SemanticsAction.tap), isTrue, reason: label);
       }
 
       handle.dispose();
+    });
+
+    testWidgets(
+        'a pencil the app answers through onEdit is a labelled button that '
+        'meets the tap-target guidelines in both themes, and a screen-reader '
+        'tap on it or on the row calls onEdit', (WidgetTester tester) async {
+      await setupA11yTest(tester, screenSize: const Size(1100, 1600));
+      final edits = <int>[];
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        (_) => CoreGeometryArea(
+          onMediaButtonPressed: () {},
+          onDocumentButtonPressed: () {},
+          tables: [
+            CoreSizesTableData(
+              id: 'app-edited',
+              title: _sizesTitle,
+              editRowSemanticsLabelBuilder: (row) => 'Edit ${row.values.first}',
+              columns: const [CoreSizesColumn(title: 'area')],
+              rows: const [
+                CoreSizeCardData(id: '1', values: ['10']),
+              ],
+              onEdit: (_, index) => edits.add(index),
+            ),
+          ],
+        ),
+        find.byType(CoreGeometryArea),
+      );
+
+      final data = tester
+          .getSemantics(find.bySemanticsLabel('Edit 10'))
+          .getSemanticsData();
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+
+      edits.clear();
+      tester.semantics.tap(find.semantics.byLabel('Edit 10'));
+      await tester.pumpAndSettle();
+      expect(edits, [0]);
+
+      tester.semantics.tap(find.semantics.byLabel('10'));
+      await tester.pumpAndSettle();
+      expect(edits, [0, 0]);
     });
 
     testWidgets('a read-only row advertises no custom semantics actions',

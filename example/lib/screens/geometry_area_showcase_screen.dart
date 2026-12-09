@@ -20,11 +20,8 @@ class GeometryAreaShowcaseScreen extends StatefulWidget {
 
 class _GeometryAreaShowcaseScreenState
     extends State<GeometryAreaShowcaseScreen> {
-  /// Extra scroll space reserved so content isn't hidden behind [CoreKeyboard].
   static const double _keyboardScrollBuffer = 350;
 
-  /// A read-only table: with no add, delete or reorder callbacks it renders
-  /// without an add action, drag handles or swipe-to-delete.
   static const CoreSizesTableData _ratesAndWasteTable = CoreSizesTableData(
     id: 'rates-and-waste',
     title: 'Rates & waste for 1,750.7yd³',
@@ -50,8 +47,6 @@ class _GeometryAreaShowcaseScreenState
     ],
   );
 
-  /// A second read-only table, so the showcase renders all three tables the
-  /// detail panel shows: trade sizes, rates & waste, and densities.
   static const CoreSizesTableData _densitiesTable = CoreSizesTableData(
     id: 'densities',
     title: 'Densities',
@@ -65,6 +60,26 @@ class _GeometryAreaShowcaseScreenState
       CoreSizeCardData(id: 'sand', values: ['Sand', '2,700lbs/yd³']),
     ],
   );
+
+  static const List<CoreSizeCardData> _sheetSizes = [
+    CoreSizeCardData(id: '4x8', values: ['48in x 96in', '5.63']),
+    CoreSizeCardData(id: '4x12', values: ['48in x 144in', '3.75']),
+  ];
+
+  CoreSizesTableData _sheetSizesTable(BuildContext context) =>
+      CoreSizesTableData(
+        id: 'sheet-sizes',
+        title: 'Sheet sizes',
+        columns: const [
+          CoreSizesColumn(title: 'Size'),
+          CoreSizesColumn(title: 'No. of sheet'),
+        ],
+        rows: _sheetSizes,
+        editRowSemanticsLabelBuilder: (row) => 'Edit ${row.values.first}',
+        onEdit: (row, index) => ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Edit ${row.values.first} (row $index)')),
+        ),
+      );
 
   static const GroupNameType _basicGeometryGroup = GroupNameType(
     id: 'Basic Geometry',
@@ -213,6 +228,7 @@ class _GeometryAreaShowcaseScreenState
                                         onSaved: (result) =>
                                             bloc.add(SizeSaved(result)),
                                       ),
+                                      _sheetSizesTable(context),
                                       // Fixed tables: no add, delete or
                                       // reorder callbacks, so none of those
                                       // affordances render.
