@@ -65,6 +65,35 @@ void main() {
       expect(changedValue, 'mark');
     });
 
+    testWidgets('passes the system keyboard action to the text field',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CoreTextField(
+              label: 'Name',
+              textInputAction: TextInputAction.next,
+            ),
+          ),
+        ),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.textInputAction, TextInputAction.next);
+    });
+
+    testWidgets('leaves the system keyboard action to the platform by default',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: CoreTextField(label: 'Name')),
+        ),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.textInputAction, isNull);
+    });
+
     testWidgets('shows phone prefix button if isPhoneNumber is true',
         (WidgetTester tester) async {
       await tester.pumpWidget(

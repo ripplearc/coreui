@@ -159,6 +159,99 @@ void main() {
     });
   }
 
+  for (final dark in [false, true]) {
+    testWidgets(
+        'CoreValueEditorSheet renders a name field before the number field'
+        '${dark ? ' in dark mode' : ''}', (WidgetTester tester) async {
+      await _expectGolden(
+        tester,
+        const CoreValueEditorSheet(
+          titles: ['Density'],
+          addSizeTitle: 'Add material',
+          editSizeTitle: 'Edit material',
+          resultLabel: 'Add',
+          nameLabel: 'Name',
+        ),
+        'core_value_editor_sheet_name_field${dark ? '_dark' : ''}.png',
+        dark: dark,
+        beforeShot: (tester) async {
+          await tester.enterText(
+            find.byKey(CoreValueEditorSheet.nameFieldKey),
+            'topsoil',
+          );
+          await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+          await tester.pumpAndSettle();
+          for (final digit in ['2', '0', '0', '0']) {
+            await tester.tap(find.text(digit));
+          }
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
+    testWidgets(
+        'CoreValueEditorSheet shows a refused name under the name field'
+        '${dark ? ' in dark mode' : ''}', (WidgetTester tester) async {
+      await _expectGolden(
+        tester,
+        CoreValueEditorSheet(
+          titles: const ['Density'],
+          addSizeTitle: 'Add material',
+          editSizeTitle: 'Edit material',
+          resultLabel: 'Add',
+          nameLabel: 'Name',
+          nameValidator: (name) => name.trim().isEmpty ? 'Type a name.' : null,
+        ),
+        'core_value_editor_sheet_name_refused${dark ? '_dark' : ''}.png',
+        dark: dark,
+        beforeShot: (tester) async {
+          for (final digit in ['2', '0', '0', '0']) {
+            await tester.tap(find.text(digit));
+          }
+          await tester.tap(find.text('Add'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets(
+        'CoreValueEditorSheet keeps the name field in its normal look while '
+        'the app answers${dark ? ' in dark mode' : ''}',
+        (WidgetTester tester) async {
+      final answer = Completer<CoreValueEditorError?>();
+      await _expectGolden(
+        tester,
+        CoreValueEditorSheet(
+          titles: const ['Density'],
+          addSizeTitle: 'Add material',
+          editSizeTitle: 'Edit material',
+          resultLabel: 'Add',
+          nameLabel: 'Name',
+          onSubmit: (_) => answer.future,
+        ),
+        'core_value_editor_sheet_name_waiting${dark ? '_dark' : ''}.png',
+        dark: dark,
+        beforeShot: (tester) async {
+          await tester.enterText(
+            find.byKey(CoreValueEditorSheet.nameFieldKey),
+            'topsoil',
+          );
+          await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+          await tester.pumpAndSettle();
+          for (final digit in ['2', '0', '0', '0']) {
+            await tester.tap(find.text(digit));
+          }
+          await tester.tap(find.text('Add'));
+          await tester.pump(const Duration(milliseconds: 100));
+        },
+      );
+    });
+  }
+
   // The rate sheet in the design carries no unit row at all.
   testWidgets('CoreValueEditorSheet single value renders without a unit row',
       (WidgetTester tester) async {

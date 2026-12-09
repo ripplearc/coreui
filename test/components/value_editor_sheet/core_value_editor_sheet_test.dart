@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -25,6 +26,10 @@ Widget _buildShowTrigger({
   CoreSizeEntrySubmit? onSubmit,
   void Function(SizeEntryResult)? onResult,
   VoidCallback? onDismissed,
+  List<String> titles = const ['Rail', 'O.C.'],
+  String? nameLabel,
+  String? initialName,
+  String? Function(String name)? nameValidator,
 }) {
   return MaterialApp(
     theme: CoreTheme.light(),
@@ -35,7 +40,7 @@ Widget _buildShowTrigger({
             onPressed: () {
               CoreValueEditorSheet.show(
                 context: context,
-                titles: const ['Rail', 'O.C.'],
+                titles: titles,
                 addSizeTitle: 'Add size',
                 editSizeTitle: 'Edit size',
                 initialData: initialData,
@@ -46,6 +51,9 @@ Widget _buildShowTrigger({
                 parenSemanticLabel: parenSemanticLabel,
                 validator: validator,
                 onSubmit: onSubmit,
+                nameLabel: nameLabel,
+                initialName: initialName,
+                nameValidator: nameValidator,
               ).then((result) {
                 if (result == null) {
                   onDismissed?.call();
@@ -75,6 +83,9 @@ Widget _buildSingleValueTrigger({
   void Function(String value, String? unit)? onSaved,
   CoreValueEditorSubmit? onSubmit,
   void Function(CoreValueEditorResult?)? onResult,
+  String? nameLabel,
+  String? initialName,
+  String? Function(String name)? nameValidator,
 }) {
   return MaterialApp(
     theme: CoreTheme.light(),
@@ -96,6 +107,9 @@ Widget _buildSingleValueTrigger({
                 validator: validator,
                 onSaved: onSaved,
                 onSubmit: onSubmit,
+                nameLabel: nameLabel,
+                initialName: initialName,
+                nameValidator: nameValidator,
               ).then((result) => onResult?.call(result));
             },
             child: const Text('Show'),
@@ -1384,6 +1398,569 @@ void main() {
       expect(tester.takeException(), isA<StateError>());
       expect(committed, 0);
       expect(dismissed, 1);
+    });
+  });
+
+  group('CoreValueEditorSheet name field', () {
+    const nameField = CoreValueEditorSheet.nameFieldKey;
+    String? requireName(String name) =>
+        name.trim().isEmpty ? 'Type a name.' : null;
+
+    Future<void> openDensitySheet(
+      WidgetTester tester, {
+      CoreSizeCardData? initialData,
+      String? initialName,
+      String? Function(String name)? nameValidator,
+      String? Function(String value)? validator,
+      CoreSizeEntrySubmit? onSubmit,
+      void Function(SizeEntryResult)? onResult,
+    }) async {
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildShowTrigger(
+          titles: const ['Density'],
+          initialData: initialData,
+          nameLabel: 'Name',
+          initialName: initialName,
+          nameValidator: nameValidator,
+          validator: validator,
+          onSubmit: onSubmit,
+          onResult: onResult,
+        ),
+      );
+    }
+
+    testWidgets('leads the number fields and reports the name as typed',
+        (tester) async {
+      SizeEntryResult? committed;
+      await openDensitySheet(tester, onResult: (result) => committed = result);
+
+      expect(find.text('Name*'), findsOneWidget);
+      expect(find.text('Density*'), findsOneWidget);
+      final nameTop = tester.getTopLeft(find.byKey(nameField)).dy;
+      final densityTop = tester.getTopLeft(find.text('Density*')).dy;
+      expect(nameTop, lessThan(densityTop));
+
+      await tester.enterText(find.byKey(nameField), ' Topsoil ');
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+      for (final digit in ['2', '0', '0', '0']) {
+        await tester.tap(find.text(digit));
+      }
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(committed, isNotNull);
+      expect(committed!.name, ' Topsoil ');
+      expect(committed!.values, ['2000']);
+      expect(find.byType(CoreValueEditorSheet), findsNothing);
+    });
+
+    testWidgets('starts with the stored name when editing', (tester) async {
+      SizeEntryResult? committed;
+      await openDensitySheet(
+        tester,
+        initialData: const CoreSizeCardData(id: 'gravel', values: ['2835']),
+        initialName: 'gravel',
+        onResult: (result) => committed = result,
+      );
+
+      expect(find.text('gravel'), findsOneWidget);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(committed!.name, 'gravel');
+      expect(committed!.values, ['2835']);
+      expect(committed!.intent, SizeOperationIntent.edit);
+    });
+
+    testWidgets(
+        'a name of spaces reaches the name validator as typed, and a long '
+        'name stays on one line without overflow', (tester) async {
+      final seen = <String>[];
+      await openDensitySheet(
+        tester,
+        nameValidator: (name) {
+          seen.add(name);
+          return requireName(name);
+        },
+      );
+      await tester.enterText(find.byKey(nameField), '   ');
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(seen, ['   ']);
+      expect(find.text('Type a name.'), findsOneWidget);
+
+      final longName = 'crushed limestone base course ' * 4;
+      await tester.enterText(find.byKey(nameField), longName);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final nameBox = tester.getSize(find.byKey(nameField));
+      final densityBox =
+          tester.getSize(find.widgetWithText(CoreTextField, 'Density*'));
+      expect(nameBox.height, densityBox.height);
+    });
+
+    testWidgets(
+        'while the app answers the name field keeps its look, and a tap on '
+        'it takes no focus and leaves the calculator keyboard', (tester) async {
+      final answer = Completer<CoreValueEditorError?>();
+      await openDensitySheet(tester, onSubmit: (_) => answer.future);
+      await tester.enterText(find.byKey(nameField), 'topsoil');
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3'));
+
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+      final waiting = tester.widget<CoreTextField>(find.byKey(nameField));
+      expect(waiting.readOnly, isFalse);
+      expect(waiting.enabled, isTrue);
+
+      await tester.tap(find.byKey(nameField), warnIfMissed: false);
+      await tester.pump();
+      expect(waiting.focusNode!.hasFocus, isFalse);
+      expect(find.byType(CoreKeyboard), findsOneWidget);
+      expect(find.text('topsoil'), findsOneWidget);
+
+      answer.complete(CoreValueEditorError(message: 'Not added.'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(nameField));
+      await tester.pumpAndSettle();
+      expect(waiting.focusNode!.hasFocus, isTrue);
+      expect(find.byType(CoreKeyboard), findsNothing);
+    });
+
+    testWidgets(
+        'a name label added or removed on a mounted sheet builds or drops '
+        'the field, and the calculator keyboard comes back', (tester) async {
+      _setTestViewport(tester);
+      Widget sheet(String? nameLabel) => MaterialApp(
+            theme: CoreTheme.light(),
+            home: Scaffold(
+              body: CoreValueEditorSheet(
+                titles: const ['Density'],
+                addSizeTitle: 'Add material',
+                editSizeTitle: 'Edit material',
+                resultLabel: 'Add',
+                nameLabel: nameLabel,
+              ),
+            ),
+          );
+      await tester.pumpWidget(sheet('Name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(nameField));
+      await tester.pumpAndSettle();
+      expect(find.byType(CoreKeyboard), findsNothing);
+
+      await tester.pumpWidget(sheet(null));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(nameField), findsNothing);
+      expect(find.byType(CoreKeyboard), findsOneWidget);
+
+      await tester.pumpWidget(sheet('Name'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<CoreTextField>(find.byKey(nameField)).controller!.text,
+        isEmpty,
+      );
+    });
+
+    testWidgets(
+        'at 200% text on a small phone a refused name leaves the density '
+        'field in view with the calculator keyboard, and the message scrolls '
+        'into view', (tester) async {
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(2.0),
+          ),
+          child: _buildShowTrigger(
+            titles: const ['Density'],
+            nameLabel: 'Name',
+            nameValidator: requireName,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pumpAndSettle();
+      final density = find.widgetWithText(CoreTextField, 'Density*');
+      await tester.ensureVisible(density);
+      await tester.pumpAndSettle();
+      await tester.tap(density);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CoreKeyboard), findsOneWidget);
+      Rect fieldsArea() => tester.getRect(
+            find
+                .descendant(
+                  of: find.byType(CoreValueEditorSheet),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+      final screen = Offset.zero &
+          (tester.view.physicalSize / tester.view.devicePixelRatio);
+      expect(screen.intersect(fieldsArea()), fieldsArea());
+      final densityRect = tester.getRect(density);
+      expect(fieldsArea().intersect(densityRect), densityRect);
+
+      final message = find.text('Type a name.');
+      await tester.ensureVisible(message);
+      await tester.pumpAndSettle();
+      final messageRect = tester.getRect(message);
+      expect(fieldsArea().intersect(messageRect), messageRect);
+      expect(find.byType(CoreKeyboard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'a sheet without a name label has no name field and reports '
+        'no name', (tester) async {
+      SizeEntryResult? committed;
+      _setTestViewport(tester);
+      await _open(tester, _buildShowTrigger(onResult: (r) => committed = r));
+
+      expect(find.byKey(nameField), findsNothing);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(committed!.name, isNull);
+    });
+
+    testWidgets('single-value mode reports the name too', (tester) async {
+      CoreValueEditorResult? committed;
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          title: 'Density',
+          label: 'Density',
+          resultLabel: 'Add',
+          initialValue: '2000',
+          nameLabel: 'Name',
+          onResult: (result) => committed = result,
+        ),
+      );
+
+      await tester.enterText(find.byKey(nameField), 'topsoil');
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(committed!.name, 'topsoil');
+      expect(committed!.value, '2000');
+    });
+
+    testWidgets(
+        'a refused name shows its message under the name field, keeps the '
+        'sheet open, takes focus, and the first keystroke clears it',
+        (tester) async {
+      SizeEntryResult? committed;
+      await openDensitySheet(
+        tester,
+        nameValidator: requireName,
+        onResult: (result) => committed = result,
+      );
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(committed, isNull);
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      expect(find.text('Type a name.'), findsOneWidget);
+      final nameBox = tester.widget<CoreTextField>(find.byKey(nameField));
+      expect(nameBox.focusNode!.hasFocus, isTrue);
+
+      await tester.enterText(find.byKey(nameField), 't');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Type a name.'), findsNothing);
+    });
+
+    testWidgets(
+        'a name error shows with a number error, and focus goes to the '
+        'name', (tester) async {
+      await openDensitySheet(
+        tester,
+        nameValidator: requireName,
+        validator: _positiveValidator,
+      );
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Type a name.'), findsOneWidget);
+      expect(find.text('Enter a number'), findsOneWidget);
+      final nameBox = tester.widget<CoreTextField>(find.byKey(nameField));
+      expect(nameBox.focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets(
+        'a refused number takes focus to the first field with an '
+        'error', (tester) async {
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildShowTrigger(
+          initialData: const CoreSizeCardData(id: '1', values: ['5', '0']),
+          validator: _positiveValidator,
+        ),
+      );
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Must be positive'), findsOneWidget);
+      final fields =
+          tester.widgetList<CoreTextField>(find.byType(CoreTextField)).toList();
+      expect(fields[0].focusNode!.hasFocus, isFalse);
+      expect(fields[1].focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets(
+        'the calculator keyboard gives way while the name field has '
+        'focus and comes back on a number field', (tester) async {
+      await openDensitySheet(tester);
+
+      await tester.tap(find.byKey(nameField));
+      await tester.pumpAndSettle();
+      expect(find.byType(CoreKeyboard), findsNothing);
+
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CoreKeyboard), findsOneWidget);
+    });
+
+    testWidgets(
+        'the system keyboard\'s next action moves focus to the first '
+        'number field', (tester) async {
+      await openDensitySheet(tester);
+
+      await tester.tap(find.byKey(nameField));
+      await tester.pumpAndSettle();
+      expect(
+        tester.testTextInput.setClientArgs!['inputAction'],
+        'TextInputAction.next',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+
+      final fields =
+          tester.widgetList<CoreTextField>(find.byType(CoreTextField)).toList();
+      expect(fields[1].focusNode!.hasFocus, isTrue);
+      expect(find.byType(CoreKeyboard), findsOneWidget);
+      await tester.tap(find.text('7'));
+      expect(fields[1].controller!.text, '7');
+    });
+
+    testWidgets(
+        'an app refusal keeps the name as typed and a name keystroke '
+        'clears it', (tester) async {
+      SizeEntryResult? asked;
+      await openDensitySheet(
+        tester,
+        onSubmit: (result) async {
+          asked = result;
+          return CoreValueEditorError(
+            title: 'Material not added',
+            message: 'This material was not added. Try again.',
+          );
+        },
+      );
+      await tester.enterText(find.byKey(nameField), 'topsoil');
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3'));
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(asked!.name, 'topsoil');
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsOneWidget);
+      expect(find.text('topsoil'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(CoreTextField, 'Density*'),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byKey(nameField), 'topsoil 2');
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
+    });
+
+    testWidgets(
+        'single-value mode starts with the stored name and refuses a name '
+        'already in the list', (tester) async {
+      var closed = 0;
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          title: 'Edit material',
+          label: 'Density',
+          resultLabel: 'Update',
+          initialValue: '4050',
+          nameLabel: 'Name',
+          initialName: 'concrete',
+          nameValidator: (name) =>
+              name == 'concrete' ? '"concrete" is already in the list.' : null,
+          onResult: (_) => closed++,
+        ),
+      );
+
+      expect(
+        find.descendant(
+            of: find.byKey(nameField), matching: find.text('concrete')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('"concrete" is already in the list.'), findsOneWidget);
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      expect(closed, 0);
+    });
+
+    testWidgets(
+        'a name already in the list is refused, and ⌫ in the name field '
+        'clears the message', (tester) async {
+      SizeEntryResult? committed;
+      await openDensitySheet(
+        tester,
+        nameValidator: (name) =>
+            name == 'concrete' ? '"concrete" is already in the list.' : null,
+        onResult: (result) => committed = result,
+      );
+      await tester.enterText(find.byKey(nameField), 'concrete');
+      await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('4'));
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(committed, isNull);
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      expect(find.text('"concrete" is already in the list.'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pumpAndSettle();
+
+      final name = tester.widget<CoreTextField>(find.byKey(nameField));
+      expect(name.controller!.text, 'concret');
+      expect(find.text('"concrete" is already in the list.'), findsNothing);
+    });
+
+    for (final throwing in ['nameValidator', 'validator']) {
+      testWidgets(
+          'a $throwing that throws is reported, asks the app nothing and '
+          'keeps the sheet open with no message', (tester) async {
+        var asked = 0;
+        var closed = 0;
+        String? fail(String _) => throw StateError('$throwing broke');
+        await openDensitySheet(
+          tester,
+          nameValidator: throwing == 'nameValidator' ? fail : null,
+          validator: throwing == 'validator' ? fail : null,
+          onSubmit: (_) async {
+            asked++;
+            return null;
+          },
+          onResult: (_) => closed++,
+        );
+        await tester.enterText(find.byKey(nameField), 'topsoil');
+        await tester.tap(find.widgetWithText(CoreTextField, 'Density*'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('4'));
+
+        final reported = <FlutterErrorDetails>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        FlutterError.onError = previousOnError;
+
+        expect(reported, hasLength(1));
+        expect(reported.single.exception, isA<StateError>());
+        expect(reported.single.library, 'ripplearc_coreui');
+        expect(asked, 0);
+        expect(closed, 0);
+        expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+        expect(find.byType(CoreKeyboard), findsOneWidget);
+        expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
+        final fields = tester.widgetList<CoreTextField>(
+          find.byType(CoreTextField),
+        );
+        expect(
+            fields.map((field) => field.errorTextList), everyElement(isNull));
+      });
+    }
+
+    test('an empty name label is refused', () {
+      expect(
+        () => CoreValueEditorSheet(
+          titles: const ['Density'],
+          addSizeTitle: 'Add material',
+          editSizeTitle: 'Edit material',
+          resultLabel: 'Add',
+          nameLabel: ''.trim(),
+        ),
+        throwsAssertionError,
+      );
+      expect(
+        () => CoreValueEditorSheet.singleValue(
+          title: 'Density',
+          label: 'Density',
+          resultLabel: 'Add',
+          nameLabel: ''.trim(),
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('a name seed or validator without a name label is refused', () {
+      expect(
+        () => CoreValueEditorSheet(
+          titles: const ['Density'],
+          addSizeTitle: 'Add material',
+          editSizeTitle: 'Edit material',
+          resultLabel: 'Add',
+          initialName: 'topsoil',
+        ),
+        throwsAssertionError,
+      );
+      expect(
+        () => CoreValueEditorSheet.singleValue(
+          title: 'Density',
+          label: 'Density',
+          resultLabel: 'Add',
+          nameValidator: requireName,
+        ),
+        throwsAssertionError,
+      );
     });
   });
 
