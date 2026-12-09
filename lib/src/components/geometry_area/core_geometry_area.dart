@@ -105,13 +105,14 @@ class CoreSizesTableData {
           'unlabelled and announce the row text instead.',
         ),
         assert(
-          onSaved == null || editLabel != null,
+          onSaved == null || onEdit != null || editLabel != null,
           'CoreSizesTableData: a table with onSaved must supply editLabel, '
           'otherwise tapping a row opens the entry sheet with no title.',
         ),
         assert(
           onSaved == null ||
-              (addResultLabel != null && editResultLabel != null),
+              (addResultLabel != null &&
+                  (onEdit != null || editResultLabel != null)),
           'CoreSizesTableData: a table with onSaved must supply '
           'addResultLabel and editResultLabel — they name the entry sheet\'s '
           'commit key, which the sheet never names for itself.',
@@ -258,7 +259,8 @@ class CoreSizesTableData {
   /// with the row's cell text, which reports through [onSaved]. Set alongside
   /// [onSaved], this wins for the rows, and an add action with no [onAdd]
   /// still opens the built-in sheet and reports through [onSaved]; the edit
-  /// sheet's [editLabel] and [editResultLabel] are then never shown. Renders
+  /// sheet's [editLabel] and [editResultLabel] are then never shown, so they
+  /// are not required. Renders
   /// the pencil on its own, so [editRowSemanticsLabelBuilder] is required
   /// with it.
   final void Function(CoreSizeCardData row, int index)? onEdit;

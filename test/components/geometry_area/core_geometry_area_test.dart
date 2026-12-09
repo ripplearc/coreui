@@ -997,6 +997,48 @@ void main() {
         );
       });
 
+      test(
+          'a table with onEdit and onSaved needs no editLabel or '
+          'editResultLabel', () {
+        expect(
+          () => CoreSizesTableData(
+            id: 'app-edited',
+            title: 'App edited',
+            columns: const [CoreSizesColumn(title: 'Col')],
+            rows: const [],
+            addLabel: 'Add size',
+            addResultLabel: 'Add',
+            editLabel: null,
+            editResultLabel: null,
+            editRowSemanticsLabelBuilder: (row) => 'Edit',
+            onEdit: (_, __) {},
+            onSaved: (_) {},
+          ),
+          returnsNormally,
+          reason: 'onEdit takes every row edit, so the built-in edit sheet '
+              'these two labels title never opens',
+        );
+      });
+
+      test('a table with onEdit and onSaved still requires addResultLabel', () {
+        expect(
+          () => CoreSizesTableData(
+            id: 'app-edited',
+            title: 'App edited',
+            columns: const [CoreSizesColumn(title: 'Col')],
+            rows: const [],
+            addLabel: 'Add size',
+            addResultLabel: null,
+            editRowSemanticsLabelBuilder: (row) => 'Edit',
+            onEdit: (_, __) {},
+            onSaved: (_) {},
+          ),
+          throwsAssertionError,
+          reason: 'with no onAdd, Add still opens the built-in sheet, whose '
+              'commit key this label names',
+        );
+      });
+
       test('a table with unitOptions requires unitGroupLabel', () {
         expect(
           () => CoreSizesTableData(
