@@ -1,11 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../load_fonts.dart';
 
-/// Wraps [child] in the harness every golden here shares, so the variants
-/// differ only by the sheet they render.
 Widget _host({required bool dark, required Widget child}) {
   final theme = dark ? CoreTheme.dark() : CoreTheme.light();
   final base = dark ? ThemeData.dark() : ThemeData.light();
@@ -23,6 +23,7 @@ Future<void> _expectGolden(
   Widget child,
   String fileName, {
   bool dark = false,
+  Future<void> Function(WidgetTester tester)? beforeShot,
 }) async {
   tester.view.devicePixelRatio = 3.0;
   addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -31,11 +32,23 @@ Future<void> _expectGolden(
 
   await tester.pumpWidget(_host(dark: dark, child: child));
   await tester.pumpAndSettle();
+  if (beforeShot != null) await beforeShot(tester);
 
   await expectLater(
     find.byType(CoreValueEditorSheet),
     matchesGoldenFile('goldens/$fileName'),
   );
+}
+
+Future<void> _type48By96AndTapAdd(WidgetTester tester) async {
+  await tester.tap(find.text('4'));
+  await tester.tap(find.text('8'));
+  await tester.tap(find.byType(CoreTextField).last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('9'));
+  await tester.tap(find.text('6'));
+  await tester.tap(find.text('Add'));
+  await tester.pump(const Duration(milliseconds: 100));
 }
 
 void main() {
@@ -99,6 +112,52 @@ void main() {
       dark: true,
     );
   });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+        'CoreValueEditorSheet shows a refused commit above the fields'
+        '${dark ? ' in dark mode' : ''}', (WidgetTester tester) async {
+      await _expectGolden(
+        tester,
+        CoreValueEditorSheet(
+          titles: const ['Length', 'Width'],
+          addSizeTitle: 'Add size',
+          editSizeTitle: 'Edit size',
+          resultLabel: 'Add',
+          unitOptions: const ['m', 'cm', 'mm'],
+          unitGroupLabel: 'Unit',
+          onSubmit: (_) async => CoreValueEditorError(
+            title: 'Size not added',
+            message: 'This size was not added. Try again.',
+          ),
+        ),
+        'core_value_editor_sheet_submit_error${dark ? '_dark' : ''}.png',
+        dark: dark,
+        beforeShot: _type48By96AndTapAdd,
+      );
+    });
+
+    testWidgets(
+        'CoreValueEditorSheet dims Add and holds the fields while the app '
+        'answers${dark ? ' in dark mode' : ''}', (WidgetTester tester) async {
+      final answer = Completer<CoreValueEditorError?>();
+      await _expectGolden(
+        tester,
+        CoreValueEditorSheet(
+          titles: const ['Length', 'Width'],
+          addSizeTitle: 'Add size',
+          editSizeTitle: 'Edit size',
+          resultLabel: 'Add',
+          unitOptions: const ['m', 'cm', 'mm'],
+          unitGroupLabel: 'Unit',
+          onSubmit: (_) => answer.future,
+        ),
+        'core_value_editor_sheet_waiting${dark ? '_dark' : ''}.png',
+        dark: dark,
+        beforeShot: _type48By96AndTapAdd,
+      );
+    });
+  }
 
   // The rate sheet in the design carries no unit row at all.
   testWidgets('CoreValueEditorSheet single value renders without a unit row',

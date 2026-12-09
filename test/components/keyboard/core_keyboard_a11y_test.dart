@@ -94,6 +94,7 @@ void main() {
 
     Widget buildTestKeyboard({
       bool parenEnabled = true,
+      bool resultEnabled = true,
       String? parenSemanticLabel,
       CoreKeyboardSemantics semantics = CoreKeyboardSemantics.english,
       CoreKeyboardLabels labels = CoreKeyboardLabels.english,
@@ -112,6 +113,7 @@ void main() {
         onKeyTapped: (_) {},
         onUnitSystemChanged: (_) {},
         parenEnabled: parenEnabled,
+        resultEnabled: resultEnabled,
         parenSemanticLabel: parenSemanticLabel,
         semantics: semantics,
       );
@@ -264,6 +266,32 @@ void main() {
         final semantics =
             tester.getSemantics(find.byKey(ControlAction.paren.testKey));
         expect(semantics.flagsCollection.isEnabled, ui.Tristate.isFalse);
+      },
+    );
+
+    testWidgets(
+      'a disabled result key keeps the keyboard within guidelines and reads '
+      'as disabled with no hint',
+      (tester) async {
+        await setupA11yTest(
+          tester,
+          screenSize: const Size(1100, 1600),
+        );
+
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          (_) => buildTestKeyboard(resultEnabled: false),
+          find.byKey(CoreResultButton.testKey),
+        );
+
+        final semantics =
+            tester.getSemantics(find.byKey(CoreResultButton.testKey));
+        expect(semantics.flagsCollection.isEnabled, ui.Tristate.isFalse);
+        expect(semantics.hint, isEmpty);
+        expect(
+          semantics.getSemanticsData().hasAction(ui.SemanticsAction.tap),
+          isFalse,
+        );
       },
     );
 

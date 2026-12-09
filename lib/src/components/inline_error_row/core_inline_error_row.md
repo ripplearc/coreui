@@ -17,6 +17,7 @@ CoreInlineErrorRow(
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `message` | `String` | Yes | The error text, already localised. Wraps onto more lines when long. |
+| `title` | `String?` | No | A bold first line above the message that names what failed, e.g. "Size not added" (`bodyMediumSemiBold`, `textError`). The icon is then centred on the title's first line. Null, empty or only whitespace shows the message alone. |
 | `actionLabel` | `String?` | No | Link-style text after the message, e.g. "Try again". Given with `onAction` or not at all (asserted). |
 | `onAction` | `VoidCallback?` | No | Called when the action is tapped. |
 | `actionKey` | `Key?` | No | Key of the action's tap zone, for tests. |
@@ -26,7 +27,8 @@ CoreInlineErrorRow(
 
 | Part | Style | Colour |
 |---|---|---|
-| Icon | `CoreIcons.error`, `CoreIconSize.size16`, centred on the first line of the message, which follows the phone's text size | `iconRed` |
+| Icon | `CoreIcons.error`, `CoreIconSize.size16`, centred on the first line of the title, or of the message when there is no title, which follows the phone's text size | `iconRed` |
+| Title | `bodyMediumSemiBold`, above the message, 8 dp (`space2`) after the icon | `textError` |
 | Message | `bodySmallRegular`, 8 dp (`space2`) after the icon | `textError` |
 | Action | `bodyLargeSemiBold` (the storyboard draws 16 sp) | `textLink` |
 | Action disabled | the label stays, with no spinner | `textDisable` |
@@ -43,4 +45,4 @@ Tab reaches the action; Enter or Space calls `onAction`. Focus draws a 3 dp `out
 
 ## Accessibility
 
-The icon and message are one live region, so a screen reader announces the message when the row appears. The icon has no label, so it adds nothing to the announcement. The action is a separate button node outside the live region, so a retry does not re-announce the message. A disabled action is still a button node, marked disabled with no tap action, so a screen reader reads its label as disabled. The disabled label is not held to the 4.5:1 text contrast: Flutter's contrast guideline skips disabled nodes. `textDisable` measures 2.46:1 on the page background in light and 3.57:1 in dark. Both enabled text colours hold 4.5:1 on the page background in both themes.
+The icon, title and message are one live region, so a screen reader announces the title and the message when the row appears. The icon has no label, so it adds nothing to the announcement. The action is a separate button node outside the live region, so a retry does not re-announce the message. A disabled action is still a button node, marked disabled with no tap action, so a screen reader reads its label as disabled. The disabled label is not held to the 4.5:1 text contrast: Flutter's contrast guideline skips disabled nodes. `textDisable` measures 2.46:1 on the page background in light and 3.57:1 in dark. Both enabled text colours hold 4.5:1 on the page background in both themes.

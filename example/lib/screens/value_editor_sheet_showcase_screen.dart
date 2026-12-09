@@ -18,7 +18,6 @@ class _ValueEditorSheetShowcaseScreenState
     extends State<ValueEditorSheetShowcaseScreen> {
   static const _unitOptions = ['m', 'cm', 'mm'];
 
-  // An app would localize this; the showcase has no l10n of its own.
   static const _unitGroupLabel = 'Unit';
 
   String _lastResult = 'Nothing committed yet.';
@@ -43,6 +42,7 @@ class _ValueEditorSheetShowcaseScreenState
         values: ['47.24in', '94.49in'],
       ),
       initialIndex: 0,
+      onSubmit: _storeRefusesAZeroSideAfterASecond,
       keyboardSemantics: showcaseKeyboardSemantics,
       keyboardLabels: showcaseKeyboardLabels,
     );
@@ -68,6 +68,28 @@ class _ValueEditorSheetShowcaseScreenState
     _report('Rate committed: ${result.value}');
   }
 
+  Future<CoreValueEditorError?> _storeRefusesAZeroSideAfterASecond(
+    SizeEntryResult result,
+  ) async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!result.values.any((value) => value.trim() == '0')) return null;
+    return CoreValueEditorError(
+      title: 'Size not added',
+      message: 'This size was not added. Try again.',
+    );
+  }
+
+  Future<CoreValueEditorError?> _storeRefusesZeroAfterASecond(
+    CoreValueEditorResult result,
+  ) async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (result.value.trim() != '0') return null;
+    return CoreValueEditorError(
+      title: 'Size not added',
+      message: 'This size was not added. Try again.',
+    );
+  }
+
   Future<void> _openSheetSizeSheet() async {
     final result = await CoreValueEditorSheet.showSingleValue(
       context: context,
@@ -78,6 +100,7 @@ class _ValueEditorSheetShowcaseScreenState
       unitGroupLabel: _unitGroupLabel,
       unit: 'cm',
       validator: (value) => value.trim().isEmpty ? 'Enter a size' : null,
+      onSubmit: _storeRefusesZeroAfterASecond,
       keyboardSemantics: showcaseKeyboardSemantics,
       keyboardLabels: showcaseKeyboardLabels,
     );
@@ -98,7 +121,7 @@ class _ValueEditorSheetShowcaseScreenState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CoreButton(
-              label: 'Multi-column size sheet',
+              label: 'Multi-column size sheet (a side of 0 is refused)',
               onPressed: _openSizeSheet,
             ),
             const SizedBox(height: CoreSpacing.space4),
@@ -108,7 +131,7 @@ class _ValueEditorSheetShowcaseScreenState
             ),
             const SizedBox(height: CoreSpacing.space4),
             CoreButton(
-              label: 'Single value — sheet size, with unit row',
+              label: 'Single value — sheet size, with unit row (0 is refused)',
               onPressed: _openSheetSizeSheet,
             ),
             const SizedBox(height: CoreSpacing.space8),

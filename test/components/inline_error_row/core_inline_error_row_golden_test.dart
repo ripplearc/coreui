@@ -91,6 +91,52 @@ void main() {
     );
   });
 
+  Future<void> pumpTitled(WidgetTester tester, ThemeData theme) async {
+    // 640x150 @ 2.0 => 320x75 logical.
+    tester.view.physicalSize = const Size(640, 150);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _withRoboto(theme),
+        home: Scaffold(
+          backgroundColor: theme.coreColors.pageBackground,
+          body: const Padding(
+            padding: EdgeInsets.all(CoreSpacing.space4),
+            child: CoreInlineErrorRow(
+              title: 'Size not added',
+              message: 'This size was not added. Try again.',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('CoreInlineErrorRow with a title - Light', (tester) async {
+    await pumpTitled(tester, CoreTheme.light());
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/core_inline_error_row_title_light.png'),
+    );
+  });
+
+  testWidgets('CoreInlineErrorRow with a title - Dark', (tester) async {
+    await pumpTitled(tester, CoreTheme.dark());
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/core_inline_error_row_title_dark.png'),
+    );
+  });
+
   Future<void> pumpFocused(WidgetTester tester, ThemeData theme) async {
     tester.view.physicalSize = const Size(640, 160);
     tester.view.devicePixelRatio = 2.0;

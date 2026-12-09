@@ -11,10 +11,7 @@ Future<void> setTestViewport(WidgetTester tester) async {
   tester.view.physicalSize = const ui.Size(1100, 1600);
 }
 
-/// [CoreKeyboard]'s drag handle is 12px tall by design and does not qualify
-/// as a standalone tap target. Tap target enforcement is delegated to
-/// [CoreKeyboard]'s own accessibility test.
-const _skipKeyboardDragHandleTapTarget = false;
+const _checkTapTargetSizeInKeyboardTestOnly = false;
 
 void main() {
   group('CoreValueEditorSheet a11y', () {
@@ -39,7 +36,7 @@ void main() {
           ),
         ),
         find.byType(CoreValueEditorSheet),
-        checkTapTargetSize: _skipKeyboardDragHandleTapTarget,
+        checkTapTargetSize: _checkTapTargetSizeInKeyboardTestOnly,
       );
     });
 
@@ -62,8 +59,59 @@ void main() {
           ),
         ),
         find.byType(CoreValueEditorSheet),
-        checkTapTargetSize: _skipKeyboardDragHandleTapTarget,
+        checkTapTargetSize: _checkTapTargetSizeInKeyboardTestOnly,
       );
+    });
+
+    testWidgets(
+        'a refused commit meets the guidelines and is announced as a live '
+        'region that reads the title and the message', (tester) async {
+      await setTestViewport(tester);
+      await setupA11yTest(tester);
+
+      for (final theme in kA11yTestThemes) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(theme),
+            theme: theme,
+            home: Scaffold(
+              body: CoreValueEditorSheet(
+                titles: const ['Length', 'Width'],
+                addSizeTitle: 'Add size',
+                editSizeTitle: 'Edit size',
+                resultLabel: 'Add',
+                unitOptions: const ['m', 'cm', 'mm'],
+                unitGroupLabel: 'Unit',
+                initialData: const CoreSizeCardData(
+                  id: '1',
+                  values: ['48in', '96in'],
+                ),
+                onSubmit: (_) async => CoreValueEditorError(
+                  title: 'Size not added',
+                  message: 'This size was not added. Try again.',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+
+        await expectMeetsTapTargetAndLabelGuidelines(
+          tester,
+          find.byKey(CoreValueEditorSheet.submitErrorKey),
+          checkTapTargetSize: _checkTapTargetSizeInKeyboardTestOnly,
+        );
+
+        final error = find.semantics
+            .byLabel('Size not added\nThis size was not added. Try again.')
+            .evaluate()
+            .single
+            .getSemanticsData();
+        expect(error.flagsCollection.isLiveRegion, isTrue);
+      }
     });
   });
 }

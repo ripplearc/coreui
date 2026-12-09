@@ -926,7 +926,9 @@ void main() {
     Future<void> pumpKeyboard(
       WidgetTester tester, {
       required ValueChanged<ControlAction> onControlAction,
+      VoidCallback onResultTapped = _ignoreResult,
       bool parenEnabled = true,
+      bool resultEnabled = true,
       String? parenSemanticLabel,
       String? parenSemanticHint,
     }) async {
@@ -943,11 +945,12 @@ void main() {
               onUnitSelected: _ignoreUnit,
               onOperatorPressed: _ignoreOperator,
               onControlAction: onControlAction,
-              onResultTapped: _ignoreResult,
+              onResultTapped: onResultTapped,
               onGroupSelected: (_) {},
               onKeyTapped: _ignoreKey,
               onUnitSystemChanged: _ignoreUnitSystem,
               parenEnabled: parenEnabled,
+              resultEnabled: resultEnabled,
               parenSemanticLabel: parenSemanticLabel,
               parenSemanticHint: parenSemanticHint,
             ),
@@ -1026,6 +1029,51 @@ void main() {
 
       expect(actions, [ControlAction.clearAll, ControlAction.delete]);
       expect(find.text('( )'), findsOneWidget);
+    });
+
+    testWidgets('resultEnabled false silences the result key alone',
+        (tester) async {
+      final actions = <ControlAction>[];
+      var results = 0;
+      await pumpKeyboard(
+        tester,
+        onControlAction: actions.add,
+        onResultTapped: () => results++,
+        resultEnabled: false,
+      );
+
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ControlAction.delete.testKey));
+      await tester.pumpAndSettle();
+
+      expect(results, 0);
+      expect(actions, [ControlAction.delete]);
+      expect(find.text('='), findsOneWidget);
+    });
+
+    testWidgets('the result key answers again once resultEnabled is back',
+        (tester) async {
+      var results = 0;
+      await pumpKeyboard(
+        tester,
+        onControlAction: (_) {},
+        onResultTapped: () => results++,
+        resultEnabled: false,
+      );
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pumpAndSettle();
+      expect(results, 0);
+
+      await pumpKeyboard(
+        tester,
+        onControlAction: (_) {},
+        onResultTapped: () => results++,
+      );
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pumpAndSettle();
+
+      expect(results, 1);
     });
   });
 }

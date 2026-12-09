@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -21,7 +22,9 @@ Widget _buildShowTrigger({
   String? unitGroupLabel,
   String? parenSemanticLabel,
   String? Function(String value)? validator,
+  CoreSizeEntrySubmit? onSubmit,
   void Function(SizeEntryResult)? onResult,
+  VoidCallback? onDismissed,
 }) {
   return MaterialApp(
     theme: CoreTheme.light(),
@@ -42,8 +45,13 @@ Widget _buildShowTrigger({
                 unitGroupLabel: unitGroupLabel,
                 parenSemanticLabel: parenSemanticLabel,
                 validator: validator,
+                onSubmit: onSubmit,
               ).then((result) {
-                if (result != null) onResult?.call(result);
+                if (result == null) {
+                  onDismissed?.call();
+                } else {
+                  onResult?.call(result);
+                }
               });
             },
             child: const Text('Show'),
@@ -65,6 +73,8 @@ Widget _buildSingleValueTrigger({
   String? parenSemanticLabel,
   String? Function(String value)? validator,
   void Function(String value, String? unit)? onSaved,
+  CoreValueEditorSubmit? onSubmit,
+  void Function(CoreValueEditorResult?)? onResult,
 }) {
   return MaterialApp(
     theme: CoreTheme.light(),
@@ -85,7 +95,8 @@ Widget _buildSingleValueTrigger({
                 parenSemanticLabel: parenSemanticLabel,
                 validator: validator,
                 onSaved: onSaved,
-              );
+                onSubmit: onSubmit,
+              ).then((result) => onResult?.call(result));
             },
             child: const Text('Show'),
           );
@@ -95,8 +106,6 @@ Widget _buildSingleValueTrigger({
   );
 }
 
-// Spelled out rather than using `?? 0`: optional operators are banned inside
-// test blocks, and a non-numeric value deserves its own message anyway.
 String? _positiveValidator(String value) {
   final parsed = double.tryParse(value);
   if (parsed == null) return 'Enter a number';
@@ -704,6 +713,677 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Must be positive'), findsNothing);
+    });
+  });
+
+  group('CoreValueEditorSheet submit callback', () {
+    final refusal = CoreValueEditorError(
+      title: 'Size not added',
+      message: 'This size was not added. Try again.',
+    );
+
+    testWidgets('a null answer closes the sheet with the result',
+        (tester) async {
+      _setTestViewport(tester);
+      SizeEntryResult? asked;
+      SizeEntryResult? committed;
+      await _open(
+        tester,
+        _buildShowTrigger(
+          initialData: const CoreSizeCardData(id: '1', values: ['48', '96']),
+          initialIndex: 2,
+          onSubmit: (result) async {
+            asked = result;
+            return null;
+          },
+          onResult: (result) => committed = result,
+        ),
+      );
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(asked, isNotNull);
+      expect(asked!.values, ['48', '96']);
+      expect(committed, isNotNull);
+      expect(committed!.values, ['48', '96']);
+      expect(committed!.index, 2);
+      expect(committed!.intent, SizeOperationIntent.edit);
+      expect(find.byType(CoreValueEditorSheet), findsNothing);
+    });
+
+    testWidgets(
+        'an error keeps the sheet open with every field as typed and shows '
+        'the title and message above the fields', (tester) async {
+      _setTestViewport(tester);
+      var committed = false;
+      await _open(
+        tester,
+        _buildShowTrigger(
+          onSubmit: (_) async => refusal,
+          onResult: (_) => committed = true,
+        ),
+      );
+      await tester.tap(find.text('4'));
+      await tester.tap(find.text('8'));
+      await tester.tap(find.byType(CoreTextField).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('9'));
+      await tester.tap(find.text('6'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(committed, isFalse);
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      final fields = tester
+          .widgetList<CoreTextField>(find.byType(CoreTextField))
+          .map((field) => field.controller!.text)
+          .toList();
+      expect(fields, ['48', '96']);
+      final error = find.byKey(CoreValueEditorSheet.submitErrorKey);
+      expect(error, findsOneWidget);
+      expect(
+        find.descendant(of: error, matching: find.text('Size not added')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: error,
+          matching: find.text('This size was not added. Try again.'),
+        ),
+        findsOneWidget,
+      );
+      final errorBox = tester.getRect(error);
+      final fieldBox = tester.getRect(find.byType(CoreTextField).first);
+      expect(errorBox.bottom, lessThanOrEqualTo(fieldBox.top));
+      final semantics = find.semantics
+          .byLabel('Size not added\nThis size was not added. Try again.')
+          .evaluate()
+          .single
+          .getSemanticsData();
+      expect(semantics.flagsCollection.isLiveRegion, isTrue);
+    });
+
+    testWidgets('a refusal keeps the picked unit, and the next answer takes it',
+        (tester) async {
+      _setTestViewport(tester);
+      var asked = 0;
+      CoreValueEditorResult? committed;
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          unitOptions: const ['m', 'cm', 'mm'],
+          unitGroupLabel: 'Unit',
+          unit: 'cm',
+          onSubmit: (_) async => asked++ == 0 ? refusal : null,
+          onResult: (result) => committed = result,
+        ),
+      );
+      await tester.tap(find.text('mm'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsOneWidget);
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+
+      expect(committed!.value, '12.3');
+      expect(committed!.unit, 'mm');
+    });
+
+    for (final (name, emptyTitle) in [('an empty', ''), ('a blank', '   ')]) {
+      testWidgets('$name title shows the message alone', (tester) async {
+        _setTestViewport(tester);
+        await _open(
+          tester,
+          _buildSingleValueTrigger(
+            initialValue: '12.3',
+            onSubmit: (_) async => CoreValueEditorError(
+              title: emptyTitle,
+              message: 'Rate not saved.',
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Update'));
+        await tester.pumpAndSettle();
+
+        final error = find.byKey(CoreValueEditorSheet.submitErrorKey);
+        expect(
+          find.descendant(of: error, matching: find.byType(Text)),
+          findsOneWidget,
+        );
+      });
+    }
+
+    test('an empty message is refused', () {
+      expect(
+        () => CoreValueEditorError(message: ''),
+        throwsAssertionError,
+      );
+    });
+
+    test('a message of only whitespace is refused', () {
+      expect(
+        () => CoreValueEditorError(title: 'Size not added', message: ' \n '),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets(
+        'an answer that throws is reported and keeps the sheet open with '
+        'the commit key answering', (tester) async {
+      _setTestViewport(tester);
+      var asked = 0;
+      CoreValueEditorResult? committed;
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSubmit: (_) async {
+            if (asked++ == 0) throw StateError('store offline');
+            return null;
+          },
+          onResult: (result) => committed = result,
+        ),
+      );
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isA<StateError>());
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
+      expect(find.text('12.3'), findsOneWidget);
+      final key = tester.getSemantics(find.byKey(CoreResultButton.testKey));
+      expect(key.flagsCollection.isEnabled, isNot(ui.Tristate.isFalse));
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+
+      expect(asked, 2);
+      expect(committed!.value, '12.3');
+    });
+
+    testWidgets(
+        'a digit, a unit, ⌫ and C typed while the app answers are ignored, '
+        'so the field, the unit and the next commit are what it was asked '
+        'about', (tester) async {
+      _setTestViewport(tester);
+      final answers = [
+        Completer<CoreValueEditorError?>(),
+        Completer<CoreValueEditorError?>(),
+      ];
+      final asked = <(String, String?)>[];
+      CoreValueEditorResult? committed;
+      final saves = <(String, String?)>[];
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '48',
+          unitOptions: const ['m', 'cm', 'mm'],
+          unitGroupLabel: 'Unit',
+          unit: 'cm',
+          onSaved: (value, unit) => saves.add((value, unit)),
+          onSubmit: (result) {
+            asked.add((result.value, result.unit));
+            return answers[asked.length - 1].future;
+          },
+          onResult: (result) => committed = result,
+        ),
+      );
+
+      await tester.tap(find.text('Update'));
+      await tester.pump();
+      await tester.tap(find.text('5'));
+      await tester.tap(find.text('mm'));
+      await tester.tap(find.byKey(ControlAction.delete.testKey));
+      await tester.tap(find.byKey(ControlAction.clearAll.testKey));
+      await tester.pump();
+      expect(find.text('48'), findsOneWidget);
+
+      answers.first.complete(refusal);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Update'));
+      await tester.pump();
+      answers.last.complete(null);
+      await tester.pumpAndSettle();
+
+      expect(asked, [('48', 'cm'), ('48', 'cm')]);
+      expect(committed!.value, '48');
+      expect(committed!.unit, 'cm');
+      expect(saves, [('48', 'cm')]);
+    });
+
+    testWidgets('two taps in the same frame ask the app once', (tester) async {
+      _setTestViewport(tester);
+      final answer = Completer<CoreValueEditorError?>();
+      var asked = 0;
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSubmit: (_) {
+            asked++;
+            return answer.future;
+          },
+        ),
+      );
+
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+
+      expect(asked, 1);
+      answer.complete(null);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a unit key clears the error too', (tester) async {
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          unitOptions: const ['m', 'cm', 'mm'],
+          unitGroupLabel: 'Unit',
+          unit: 'cm',
+          onSubmit: (_) async => refusal,
+        ),
+      );
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsOneWidget);
+
+      await tester.tap(find.text('mm'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
+    });
+
+    testWidgets(
+        'at 200% text on a small phone the error does not overflow the sheet '
+        'and its title can be scrolled into view', (tester) async {
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(2.0),
+          ),
+          child: _buildShowTrigger(onSubmit: (_) async => refusal),
+        ),
+      );
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('This size was not added. Try again.'), findsOneWidget);
+      await tester.ensureVisible(find.text('Size not added'));
+      await tester.pumpAndSettle();
+      expect(find.text('Size not added').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets(
+        'at 200% text a long title wraps inside the sheet with no overflow, '
+        'the icon on its first line', (tester) async {
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      const longTitle = 'This size was not added to the list';
+      const textScaler = TextScaler.linear(2.0);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            textScaler: textScaler,
+          ),
+          child: _buildShowTrigger(
+            onSubmit: (_) async => CoreValueEditorError(
+              title: longTitle,
+              message: 'Try again.',
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(longTitle));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final style = CoreTheme.light().coreTypography.bodyMediumSemiBold;
+      final lineHeight = textScaler.scale(style.fontSize! * style.height!);
+      final title = tester.getRect(find.text(longTitle));
+      expect(title.height, greaterThanOrEqualTo(2 * lineHeight));
+      final icon = find.descendant(
+        of: find.byKey(CoreValueEditorSheet.submitErrorKey),
+        matching: find.byType(CoreIconWidget),
+      );
+      expect(
+        tester.getCenter(icon).dy,
+        moreOrLessEquals(title.top + lineHeight / 2),
+      );
+      expect(find.text(longTitle).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a message with no title shows the message alone',
+        (tester) async {
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSubmit: (_) async =>
+              CoreValueEditorError(message: 'Rate not saved.'),
+        ),
+      );
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+
+      final error = find.byKey(CoreValueEditorSheet.submitErrorKey);
+      expect(
+        find.descendant(of: error, matching: find.byType(Text)),
+        findsOneWidget,
+      );
+      expect(find.text('Rate not saved.'), findsOneWidget);
+      expect(find.text('12.3'), findsOneWidget);
+    });
+
+    testWidgets(
+        'while the app answers, the commit key is disabled and a '
+        'second tap asks nothing', (tester) async {
+      _setTestViewport(tester);
+      final answer = Completer<CoreValueEditorError?>();
+      var asked = 0;
+      CoreValueEditorResult? committed;
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSubmit: (_) {
+            asked++;
+            return answer.future;
+          },
+          onResult: (result) => committed = result,
+        ),
+      );
+
+      await tester.tap(find.text('Update'));
+      await tester.pump();
+      expect(asked, 1);
+      final key = tester.getSemantics(find.byKey(CoreResultButton.testKey));
+      expect(key.flagsCollection.isEnabled, ui.Tristate.isFalse);
+
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      expect(asked, 1);
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+
+      answer.complete(null);
+      await tester.pumpAndSettle();
+
+      expect(committed, isNotNull);
+      expect(committed!.value, '12.3');
+      expect(find.byType(CoreValueEditorSheet), findsNothing);
+    });
+
+    testWidgets(
+        'after an error the commit key answers again, and the next '
+        'answer closes the sheet', (tester) async {
+      _setTestViewport(tester);
+      var asked = 0;
+      SizeEntryResult? committed;
+      await _open(
+        tester,
+        _buildShowTrigger(
+          onSubmit: (_) async => asked++ == 0 ? refusal : null,
+          onResult: (result) => committed = result,
+        ),
+      );
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsOneWidget);
+      final key = tester.getSemantics(find.byKey(CoreResultButton.testKey));
+      expect(key.flagsCollection.isEnabled, isNot(ui.Tristate.isFalse));
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(asked, 2);
+      expect(committed, isNotNull);
+      expect(find.byType(CoreValueEditorSheet), findsNothing);
+    });
+
+    testWidgets('the next key clears the error', (tester) async {
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSubmit: (_) async => refusal,
+        ),
+      );
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsOneWidget);
+
+      await tester.tap(find.text('5'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
+      expect(find.text('12.35'), findsOneWidget);
+    });
+
+    testWidgets('⌫, and then C, clear the error too', (tester) async {
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSubmit: (_) async => refusal,
+        ),
+      );
+      final error = find.byKey(CoreValueEditorSheet.submitErrorKey);
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(error, findsOneWidget);
+
+      await tester.tap(find.byKey(ControlAction.delete.testKey));
+      await tester.pumpAndSettle();
+      expect(error, findsNothing);
+      expect(find.text('12.'), findsOneWidget);
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(error, findsOneWidget);
+
+      await tester.tap(find.byKey(ControlAction.clearAll.testKey));
+      await tester.pumpAndSettle();
+      expect(error, findsNothing);
+      expect(find.text('12.'), findsNothing);
+    });
+
+    testWidgets(
+        'a second commit after a refusal hides the error while the app '
+        'answers', (tester) async {
+      _setTestViewport(tester);
+      final answers = [
+        Completer<CoreValueEditorError?>(),
+        Completer<CoreValueEditorError?>(),
+      ];
+      var asked = 0;
+      SizeEntryResult? committed;
+      await _open(
+        tester,
+        _buildShowTrigger(
+          onSubmit: (_) => answers[asked++].future,
+          onResult: (result) => committed = result,
+        ),
+      );
+      final error = find.byKey(CoreValueEditorSheet.submitErrorKey);
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+      answers.first.complete(refusal);
+      await tester.pumpAndSettle();
+      expect(error, findsOneWidget);
+
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+
+      expect(asked, 2);
+      expect(error, findsNothing);
+      answers.last.complete(null);
+      await tester.pumpAndSettle();
+      expect(committed, isNotNull);
+    });
+
+    testWidgets(
+        'a callback that throws before it returns a future is reported and '
+        'keeps the sheet open with the commit key answering', (tester) async {
+      _setTestViewport(tester);
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSubmit: (_) => throw StateError('store offline'),
+        ),
+      );
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isA<StateError>());
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      expect(find.byKey(CoreValueEditorSheet.submitErrorKey), findsNothing);
+      expect(find.text('12.3'), findsOneWidget);
+      final key = tester.getSemantics(find.byKey(CoreResultButton.testKey));
+      expect(key.flagsCollection.isEnabled, isNot(ui.Tristate.isFalse));
+    });
+
+    testWidgets('a failing validator asks the app nothing', (tester) async {
+      _setTestViewport(tester);
+      var asked = 0;
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '0',
+          validator: _positiveValidator,
+          onSubmit: (_) async {
+            asked++;
+            return null;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+
+      expect(asked, 0);
+      expect(find.text('Must be positive'), findsWidgets);
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+    });
+
+    testWidgets('onSaved waits for the answer and is not called on an error',
+        (tester) async {
+      _setTestViewport(tester);
+      final saves = <String>[];
+      var asked = 0;
+      await _open(
+        tester,
+        _buildSingleValueTrigger(
+          initialValue: '12.3',
+          onSaved: (value, _) => saves.add(value),
+          onSubmit: (_) async => asked++ == 0 ? refusal : null,
+        ),
+      );
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(saves, isEmpty);
+
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(saves, ['12.3']);
+    });
+
+    testWidgets('a sheet dismissed while the app answers takes no answer',
+        (tester) async {
+      _setTestViewport(tester);
+      final answer = Completer<CoreValueEditorError?>();
+      var dismissed = 0;
+      var committed = 0;
+      await _open(
+        tester,
+        _buildShowTrigger(
+          onSubmit: (_) => answer.future,
+          onResult: (_) => committed++,
+          onDismissed: () => dismissed++,
+        ),
+      );
+
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(CoreValueEditorSheet), findsNothing);
+      expect(dismissed, 1);
+
+      answer.complete(null);
+      await tester.pumpAndSettle();
+
+      expect(committed, 0);
+      expect(dismissed, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'an error the app throws after the sheet was dismissed is still '
+        'reported', (tester) async {
+      _setTestViewport(tester);
+      final answer = Completer<CoreValueEditorError?>();
+      var dismissed = 0;
+      var committed = 0;
+      await _open(
+        tester,
+        _buildShowTrigger(
+          onSubmit: (_) => answer.future,
+          onResult: (_) => committed++,
+          onDismissed: () => dismissed++,
+        ),
+      );
+
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      answer.completeError(StateError('store offline'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isA<StateError>());
+      expect(committed, 0);
+      expect(dismissed, 1);
     });
   });
 
