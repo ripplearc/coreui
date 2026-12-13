@@ -34,6 +34,19 @@ void main() {
 
   Rect rectOf(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
+  double textEnd(WidgetTester tester) {
+    final editable = tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .renderEditable;
+    final painter = TextPainter(
+      text: editable.text,
+      textDirection: TextDirection.ltr,
+      textScaler: editable.textScaler,
+    )..layout();
+    addTearDown(painter.dispose);
+    return editable.localToGlobal(Offset(painter.width, 0)).dx;
+  }
+
   TextStyle styleOf(WidgetTester tester, String text) =>
       tester.widget<Text>(find.text(text)).style as TextStyle;
 
@@ -125,11 +138,181 @@ void main() {
 
       expect(
         rectOf(tester, find.text('%')).left,
-        moreOrLessEquals(rectOf(tester, input).right),
+        textEnd(tester),
       );
       expect(styleOf(tester, '%').fontSize, 16);
       expect(styleOf(tester, '%').color, CoreTheme.light().coreColors.textBody);
     });
+
+    testWidgets('prefix and suffix touch the value in right-to-left text',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          const Directionality(
+            textDirection: TextDirection.rtl,
+            child: SizedBox(
+              width: 372,
+              child: CoreUnderlineTextField(
+                label: 'Waste',
+                prefixText: r'$',
+                suffixText: '%',
+                initialValue: '10',
+              ),
+            ),
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(rectOf(tester, find.text(r'$')).left, textEnd(tester));
+      expect(
+        rectOf(tester, find.text('%')).right,
+        rectOf(tester, input).left,
+      );
+    });
+
+    testWidgets('an empty field puts the suffix right after its hint',
+        (tester) async {
+      await pumpField(
+        tester,
+        const CoreUnderlineTextField(
+          label: 'Waste',
+          hintText: '0.0',
+          suffixText: '%',
+        ),
+      );
+
+      expect(
+        rectOf(tester, find.text('%')).left,
+        rectOf(tester, find.text('0.0')).right,
+      );
+    });
+
+    for (final size in CoreUnderlineTextFieldSize.values) {
+      testWidgets('a typed value sets the width, not a wider hint ($size)',
+          (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await pumpField(
+          tester,
+          CoreUnderlineTextField(
+            size: size,
+            label: 'Waste',
+            hintText: 'Set the waste',
+            suffixText: '%',
+            focusNode: focusNode,
+          ),
+        );
+        final hintRight = rectOf(tester, find.text('%')).left;
+
+        await tester.enterText(input, '1');
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        expect(rectOf(tester, find.text('%')).left, textEnd(tester));
+
+        await tester.enterText(input, '');
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        expect(rectOf(tester, find.text('%')).left, hintRight);
+        expect(find.text('Set the waste'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a value on several lines keeps its suffix right after it',
+        (tester) async {
+      await pumpField(
+        tester,
+        const CoreUnderlineTextField(
+          label: 'Waste',
+          initialValue: '10',
+          suffixText: '%',
+          maxLines: 3,
+        ),
+      );
+
+      expect(rectOf(tester, find.text('%')).left, textEnd(tester));
+    });
+
+    testWidgets('a new controller with a value drops the hint at once',
+        (tester) async {
+      final empty = TextEditingController();
+      final filled = TextEditingController(text: '5');
+      addTearDown(empty.dispose);
+      addTearDown(filled.dispose);
+      CoreUnderlineTextField field(TextEditingController controller) =>
+          CoreUnderlineTextField(
+            label: 'Waste',
+            hintText: 'Set the waste',
+            suffixText: '%',
+            controller: controller,
+          );
+
+      await pumpField(tester, field(empty));
+      expect(find.text('Set the waste'), findsOneWidget);
+
+      await pumpField(tester, field(filled));
+      expect(find.text('Set the waste'), findsNothing);
+      expect(rectOf(tester, find.text('%')).left, textEnd(tester));
+
+      empty.text = '7';
+      filled.clear();
+      await tester.pumpAndSettle();
+      expect(find.text('Set the waste'), findsOneWidget);
+    });
+
+    testWidgets('the suffix still touches the value at text size 2.0',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: SizedBox(
+              width: 372,
+              child: CoreUnderlineTextField(
+                label: 'Waste',
+                suffixText: '%',
+                initialValue: '12.5',
+              ),
+            ),
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(rectOf(tester, find.text('%')).left, textEnd(tester));
+    });
+
+    for (final focused in [false, true]) {
+      testWidgets(
+          'a long value keeps its suffix inside the row '
+          '(${focused ? 'focused' : 'at rest'})', (tester) async {
+        await pumpField(
+          tester,
+          CoreUnderlineTextField(
+            label: 'Waste',
+            suffixText: '%',
+            initialValue: '1234567890' * 8,
+          ),
+        );
+        if (focused) {
+          await tester.tap(input);
+          await tester.pumpAndSettle();
+        }
+
+        expect(tester.takeException(), isNull);
+        expect(
+          rectOf(tester, find.text('%')).right,
+          lessThanOrEqualTo(rectOf(tester, fieldFinder).right),
+        );
+        expect(
+          rectOf(tester, find.text('%')).left,
+          greaterThanOrEqualTo(rectOf(tester, input).right - 1),
+        );
+      });
+    }
 
     testWidgets('unitText sits 4px after the value at 12/16 on regular',
         (tester) async {
@@ -143,7 +326,7 @@ void main() {
       );
 
       expect(
-        rectOf(tester, find.text('days')).left - rectOf(tester, input).right,
+        rectOf(tester, find.text('days')).left - textEnd(tester),
         moreOrLessEquals(4),
       );
       expect(styleOf(tester, 'days').fontSize, 12);
@@ -167,7 +350,7 @@ void main() {
       );
 
       expect(
-        rectOf(tester, find.text('days')).left - rectOf(tester, input).right,
+        rectOf(tester, find.text('days')).left - textEnd(tester),
         moreOrLessEquals(8),
       );
       expect(styleOf(tester, 'days').fontSize, 16);
@@ -378,7 +561,7 @@ void main() {
       );
 
       expect(
-        rectOf(tester, find.byKey(chipKey)).left - rectOf(tester, input).right,
+        rectOf(tester, find.byKey(chipKey)).left - textEnd(tester),
         moreOrLessEquals(12),
       );
     });

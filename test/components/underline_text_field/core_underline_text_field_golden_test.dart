@@ -560,6 +560,18 @@ void main() {
             ),
       ),
       (
+        'large_read_only',
+        'Large, focused, read-only (no caret)',
+        (focusNode) => CoreUnderlineTextField(
+              focusNode: focusNode,
+              size: CoreUnderlineTextFieldSize.large,
+              label: 'How many sheets?',
+              initialValue: '25',
+              unitText: 'sheets',
+              readOnly: true,
+            ),
+      ),
+      (
         'large_error',
         'Large, focused, error',
         (focusNode) => CoreUnderlineTextField(
