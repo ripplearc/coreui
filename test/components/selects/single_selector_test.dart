@@ -142,6 +142,37 @@ void main() {
       expect(opened, isTrue);
     });
 
+    testWidgets('the sheet draws the shared handle, not the Material one',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            body: SingleItemSelector<String>(
+              labelText: 'Role',
+              hintText: 'Select your role',
+              modalTitle: 'Select Role',
+              items: ['Engineer', 'Designer'],
+              selectedItem: null,
+              onItemSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Select your role'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      expect(tester.widget<BottomSheet>(sheet).showDragHandle, isFalse);
+      final bar = find.descendant(
+        of: sheet,
+        matching: find.byKey(CoreDragHandle.barKey),
+      );
+      expect(bar, findsOneWidget);
+      expect(tester.getRect(bar).top - tester.getRect(sheet).top, 8);
+    });
+
     testWidgets('does not open when disabled', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

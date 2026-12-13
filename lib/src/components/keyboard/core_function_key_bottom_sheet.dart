@@ -109,79 +109,73 @@ class _CoreFunctionKeyBottomSheetState
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             CoreSpacing.space6,
-            CoreSpacing.space4,
+            0,
             CoreSpacing.space6,
             CoreSpacing.space8,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              Center(
-                child: Container(
-                  width: CoreSpacing.space10,
-                  height: CoreSpacing.space1,
-                  decoration: BoxDecoration(
-                    color: colors.lineMid,
-                    borderRadius: BorderRadius.circular(CoreSpacing.space2),
+          child: CoreDragHandleArea(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                const CoreDragHandle(),
+                if (widget.showUnitToggle)
+                  _Header(
+                    unitSystem: widget.currentUnitSystem,
+                    onUnitSystemChanged: widget.onUnitSystemChanged,
+                    switchSemanticsLabel: widget.semantics.unitSystemSwitch,
+                    labels: widget.labels,
+                  ),
+                if (widget.showUnitToggle)
+                  const SizedBox(height: CoreSpacing.space3),
+                Flexible(
+                  child: ReorderableListView.builder(
+                    buildDefaultDragHandles: false,
+                    itemCount: widget.groups.length,
+                    onReorderItem: _handleGroupReorder,
+                    proxyDecorator:
+                        (Widget child, int index, Animation<double> animation) {
+                      return Material(
+                        color: colors.pageBackground,
+                        elevation: 6.0,
+                        child: child,
+                      );
+                    },
+                    itemBuilder: (context, index) {
+                      final group = widget.groups[index];
+                      final accent = widget.groupAccentColors[group.name] ??
+                          colors.keyboardUnits;
+                      final isSelected = group.name == widget.selectedGroup;
+                      return Padding(
+                        key: ValueKey(group.name.id),
+                        padding: const EdgeInsets.only(
+                          bottom: CoreSpacing.space3,
+                        ),
+                        child: _FunctionGroupSection(
+                          index: index,
+                          group: group,
+                          headerText: widget.labels.groupHeader(
+                            group.name.label,
+                          ),
+                          accentColor: accent,
+                          isSelected: isSelected,
+                          onGroupSelected: widget.onGroupSelected,
+                          onKeyTapped: widget.onKeyTapped,
+                          showDragHandle: widget.onGroupsReordered != null,
+                          headerSemanticsLabel: widget.semantics.groupHeader(
+                            group.name.label,
+                          ),
+                          dragHandleSemanticsLabel: (widget
+                                  .reorderSemanticsLabelBuilder ??
+                              widget.semantics.reorderHandle)(group.name.label),
+                        ),
+                      );
+                    },
                   ),
                 ),
-              ),
-              const SizedBox(height: CoreSpacing.space3),
-              if (widget.showUnitToggle)
-                _Header(
-                  unitSystem: widget.currentUnitSystem,
-                  onUnitSystemChanged: widget.onUnitSystemChanged,
-                  switchSemanticsLabel: widget.semantics.unitSystemSwitch,
-                  labels: widget.labels,
-                ),
-              if (widget.showUnitToggle)
-                const SizedBox(height: CoreSpacing.space3),
-              Flexible(
-                child: ReorderableListView.builder(
-                  buildDefaultDragHandles: false,
-                  itemCount: widget.groups.length,
-                  onReorderItem: _handleGroupReorder,
-                  proxyDecorator:
-                      (Widget child, int index, Animation<double> animation) {
-                    return Material(
-                      color: colors.pageBackground,
-                      elevation: 6.0,
-                      child: child,
-                    );
-                  },
-                  itemBuilder: (context, index) {
-                    final group = widget.groups[index];
-                    final accent = widget.groupAccentColors[group.name] ??
-                        colors.keyboardUnits;
-                    final isSelected = group.name == widget.selectedGroup;
-                    return Padding(
-                      key: ValueKey(group.name.id),
-                      padding: const EdgeInsets.only(
-                        bottom: CoreSpacing.space3,
-                      ),
-                      child: _FunctionGroupSection(
-                        index: index,
-                        group: group,
-                        headerText: widget.labels.groupHeader(group.name.label),
-                        accentColor: accent,
-                        isSelected: isSelected,
-                        onGroupSelected: widget.onGroupSelected,
-                        onKeyTapped: widget.onKeyTapped,
-                        showDragHandle: widget.onGroupsReordered != null,
-                        headerSemanticsLabel:
-                            widget.semantics.groupHeader(group.name.label),
-                        dragHandleSemanticsLabel:
-                            (widget.reorderSemanticsLabelBuilder ??
-                                widget.semantics.reorderHandle)(
-                          group.name.label,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

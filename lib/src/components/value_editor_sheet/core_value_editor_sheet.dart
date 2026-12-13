@@ -996,25 +996,19 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const CoreDragHandle(),
             Flexible(
               child: Padding(
-                padding: const EdgeInsets.all(CoreSpacing.space4),
+                padding: const EdgeInsets.fromLTRB(
+                  CoreSpacing.space4,
+                  0,
+                  CoreSpacing.space4,
+                  CoreSpacing.space4,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(
-                      child: Container(
-                        width: CoreSpacing.space8,
-                        height: CoreSpacing.space1,
-                        decoration: BoxDecoration(
-                          color: colors.lineDarkOutline,
-                          borderRadius:
-                              BorderRadius.circular(CoreSpacing.space1),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: CoreSpacing.space4),
                     Text(
                       title,
                       style: typography.bodyLargeSemiBold
