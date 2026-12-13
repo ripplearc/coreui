@@ -115,8 +115,10 @@ The underline shows the focus, together with the caret. At rest it is
 single question, and the CUJ 4 quantity frames draw its line `#003A54` with or
 without focus, so `large` is `outlineHover` at rest too, and its caret shows
 the focus. A `large` field with focus and no caret (`readOnly`, or
-`showCursor: false`) turns its underline `outlineFocus`, so focus still shows.
-A disabled field is `lineMid` at every size.
+`showCursor: false`) turns its underline `outlineFocus`. That change is small
+(`#003A54` to `#015B7C` in light mode, 1.61 to 1; `#00DFFF` to `#00FDFF` in
+dark mode, 1.27 to 1), so such a field shows almost no focus. A disabled field is `lineMid` at
+every size.
 
 An `errorText` turns the underline `statusError`, in rest and in focus.
 
