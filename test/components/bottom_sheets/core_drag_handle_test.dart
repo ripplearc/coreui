@@ -44,6 +44,39 @@ void main() {
       expect(handle.bottom - bar.bottom, 8);
       expect(handle.height, CoreDragHandle.height);
     });
+
+    testWidgets('draws no focus ring until focused', (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(const CoreDragHandle(), theme: CoreTheme.light()),
+      );
+
+      expect(find.byKey(CoreDragHandle.focusRingKey), findsNothing);
+    });
+
+    for (final MapEntry(key: name, value: theme) in themes.entries) {
+      testWidgets(
+          'draws an outlineFocus ring around the bar when focused '
+          '- $name', (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(const CoreDragHandle(focused: true), theme: theme),
+        );
+
+        final colors = theme.extension<AppColorsExtension>()!;
+        final ring = tester.widget<DecoratedBox>(find.descendant(
+          of: find.byKey(CoreDragHandle.focusRingKey),
+          matching: find.byType(DecoratedBox),
+        ));
+        final border = (ring.decoration as BoxDecoration).border! as Border;
+        expect(border.top.color, colors.outlineFocus);
+        expect(border.top.width, CoreButton.focusRingWidth);
+        expect(
+          tester.getRect(find.byKey(CoreDragHandle.focusRingKey)),
+          tester
+              .getRect(find.byKey(CoreDragHandle.barKey))
+              .inflate(CoreButton.focusRingOffset),
+        );
+      });
+    }
   });
 
   group('CoreDragHandleArea', () {
