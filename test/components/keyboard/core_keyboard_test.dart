@@ -1169,6 +1169,20 @@ void main() {
       expect(sizeFactor(tester), 0.0);
     });
 
+    testWidgets('a drag down that starts 40 dp down collapses the keyboard',
+        (tester) async {
+      await pumpKeyboard(tester);
+
+      await tester.flingFrom(
+        belowKeyboardTop(tester, 20, 40),
+        const Offset(0, 100),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(sizeFactor(tester), 0.0);
+    });
+
     testWidgets(
         'with an empty group, a key under the handle area keeps its '
         'tap', (tester) async {

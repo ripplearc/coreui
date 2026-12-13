@@ -263,15 +263,15 @@ class _CoreKeyboardState extends State<CoreKeyboard>
     }
   }
 
-  void _handleHandleDragStart(DragStartDetails details) {
+  void _onHandleDragStart(DragStartDetails details) {
     _updateContentHeight();
   }
 
-  void _handleHandleDragUpdate(DragUpdateDetails details) {
+  void _onHandleDragUpdate(DragUpdateDetails details) {
     _controller.value -= details.delta.dy / _contentHeight;
   }
 
-  void _handleHandleDragEnd(DragEndDetails details) {
+  void _onHandleDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
     if (velocity > 300) {
       _collapse();
@@ -353,32 +353,26 @@ class _CoreKeyboardState extends State<CoreKeyboard>
               child: CoreDragHandleArea(
                 tapAreaWidth: double.infinity,
                 onTap: _toggleCollapsed,
-                onVerticalDragStart: _handleHandleDragStart,
-                onVerticalDragUpdate: _handleHandleDragUpdate,
-                onVerticalDragEnd: _handleHandleDragEnd,
+                onVerticalDragStart: _onHandleDragStart,
+                onVerticalDragUpdate: _onHandleDragUpdate,
+                onVerticalDragEnd: _onHandleDragEnd,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Semantics(
                       label: widget.semantics.dragHandle,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onVerticalDragStart: _handleHandleDragStart,
-                        onVerticalDragUpdate: _handleHandleDragUpdate,
-                        onVerticalDragEnd: _handleHandleDragEnd,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: InkWell(
-                            onTap: _toggleCollapsed,
-                            focusColor: colors.transparent,
-                            // backgroundGrayMid keeps the iconGrayLight mark
-                            // readable on the band while pressed.
-                            highlightColor: colors.backgroundGrayMid,
-                            splashColor: colors.backgroundGrayMid,
-                            onFocusChange: (focused) =>
-                                setState(() => _isHandleFocused = focused),
-                            child: CoreDragHandle(focused: _isHandleFocused),
-                          ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: _toggleCollapsed,
+                          focusColor: colors.transparent,
+                          // backgroundGrayMid keeps the iconGrayLight mark
+                          // readable on the band while pressed.
+                          highlightColor: colors.backgroundGrayMid,
+                          splashColor: colors.backgroundGrayMid,
+                          onFocusChange: (focused) =>
+                              setState(() => _isHandleFocused = focused),
+                          child: CoreDragHandle(focused: _isHandleFocused),
                         ),
                       ),
                     ),
