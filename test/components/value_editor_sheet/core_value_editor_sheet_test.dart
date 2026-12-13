@@ -224,6 +224,29 @@ void main() {
       expect(find.text('12.3'), findsWidgets);
     });
 
+    testWidgets(
+        'draws the shared drag handle 8 dp under the sheet top, '
+        'with the title 20 dp down', (tester) async {
+      _setTestViewport(tester);
+      await _open(tester, _buildSingleValueTrigger());
+
+      final sheetTop = tester.getTopLeft(find.byType(CoreValueEditorSheet)).dy;
+      final barRects =
+          find.byKey(CoreDragHandle.barKey).evaluate().map((element) {
+        final box = element.renderObject as RenderBox;
+        return box.localToGlobal(Offset.zero) & box.size;
+      });
+      final topBars = barRects.where(
+        (rect) => rect.top - sheetTop == CoreDragHandle.verticalPadding,
+      );
+
+      expect(topBars.map((rect) => rect.size), [const Size(32, 4)]);
+      expect(
+        tester.getTopLeft(find.text('Rate (\$ per ft²)')).dy - sheetTop,
+        CoreDragHandle.height,
+      );
+    });
+
     testWidgets('renders no unit row when the caller supplies none',
         (tester) async {
       _setTestViewport(tester);

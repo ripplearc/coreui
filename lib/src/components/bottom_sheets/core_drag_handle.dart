@@ -4,7 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../../ripplearc_coreui.dart';
 
-/// The drag handle at the top of every coreui sheet: one flat bar, 32 x 4,
+/// The drag handle at the top of a coreui sheet: one flat bar, 32 x 4,
 /// radius 2, in `iconGrayLight`, with 8 dp above and 8 dp below it.
 ///
 /// It draws only the bar. A sheet that closes on a tap wraps the handle and

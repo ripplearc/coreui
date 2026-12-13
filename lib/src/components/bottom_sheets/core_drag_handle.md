@@ -1,11 +1,11 @@
 # CoreDragHandle
 
-The drag handle at the top of a sheet. Every handle in coreui is this one flat bar, so the user learns one sign for "you can drag this".
+The drag handle at the top of a sheet. The coreui sheets named below all draw this one flat bar, so the user learns one sign for "you can drag this".
 
 - Bar: 32 x 4 dp (`CoreSpacing.space8` x `CoreSpacing.space1`), radius 2, `iconGrayLight`.
 - 8 dp above and 8 dp below the bar (`CoreSpacing.space2`), so the handle row is 20 dp high (`CoreDragHandle.height`).
 
-`CoreQuickSheet`, `SingleItemSelector` and `CoreFunctionKeyBottomSheet` draw it. A sheet built on `CoreQuickSheet` already draws it.
+`CoreQuickSheet`, `SingleItemSelector`, `CoreFunctionKeyBottomSheet` and `CoreValueEditorSheet` draw it. A sheet built on `CoreQuickSheet` already draws it.
 
 ## Usage
 
