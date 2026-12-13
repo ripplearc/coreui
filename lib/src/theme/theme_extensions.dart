@@ -102,6 +102,9 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color keyboardActions;
   final Color keyboardMain;
 
+  /// The flash drawn over a key while it is pressed.
+  final Color keyboardPressFlash;
+
   /// The accent dot of the Basic Geometry function-key group on the keyboard
   /// strip and in its "View all" sheet, at least 3:1 on [pageBackground], as
   /// each group's dot is.
@@ -207,6 +210,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     required this.keyboardFunctions,
     required this.keyboardActions,
     required this.keyboardMain,
+    required this.keyboardPressFlash,
     required this.keyboardGroupGeometry,
     required this.keyboardGroupShapes,
     required this.keyboardGroupMaterials,
@@ -310,6 +314,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     Color? keyboardFunctions,
     Color? keyboardActions,
     Color? keyboardMain,
+    Color? keyboardPressFlash,
     Color? keyboardGroupGeometry,
     Color? keyboardGroupShapes,
     Color? keyboardGroupMaterials,
@@ -400,6 +405,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       keyboardFunctions: keyboardFunctions ?? this.keyboardFunctions,
       keyboardActions: keyboardActions ?? this.keyboardActions,
       keyboardMain: keyboardMain ?? this.keyboardMain,
+      keyboardPressFlash: keyboardPressFlash ?? this.keyboardPressFlash,
       keyboardGroupGeometry:
           keyboardGroupGeometry ?? this.keyboardGroupGeometry,
       keyboardGroupShapes: keyboardGroupShapes ?? this.keyboardGroupShapes,
@@ -554,6 +560,9 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
           keyboardActions,
       keyboardMain:
           Color.lerp(keyboardMain, other.keyboardMain, t) ?? keyboardMain,
+      keyboardPressFlash:
+          Color.lerp(keyboardPressFlash, other.keyboardPressFlash, t) ??
+              keyboardPressFlash,
       keyboardGroupGeometry:
           Color.lerp(keyboardGroupGeometry, other.keyboardGroupGeometry, t) ??
               keyboardGroupGeometry,

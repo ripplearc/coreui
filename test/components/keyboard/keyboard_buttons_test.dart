@@ -1102,4 +1102,86 @@ void main() {
       expect(find.byType(CoreResultButton), findsWidgets);
     });
   });
+
+  group('press flash', () {
+    double flashOpacity(WidgetTester tester) => tester
+        .widget<Opacity>(
+          find.ancestor(
+            of: find.byKey(CoreDigitInput.pressFlashKey),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .opacity;
+
+    Future<void> pumpDigit(WidgetTester tester) => tester.pumpWidget(
+          MaterialApp(
+            theme: CoreTheme.light(),
+            home: Scaffold(
+              body: CoreDigitInput(
+                digit: DigitType.five,
+                onDigitPressed: (_) {},
+                height: 40.0,
+                width: 40.0,
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('a key at rest shows no flash', (tester) async {
+      await pumpDigit(tester);
+
+      expect(flashOpacity(tester), 0);
+    });
+
+    testWidgets('a press dragged off the key fades the flash out',
+        (tester) async {
+      await pumpDigit(tester);
+
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('5')));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(flashOpacity(tester), greaterThan(0));
+
+      await gesture.moveBy(const Offset(0, 200));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(flashOpacity(tester), 0);
+    });
+
+    Color flashColor(WidgetTester tester) {
+      final flash = tester.widget<Container>(
+        find.byKey(CoreDigitInput.pressFlashKey),
+      );
+      return (flash.decoration! as BoxDecoration).color!;
+    }
+
+    testWidgets('a pressed key flashes in keyboardPressFlash', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            body: CoreDigitInput(
+              digit: DigitType.five,
+              onDigitPressed: (_) {},
+              height: 40.0,
+              width: 40.0,
+            ),
+          ),
+        ),
+      );
+
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('5')));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        flashColor(tester),
+        CoreTheme.light().coreColors.keyboardPressFlash,
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
 }

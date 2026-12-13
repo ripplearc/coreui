@@ -44,8 +44,8 @@ CoreFilterChip(
 - **Disabled** (`onTap` is null): the library Unit chip's State=Disable look
   (Figma 66489:59599), as the library draws no disabled Filter chip. The border
   is `lineLight`, and the label and arrow are `textDisable`. Figma's arrow
-  colour, Icon Color/Grey Light, is #98A2B3, the same as `textDisable`;
-  coreui's `iconGrayLight` is #D0D5DD, so it is not used. The fill, label
+  colour, Icon Color/Grey Light, is #98A2B3, the same as `textDisable` and
+  `iconGrayLight` in the light theme. The fill, label
   style and size do not change. The chip shows no press fill, Tab
   skips it, and a screen reader reads it as disabled.
 

@@ -164,6 +164,7 @@ void main() {
                 const MapEntry('functions', CoreKeyboardColors.functions),
                 const MapEntry('actions', CoreKeyboardColors.actions),
                 const MapEntry('main', CoreKeyboardColors.main),
+                const MapEntry('pressFlash', CoreKeyboardColors.pressFlash),
                 const MapEntry(
                     'groupGeometry', CoreKeyboardColors.groupGeometry),
                 const MapEntry('groupShapes', CoreKeyboardColors.groupShapes),
@@ -319,6 +320,7 @@ void main() {
                 const MapEntry('functions', CoreDarkKeyboardColors.functions),
                 const MapEntry('actions', CoreDarkKeyboardColors.actions),
                 const MapEntry('main', CoreDarkKeyboardColors.main),
+                const MapEntry('pressFlash', CoreDarkKeyboardColors.pressFlash),
                 const MapEntry(
                     'groupGeometry', CoreDarkKeyboardColors.groupGeometry),
                 const MapEntry(
