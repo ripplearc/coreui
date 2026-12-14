@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.122.0] - One flat drag handle on the sheets and the keypad, and two fixes
+
+### ✨ Features
+
+- **CoreDragHandle**: one flat bar, 32 x 4, radius 2, `iconGrayLight`, 8 dp above and 8 dp below, as the storyboard's sheet handle. `focused` draws a 3 dp `outlineFocus` ring 5 dp outside the bar. **CoreDragHandleArea** wraps the handle and the content under it and gives the handle a 48 dp tap and vertical-drag area; the content under it keeps its own taps and drags first (CA-1361)
+- `CoreQuickSheet`, `SingleItemSelector`, `CoreFunctionKeyBottomSheet` and `CoreValueEditorSheet` draw `CoreDragHandle`. A sheet header or title now starts 20 dp below the sheet top (36 dp before). A tap on the Function keys sheet's handle closes it. `SingleItemSelector` turns Material's handle off, so its "Dismiss" node is gone; a screen reader closes the sheet from the modal barrier (CA-1361)
+- The calculator keypad draws `CoreDragHandle` in place of its curved handle, and the same bar open and collapsed. Its tap area is the full width and 48 dp high, so a collapsed keypad is 48 dp high (40 before) and an open one is 4 dp shorter. Focus shows the ring in place of a grey band, and the press band is `backgroundGrayMid` (CA-1361)
+
+### 🔧 Fixes
+
+- **Theme**: the light `iconGrayLight` is `gray400` (#98A2B3), Figma's Icon Color/Grey Light; it was #D0D5DD. Disabled switch knobs, search box icons, selector chevrons and date picker arrows are darker in light mode. Dark is unchanged. The keyboard's key-press flash keeps #D0D5DD through the new `keyboardPressFlash` token (`CoreKeyboardColors.pressFlash`, `CoreDarkKeyboardColors.pressFlash`), and `CoreDigitInput.pressFlashKey` finds it in tests (CA-1402)
+- **CoreUnderlineTextField**: a suffix, unit or accessory starts where the value ends: Waste reads "10%", not "10 %". The 1 px Flutter keeps after the text is dropped while no caret and no selection shows. A hint wider than the value no longer keeps the field wide once a value is typed. The `large` size rests on `outlineHover` (#003A54 in light), as the storyboard draws it; disabled stays `lineMid` (CA-1561, CA-1564)
+
+### 🧪 Tests
+
+- New and updated widget tests and goldens for the drag handle on each sheet and the keypad, the `iconGrayLight` and press-flash tokens, and the underline field's suffix gap, hint width and `large` underline; see #301, #302, #306 and #307
+
 ## [0.121.0] - A sizes table row's pencil can hand the edit to the app
 
 ### ✨ Features
