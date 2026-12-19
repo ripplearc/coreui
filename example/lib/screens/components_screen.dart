@@ -1,3 +1,4 @@
+import 'package:example/screens/alert_note_showcase_screen.dart';
 import 'package:example/screens/app_bar_showcase_screen.dart';
 import 'package:example/screens/bottom_navigation_showcase_screen.dart';
 import 'package:example/screens/button_showcase_screen.dart';
@@ -234,6 +235,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'Option Row Component',
                 const OptionRowShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Alert Note Component',
+                const AlertNoteShowcaseScreen(),
               ),
               const SizedBox(height: CoreSpacing.space4),
               _buildShowcaseButton(
