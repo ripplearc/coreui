@@ -521,6 +521,27 @@ void main() {
       );
     });
 
+    testWidgets(
+        'valueSubtitle of only whitespace draws no second line and is not read',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpRow(tester, const CoreListRow(title: title, value: value));
+      final plainHeight = tester.getSize(find.byType(CoreListRow)).height;
+
+      await pumpRow(
+        tester,
+        const CoreListRow(title: title, value: value, valueSubtitle: '   '),
+      );
+
+      expect(find.text('   '), findsNothing);
+      expect(tester.getSize(find.byType(CoreListRow)).height, plainHeight);
+      expect(
+        tester.getSemantics(find.byType(CoreListRow)).label,
+        '$title. $value',
+      );
+      handle.dispose();
+    });
+
     testWidgets('valueSubtitle without value is not drawn', (tester) async {
       await pumpRow(
         tester,
