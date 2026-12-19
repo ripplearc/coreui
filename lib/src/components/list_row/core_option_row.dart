@@ -32,7 +32,7 @@ class CoreOptionRow extends StatelessWidget {
   final String label;
 
   /// Optional supporting text at the end of the row, e.g. `Gallon`.
-  /// Null or empty draws no supporting text.
+  /// Null, empty or only spaces draws no supporting text.
   final String? description;
 
   /// Whether this row is the current pick.
@@ -67,7 +67,7 @@ class CoreOptionRow extends StatelessWidget {
 
   String? get _shownDescription {
     final text = description;
-    return text == null || text.isEmpty ? null : text;
+    return text == null || text.trim().isEmpty ? null : text;
   }
 
   String get _defaultSemanticLabel {

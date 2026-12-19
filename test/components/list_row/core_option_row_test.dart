@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,12 +122,14 @@ void main() {
       expect(row.right - tester.getTopRight(find.text('Gallon')).dx, 20);
     });
 
-    testWidgets('no description: null or empty draws the label alone',
+    testWidgets(
+        'no description: null, empty or only spaces draws the label alone',
         (tester) async {
-      for (final description in [null, '']) {
+      for (final description in [null, '', '   ']) {
         await pumpRow(tester, optionRow(description: description));
 
         expect(find.text('gal'), findsOneWidget);
+        expect(find.text('   '), findsNothing);
         expect(find.text(''), findsNothing);
         expect(tester.getSemantics(rowFinder).label, 'gal');
         expect(tester.getSize(rowFinder).height, 54);
@@ -211,13 +214,45 @@ void main() {
         tester.widget<Text>(find.text('Gallon')).style,
         typography.bodyMediumRegular.copyWith(color: colors.textDisable),
       );
-      final opacity = tester.widget<Opacity>(
-        find.ancestor(
-          of: find.byType(CoreIconWidget),
-          matching: find.byType(Opacity),
+      final radio = tester.getRect(find.byType(CoreIconWidget));
+      expect(
+        await pixel(tester, Offset(radio.left + 3, radio.center.dy)),
+        0xFFE7E9ED,
+        reason: 'the ring is lineMid #D0D5DD at 50% on white, '
+            'as in Figma 66471:305625',
+      );
+    });
+
+    testWidgets(
+        'disabled and selected: the filled radio in textLink at 50%, '
+        'the label bold in textDisable, read as checked and disabled',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpRow(tester, optionRow(selected: true, enabled: false));
+
+      expect(
+        tester.widget<Text>(find.text('gal')).style,
+        typography.bodyLargeSemiBold.copyWith(color: colors.textDisable),
+      );
+      final radio = tester.widget<CoreIconWidget>(find.byType(CoreIconWidget));
+      expect(radio.icon, CoreIcons.radioChecked);
+      final radioRect = tester.getRect(find.byType(CoreIconWidget));
+      expect(
+        await pixel(tester, Offset(radioRect.left + 3, radioRect.center.dy)),
+        0xFF7FACBC,
+        reason: 'the ring is textLink #015B7C at 50% on white',
+      );
+      expect(
+        tester.getSemantics(rowFinder),
+        matchesSemantics(
+          label: 'gal, Gallon',
+          hasCheckedState: true,
+          isChecked: true,
+          isInMutuallyExclusiveGroup: true,
+          hasEnabledState: true,
         ),
       );
-      expect(opacity.opacity, 0.5);
+      handle.dispose();
     });
   });
 
@@ -347,6 +382,44 @@ void main() {
         expect(await pixel(tester, probe), parent.toARGB32());
       });
     }
+
+    testWidgets('a press fills the row evenly, with no ripple under the finger',
+        (tester) async {
+      await pumpRow(tester, optionRow());
+      final row = tester.getRect(rowFinder);
+      final gesture = await tester.startGesture(row.center);
+      // The tap-down lands after kPressTimeout (100 ms); then read the fill
+      // half way in, while a ripple would still be growing from the finger.
+      await tester.pump(kPressTimeout);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final underFinger =
+          await pixel(tester, Offset(row.center.dx + 8, row.center.dy));
+      final farEnd = await pixel(tester, Offset(row.right - 4, row.top + 4));
+      expect(underFinger, isNot(colors.pageBackground.toARGB32()),
+          reason: 'the fill has started');
+      expect(underFinger, farEnd);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a mouse hover adds no tint', (tester) async {
+      await pumpRow(tester, optionRow());
+      final row = tester.getRect(rowFinder);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(row.center);
+      await tester.pumpAndSettle();
+
+      expect(
+        await pixel(tester, Offset(row.center.dx, row.top + 4)),
+        colors.pageBackground.toARGB32(),
+      );
+    });
 
     testWidgets(
         'disabling the row while it is held clears the fill, the release '
