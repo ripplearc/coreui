@@ -9,8 +9,8 @@ import '../../../../ripplearc_coreui.dart';
 /// The ring shows only in keyboard mode; a touch tap clears it. A null
 /// [onActivate] takes the row out of the Tab order.
 ///
-/// Used by [CoreCheckRowItem]. Internal to coreui, not exported from the
-/// package barrel.
+/// Shared by [CoreCheckRowItem] and [CoreOptionRow]. Internal to coreui —
+/// not exported from the package barrel.
 class RowFocus extends StatefulWidget {
   /// Creates the focus handling for one row.
   const RowFocus({
