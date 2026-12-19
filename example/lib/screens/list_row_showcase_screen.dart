@@ -12,9 +12,26 @@ class _ListRowShowcaseScreenState extends State<ListRowShowcaseScreen> {
   String _pickedRate = 'Mini excavator — 1.5 ton';
   int _actionTaps = 0;
 
+  String _pickedSample = 'ProClassic interior';
+
   static const _rates = [
     ('Mini excavator — 1.5 ton', 'Compact, tight-access digging', r'$145.00'),
     ('Skid steer — track', 'Loader attachment ready', r'$165.00'),
+  ];
+
+  static const _samples = [
+    (
+      'Premium Plus interior',
+      'Behr · flat · covers ~250 ft²/gal',
+      r'$38.00',
+      r'$0.15/ft²',
+    ),
+    (
+      'ProClassic interior',
+      'Sherwin-Williams · covers ~400 ft²/gal',
+      r'$52.00',
+      r'$0.13/ft²',
+    ),
   ];
 
   @override
@@ -63,6 +80,20 @@ class _ListRowShowcaseScreenState extends State<ListRowShowcaseScreen> {
                 unit: '/day',
                 selected: _pickedRate == title,
                 onTap: () => setState(() => _pickedRate = title),
+              ),
+            const SizedBox(height: CoreSpacing.space6),
+            Text('Second value line (price per unit)',
+                style: typography.bodyLargeSemiBold),
+            const SizedBox(height: CoreSpacing.space2),
+            for (final (title, subtitle, value, perUnit) in _samples)
+              CoreListRow.selectable(
+                title: title,
+                subtitle: subtitle,
+                value: value,
+                unit: '/gal',
+                valueSubtitle: perUnit,
+                selected: _pickedSample == title,
+                onTap: () => setState(() => _pickedSample = title),
               ),
           ],
         ),

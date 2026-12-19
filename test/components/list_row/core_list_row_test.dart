@@ -437,4 +437,173 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('CoreListRow valueSubtitle', () {
+    const title = 'ProClassic interior';
+    const subtitle = 'Sherwin-Williams · covers ~400 ft²/gal';
+    const value = r'$52.00';
+    const unit = '/gal';
+    const perUnit = r'$0.13/ft²';
+
+    testWidgets('shows the second line under the value, end-aligned',
+        (tester) async {
+      await pumpRow(
+        tester,
+        SizedBox(
+          width: 372,
+          child: CoreListRow(
+            title: title,
+            subtitle: subtitle,
+            value: value,
+            unit: unit,
+            valueSubtitle: perUnit,
+            onTap: () {},
+          ),
+        ),
+      );
+
+      final valueLine = tester.getRect(find.text('$value $unit'));
+      final secondLine = tester.getRect(find.text(perUnit));
+      expect(secondLine.right, moreOrLessEquals(valueLine.right));
+      expect(secondLine.top - valueLine.bottom, moreOrLessEquals(2));
+      final style = tester.widget<Text>(find.text(perUnit)).style!;
+      final typography = CoreTheme.light().coreTypography;
+      expect(style.fontSize, typography.bodySmallSemiBold.fontSize);
+      expect(style.fontWeight, typography.bodySmallSemiBold.fontWeight);
+      expect(style.color, CoreTheme.light().coreColors.textBody);
+    });
+
+    testWidgets('puts the price on the title line when both have two lines',
+        (tester) async {
+      await pumpRow(
+        tester,
+        SizedBox(
+          width: 372,
+          child: CoreListRow.selectable(
+            title: 'Paint',
+            subtitle: 'Behr',
+            value: value,
+            unit: unit,
+            valueSubtitle: perUnit,
+            selected: true,
+            onTap: () {},
+          ),
+        ),
+      );
+
+      expect(
+        tester.getRect(find.text('$value $unit')).top,
+        moreOrLessEquals(tester.getRect(find.text('Paint')).top),
+      );
+      expect(
+        tester.getRect(find.text(perUnit)).top,
+        moreOrLessEquals(tester.getRect(find.text('Behr')).top),
+      );
+      expect(
+        textColorOf(tester, perUnit),
+        CoreTheme.light().coreColors.textBody,
+      );
+    });
+
+    testWidgets('valueSubtitle null or empty draws no second line',
+        (tester) async {
+      await pumpRow(
+        tester,
+        const CoreListRow(title: title, value: value, valueSubtitle: ''),
+      );
+      final emptyHeight = tester.getSize(find.byType(CoreListRow)).height;
+      expect(find.text(''), findsNothing);
+
+      await pumpRow(tester, const CoreListRow(title: title, value: value));
+      expect(
+        tester.getSize(find.byType(CoreListRow)).height,
+        emptyHeight,
+      );
+    });
+
+    testWidgets('valueSubtitle without value is not drawn', (tester) async {
+      await pumpRow(
+        tester,
+        const CoreListRow(title: title, valueSubtitle: perUnit),
+      );
+
+      expect(find.text(perUnit), findsNothing);
+    });
+
+    testWidgets('reads the second line after the value', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpRow(
+        tester,
+        CoreListRow(
+          title: title,
+          subtitle: subtitle,
+          value: value,
+          unit: unit,
+          valueSubtitle: perUnit,
+          onTap: () {},
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.byType(CoreListRow)).label,
+        '$title. $subtitle. $value $unit. $perUnit',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('leaves an empty or valueless second line out of what it reads',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpRow(
+        tester,
+        const CoreListRow(title: title, value: value, valueSubtitle: ''),
+      );
+      expect(
+        tester.getSemantics(find.byType(CoreListRow)).label,
+        '$title. $value',
+      );
+
+      await pumpRow(
+        tester,
+        const CoreListRow(title: title, valueSubtitle: perUnit),
+      );
+      expect(tester.getSemantics(find.byType(CoreListRow)).label, title);
+      handle.dispose();
+    });
+
+    testWidgets(
+        'long value and valueSubtitle shrink without overflow at 320 dp',
+        (tester) async {
+      // The test font draws square glyphs, so at 200 % the title wraps to
+      // many lines; a tall view keeps the row on screen.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpRow(
+        tester,
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: SizedBox(
+            width: 320,
+            child: CoreListRow.selectable(
+              title: 'Signature interior',
+              subtitle: 'Valspar · self-priming · covers ~430 ft²/gal',
+              value: r'$12,450.00',
+              unit: '/gal',
+              valueSubtitle: r'$28.95/ft²',
+              selected: false,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(FittedBox)).width,
+        lessThanOrEqualTo(tester.getSize(find.byType(CoreListRow)).width / 2),
+      );
+      expect(find.text(r'$28.95/ft²'), findsOneWidget);
+    });
+  });
 }

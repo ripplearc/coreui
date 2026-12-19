@@ -32,6 +32,10 @@ class CoreListRow extends StatelessWidget {
   /// Optional smaller text after [value], e.g. `/day`. Ignored without [value].
   final String? unit;
 
+  /// Optional second line under [value], end-aligned with it, e.g. the price
+  /// per unit `$0.13/ft²`. Ignored without [value]; null or empty shows none.
+  final String? valueSubtitle;
+
   /// Whether this row is the current pick. Only [CoreListRow.selectable] rows
   /// can be selected.
   final bool selected;
@@ -52,6 +56,7 @@ class CoreListRow extends StatelessWidget {
     this.subtitle,
     this.value,
     this.unit,
+    this.valueSubtitle,
     this.onTap,
     this.semanticLabel,
   })  : selected = false,
@@ -68,6 +73,7 @@ class CoreListRow extends StatelessWidget {
     this.subtitle,
     this.value,
     this.unit,
+    this.valueSubtitle,
     this.onTap,
     this.semanticLabel,
   })  : _kind = _CoreListRowKind.selectable,
@@ -83,6 +89,7 @@ class CoreListRow extends StatelessWidget {
   })  : subtitle = null,
         value = null,
         unit = null,
+        valueSubtitle = null,
         selected = false,
         _kind = _CoreListRowKind.action,
         _actionIcon = icon;
@@ -90,10 +97,12 @@ class CoreListRow extends StatelessWidget {
   bool get _isAction => _kind == _CoreListRowKind.action;
 
   static const _valueMaxWidthFactor = 0.5;
+  static const double _textLineGap = 2;
 
   String get _defaultSemanticLabel {
     final valueText = [value, if (value != null) unit].nonNulls.join(' ');
-    return [title, subtitle, valueText]
+    final valueSecondLine = value == null ? null : valueSubtitle;
+    return [title, subtitle, valueText, valueSecondLine]
         .nonNulls
         .where((text) => text.isNotEmpty)
         .join('. ');
@@ -141,7 +150,7 @@ class CoreListRow extends StatelessWidget {
       children: [
         titleText,
         // 2 dp is the storyboard's gap; CoreSpacing's smallest step is 4.
-        const SizedBox(height: 2),
+        const SizedBox(height: _textLineGap),
         Text(
           subtitleValue,
           style: typography.bodySmallRegular.copyWith(color: colors.textBody),
@@ -156,25 +165,44 @@ class CoreListRow extends StatelessWidget {
     AppTypographyExtension typography,
   ) {
     final unitValue = unit;
+    final secondLine = valueSubtitle;
+    final valueLine = Text.rich(
+      TextSpan(
+        text: value,
+        style: typography.bodyLargeSemiBold.copyWith(
+          color: colors.textHeadline,
+        ),
+        children: [
+          if (unitValue != null)
+            TextSpan(
+              text: ' $unitValue',
+              style: typography.bodySmallRegular.copyWith(
+                color: colors.textBody,
+              ),
+            ),
+        ],
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(left: CoreSpacing.space3),
-      child: Text.rich(
-        TextSpan(
-          text: value,
-          style: typography.bodyLargeSemiBold.copyWith(
-            color: colors.textHeadline,
-          ),
-          children: [
-            if (unitValue != null)
-              TextSpan(
-                text: ' $unitValue',
-                style: typography.bodySmallRegular.copyWith(
-                  color: colors.textBody,
+      child: secondLine == null || secondLine.isEmpty
+          ? valueLine
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                valueLine,
+                // The storyboard's .ceff margin-top, the same gap as under
+                // the title.
+                const SizedBox(height: _textLineGap),
+                Text(
+                  secondLine,
+                  style: typography.bodySmallSemiBold.copyWith(
+                    color: colors.textBody,
+                  ),
                 ),
-              ),
-          ],
-        ),
-      ),
+              ],
+            ),
     );
   }
 
