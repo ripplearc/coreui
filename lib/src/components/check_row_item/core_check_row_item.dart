@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../ripplearc_coreui.dart';
+import '../list_row/parts/row_focus.dart';
 
 /// A selectable list row with a leading widget, a title (and optional
 /// subtitle), and a trailing checkbox.
@@ -256,76 +257,14 @@ class CoreCheckRowItem extends StatelessWidget {
           highlightColor:
               _isCheckRow ? colors.backgroundGrayMid : colors.transparent,
           hoverColor: colors.transparent,
-          // _RowFocus draws the focus look; the ink adds no grey on top.
+          // RowFocus draws the focus look; the ink adds no grey on top.
           focusColor: colors.transparent,
-          child: _RowFocus(
+          child: RowFocus(
             onActivate: enabled ? () => onChanged(!selected) : null,
             radius: radius,
             child: row,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _RowFocus extends StatefulWidget {
-  const _RowFocus({
-    required this.onActivate,
-    required this.radius,
-    required this.child,
-  });
-
-  final VoidCallback? onActivate;
-  final BorderRadius radius;
-  final Widget child;
-
-  @override
-  State<_RowFocus> createState() => _RowFocusState();
-}
-
-class _RowFocusState extends State<_RowFocus> {
-  static const double _ringWidth = 2;
-
-  bool _showsRing = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColorsExtension.of(context);
-    final onActivate = widget.onActivate;
-
-    // Tab reaches the row and Enter or Space toggles it. Keyboard focus draws
-    // a 2 dp outlineFocus ring inside the row, as on the other coreui parts.
-    return FocusableActionDetector(
-      enabled: onActivate != null,
-      onShowFocusHighlight: (showsRing) =>
-          setState(() => _showsRing = showsRing),
-      actions: {
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) {
-            onActivate?.call();
-            return null;
-          },
-        ),
-      },
-      child: Stack(
-        children: [
-          widget.child,
-          if (_showsRing)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: colors.outlineFocus,
-                      width: _ringWidth,
-                    ),
-                    borderRadius: widget.radius,
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
