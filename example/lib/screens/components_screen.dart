@@ -20,6 +20,7 @@ import 'package:example/screens/multi_select_sheet_showcase_screen.dart';
 import 'package:example/screens/number_keypad_showcase_screen.dart';
 import 'package:example/screens/option_row_showcase_screen.dart';
 import 'package:example/screens/preferences_sheet_showcase_screen.dart';
+import 'package:example/screens/progress_bar_showcase_screen.dart';
 import 'package:example/screens/quick_sheet_showcase_screen.dart';
 import 'package:example/screens/search/search_row_item_screen.dart';
 import 'package:example/screens/search_box_showcase_screen.dart';
@@ -166,6 +167,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'Loading Indicator Components',
                 const LoadingIndicatorShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Progress Bar Component',
+                const ProgressBarShowcaseScreen(),
               ),
               const SizedBox(height: CoreSpacing.space4),
               _buildShowcaseButton(
