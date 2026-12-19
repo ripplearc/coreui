@@ -373,6 +373,41 @@ void main() {
         handle.dispose();
       });
     }
+
+    testWidgets(
+        'an empty or blank second line is not drawn or read, both looks',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final isCheckRow in [true, false]) {
+        CoreCheckRowItem row(String? subtitle) => isCheckRow
+            ? CoreCheckRowItem.checkRow(
+                title: 'Judy Smith',
+                subtitle: subtitle,
+                selected: false,
+                onChanged: (_) {},
+              )
+            : CoreCheckRowItem(
+                title: 'Judy Smith',
+                subtitle: subtitle,
+                selected: false,
+                onChanged: (_) {},
+              );
+        await pumpRow(tester, row(null));
+        final heightWithoutSubtitle = tester.getSize(rowFinder).height;
+
+        for (final subtitle in ['', '   ']) {
+          await pumpRow(tester, row(subtitle));
+
+          expect(find.text(subtitle), findsNothing);
+          expect(tester.getSize(rowFinder).height, heightWithoutSubtitle);
+          expect(
+            tester.getSemantics(rowFinder).getSemanticsData().label,
+            'Judy Smith',
+          );
+        }
+      }
+      handle.dispose();
+    });
   });
 
   group('CoreCheckRowItem – tap size, every look', () {

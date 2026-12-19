@@ -10,6 +10,8 @@
 
 Design: Figma [List item set](https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/?node-id=62505-74872) (`62505:74872`). The plain row is its Recent row; `.selectable` is its Result row ([Selected, `66337:154975`](https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/?node-id=66337-154975)); `.action` is its [Action row](https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/?node-id=66337-154216) (`66337:154216`).
 
+For a radio list (the library's Option row), use `CoreOptionRow` (`core_option_row.md`).
+
 The value takes at most half the row and shrinks rather than overflow; the title wraps. The row pads its content by `CoreSpacing.space2` (8 dp) on each side and is at least 48 dp tall. The list around it supplies the page inset.
 
 ## Usage
