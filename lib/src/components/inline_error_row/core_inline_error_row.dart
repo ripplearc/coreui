@@ -109,105 +109,14 @@ class CoreInlineErrorRow extends StatelessWidget {
             const SizedBox(width: CoreSpacing.space3),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
-              child: _InlineErrorAction(
+              child: CoreTextLink(
                 key: actionKey,
                 label: action,
-                onTap: isActionDisabled ? null : onAction,
+                onPressed: isActionDisabled ? null : onAction,
               ),
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _InlineErrorAction extends StatefulWidget {
-  final String label;
-  final VoidCallback? onTap;
-
-  const _InlineErrorAction({super.key, required this.label, this.onTap});
-
-  bool get isEnabled => onTap != null;
-
-  @override
-  State<_InlineErrorAction> createState() => _InlineErrorActionState();
-}
-
-class _InlineErrorActionState extends State<_InlineErrorAction> {
-  static const double _ringWidth = 3;
-  static const double _ringOutsetX = CoreSpacing.space3;
-  static const double _ringOutsetY = 5;
-
-  bool _focused = false;
-  bool _pressed = false;
-
-  Color _labelColor(AppColorsExtension colors) {
-    if (!widget.isEnabled) return colors.textDisable;
-    return _pressed ? colors.buttonPress : colors.textLink;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.coreColors;
-    final typography = theme.coreTypography;
-
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: widget.isEnabled,
-      label: widget.label,
-      child: Material(
-        type: MaterialType.transparency,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: CoreSpacing.space12,
-            minHeight: CoreSpacing.space12,
-          ),
-          child: InkWell(
-            onTap: widget.onTap,
-            onFocusChange: (focused) => setState(() => _focused = focused),
-            onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
-            overlayColor: WidgetStatePropertyAll(colors.transparent),
-            splashFactory: NoSplash.splashFactory,
-            child: ExcludeSemantics(
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Text(
-                      widget.label,
-                      style: typography.bodyLargeSemiBold.copyWith(
-                        color: _labelColor(colors),
-                      ),
-                    ),
-                    if (_focused)
-                      Positioned(
-                        key: const Key('inline_error_action_focus_ring'),
-                        left: -_ringOutsetX,
-                        right: -_ringOutsetX,
-                        top: -_ringOutsetY,
-                        bottom: -_ringOutsetY,
-                        child: DecoratedBox(
-                          decoration: ShapeDecoration(
-                            shape: StadiumBorder(
-                              side: BorderSide(
-                                color: colors.outlineFocus,
-                                width: _ringWidth,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

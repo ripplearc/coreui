@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -706,7 +707,7 @@ void main() {
         'Tab draws a 3 dp outlineFocus stadium ring 12 dp from the label '
         'and moves nothing', (tester) async {
       final theme = CoreTheme.light();
-      const ringKey = Key('inline_error_action_focus_ring');
+      const ringKey = CoreTextLink.focusRingKey;
       await tester.pumpWidget(row(theme, () {}));
       final restSize = tester.getSize(find.byKey(actionKey));
       final restText = tester.getTopLeft(find.text(actionText));
@@ -751,7 +752,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('inline_error_action_focus_ring')),
+        find.byKey(CoreTextLink.focusRingKey),
         findsNothing,
       );
     });
@@ -818,6 +819,35 @@ void main() {
       await tester.pump();
 
       expect(taps, 0);
+    });
+
+    testWidgets(
+        'disabling the action while it is held does not throw and '
+        'it is tappable again once enabled', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        row(CoreTheme.light(), disabled: false, onAction: () => taps++),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(actionKey)),
+      );
+      await tester.pump(kPressTimeout);
+
+      await tester.pumpWidget(
+        row(CoreTheme.light(), disabled: true, onAction: () => taps++),
+      );
+      await gesture.up();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(labelColor(tester), CoreTheme.light().coreColors.textDisable);
+
+      await tester.pumpWidget(
+        row(CoreTheme.light(), disabled: false, onAction: () => taps++),
+      );
+      await tester.tap(find.byKey(actionKey));
+      await tester.pump();
+      expect(taps, 1);
+      expect(labelColor(tester), CoreTheme.light().coreColors.textLink);
     });
 
     for (final (name, theme) in [
@@ -926,7 +956,7 @@ void main() {
       );
       expect(taps, 0);
       expect(
-        find.byKey(const Key('inline_error_action_focus_ring')),
+        find.byKey(CoreTextLink.focusRingKey),
         findsNothing,
       );
     });
@@ -951,7 +981,7 @@ void main() {
       await tester.pumpWidget(row(CoreTheme.light(), disabled: false));
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
-      const ringKey = Key('inline_error_action_focus_ring');
+      const ringKey = CoreTextLink.focusRingKey;
       expect(find.byKey(ringKey), findsOneWidget);
 
       await tester.pumpWidget(row(CoreTheme.light(), disabled: true));

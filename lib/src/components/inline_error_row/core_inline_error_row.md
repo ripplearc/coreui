@@ -30,7 +30,7 @@ CoreInlineErrorRow(
 | Icon | `CoreIcons.error`, `CoreIconSize.size16`, centred on the first line of the title, or of the message when there is no title, which follows the phone's text size | `iconRed` |
 | Title | `bodyMediumSemiBold`, above the message, 8 dp (`space2`) after the icon | `textError` |
 | Message | `bodySmallRegular`, 8 dp (`space2`) after the icon | `textError` |
-| Action | `bodyLargeSemiBold` (the storyboard draws 16 sp) | `textLink` |
+| Action | a [`CoreTextLink`](../buttons/core_text_link.md): `bodyLargeSemiBold` (the storyboard draws 16 sp) | `textLink` |
 | Action disabled | the label stays, with no spinner | `textDisable` |
 | Action pressed | the label turns `buttonPress`, with no fill, as the library Text button does | `buttonPress` |
 | Action focused | 3 dp stadium ring around the label, 12 dp wider at each side and 5 dp above and below | `outlineFocus` |
