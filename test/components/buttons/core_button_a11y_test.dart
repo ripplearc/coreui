@@ -175,24 +175,61 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-        'custom child button with no semanticsLabel has no label in tree',
+    group('a custom child button with no name fails an assert', () {
+      // Not const: a const call with no name would not compile, so the
+      // assert could not be run.
+      String? noName;
+
+      test('when it has no label and no semanticsLabel', () {
+        expect(
+          () =>
+              CoreButton(semanticsLabel: noName, child: const Icon(Icons.star)),
+          throwsAssertionError,
+        );
+      });
+
+      test('when its semanticsLabel is empty and it has no label', () {
+        expect(
+          () => CoreButton(semanticsLabel: '', child: const Icon(Icons.star)),
+          throwsAssertionError,
+        );
+      });
+
+      test('when its label is empty and it has no semanticsLabel', () {
+        expect(
+          () => CoreButton(label: '', child: const Icon(Icons.star)),
+          throwsAssertionError,
+        );
+      });
+    });
+
+    testWidgets('a custom child button with only a semanticsLabel reads it',
         (tester) async {
       final handle = tester.ensureSemantics();
 
       await tester.pumpWidget(
         MaterialApp(
           theme: CoreTheme.light(),
-          home: const Scaffold(
+          home: Scaffold(
             body: CoreButton(
-              child: Icon(Icons.star),
+              semanticsLabel: 'Favourite',
+              onPressed: () {},
+              child: const Icon(Icons.star),
             ),
           ),
         ),
       );
 
-      final node = tester.getSemantics(find.byType(CoreButton));
-      expect(node.label, anyOf(isNull, isEmpty));
+      expect(
+        tester.getSemantics(find.byType(CoreButton)),
+        matchesSemantics(
+          label: 'Favourite',
+          isButton: true,
+          hasTapAction: true,
+          isEnabled: true,
+          hasEnabledState: true,
+        ),
+      );
 
       handle.dispose();
     });

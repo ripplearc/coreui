@@ -32,11 +32,14 @@ CoreButton(
 | `shadows` | `List<BoxShadow>?` | No | `null` | Optional list of shadows to apply to the button. |
 | `borderColor` | `Color?` | No | `null` | Overrides the border colour the variant resolves, in every state. |
 | `borderWidth` | `double?` | No | `null` | Overrides the border width the variant resolves (`0` primary, `1` social, `2` secondary). `CoreButton.hairlineBorderWidth` is the 1 px chip-style edge. |
+| `semanticsLabel` | `String?` | No\*\* | `null` | Screen-reader name. When null the reader announces `label`. |
 | `semanticsHint` | `String?` | No | `null` | Screen-reader hint announced after the label — what a tap does (`'Edits the rate'`). Pass a localised string. |
 | `focusNode` | `FocusNode?` | No | `null` | Optional focus node to control button focus state. |
 | `autofocus` | `bool` | No | `false` | Whether the button should be auto-focused. |
 
 \* Either `label` or `child` must be provided.
+
+\*\* A button with a `child` needs a non-empty `label` or `semanticsLabel`, because the screen reader does not read the child. Without one, the constructor fails an assert in debug builds.
 
 ## Variants
 
@@ -74,6 +77,8 @@ CoreButton(
   variant: CoreButtonVariant.secondary,
   shadows: CoreShadows.small,
   onPressed: () {},
+  // The screen reader does not read the child, so the button needs a name.
+  semanticsLabel: 'O.C: 6ft',
   trailing: true,
   icon: const CoreIconWidget(icon: CoreIcons.edit),
   child: Text.rich(

@@ -27,7 +27,8 @@ enum CoreButtonVariant {
 
 /// A customizable button widget that supports flexible content.
 ///
-/// Either [label] or [child] must be provided.
+/// Either [label] or [child] must be provided. A [child] also needs a
+/// [label] or a [semanticsLabel] for the screen reader.
 class CoreButton extends StatefulWidget {
   /// Text on the button, on one line and cut with an ellipsis when too long.
   /// Not drawn when [child] is set, but still the name a screen reader
@@ -97,8 +98,9 @@ class CoreButton extends StatefulWidget {
   final List<BoxShadow>? shadows;
 
   /// Screen-reader label. When null the reader announces [label]. The
-  /// reader never reads [child], so a button with a [child] needs [label] or
-  /// this, or it has no name.
+  /// reader never reads [child], so a button with a [child] needs a
+  /// non-empty [label] or this; without either, the constructor fails an
+  /// assert in debug builds.
   final String? semanticsLabel;
 
   /// Screen-reader hint announced after the label — what a tap does
@@ -130,7 +132,8 @@ class CoreButton extends StatefulWidget {
   /// Key of the button's fill and border, for widget-test finders.
   static const Key fillKey = Key('core_button_fill');
 
-  /// Creates a button. Either [label] or [child] must be set.
+  /// Creates a button. Either [label] or [child] must be set, and a [child]
+  /// needs a non-empty [label] or [semanticsLabel].
   const CoreButton({
     super.key,
     this.label,
@@ -152,9 +155,16 @@ class CoreButton extends StatefulWidget {
     this.semanticsHint,
     this.borderColor,
     this.borderWidth,
-  }) : assert(
+  })  : assert(
           label != null || child != null,
           'Either label or child must be provided',
+        ),
+        assert(
+          child == null ||
+              (label != null && label != '') ||
+              (semanticsLabel != null && semanticsLabel != ''),
+          'A CoreButton with a child needs a label or a semanticsLabel, '
+          'because a screen reader does not read the child',
         );
 
   @override

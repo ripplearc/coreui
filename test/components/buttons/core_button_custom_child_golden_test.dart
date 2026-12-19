@@ -40,6 +40,7 @@ void main() {
                       ),
                       child: CoreButton(
                         onPressed: () {},
+                        semanticsLabel: 'O.C: 6ft',
                         size: CoreButtonSize.small,
                         shadows: CoreShadows.small,
                         variant: CoreButtonVariant.secondary,
@@ -82,6 +83,7 @@ void main() {
                       ),
                       child: CoreButton(
                         onPressed: () {},
+                        semanticsLabel: 'O.C: 6ft',
                         size: CoreButtonSize.medium,
                         shadows: CoreShadows.small,
                         variant: CoreButtonVariant.secondary,
@@ -124,6 +126,7 @@ void main() {
                       ),
                       child: CoreButton(
                         onPressed: () {},
+                        semanticsLabel: 'O.C: 6ft',
                         size: CoreButtonSize.large,
                         shadows: CoreShadows.small,
                         variant: CoreButtonVariant.secondary,

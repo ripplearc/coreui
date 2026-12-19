@@ -112,6 +112,7 @@ class _ButtonShowcaseScreenState extends State<ButtonShowcaseScreen> {
             const SizedBox(height: CoreSpacing.space4),
             CoreButton(
               onPressed: () {},
+              semanticsLabel: 'O.C: 6ft',
               variant: CoreButtonVariant.secondary,
               shadows: CoreShadows.small,
               fullWidth: false,
