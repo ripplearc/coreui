@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -64,6 +65,91 @@ void main() {
       await tester.pump();
 
       expect(changedTo, DateTime(2025, 8, 12));
+    });
+
+    testWidgets('pressing the selected day draws ink above its circle',
+        (tester) async {
+      final colors = CoreTheme.light().coreColors;
+      await tester.pumpWidget(
+        buildTestApp(
+          CoreDatePicker(
+            selectedDate: DateTime(2025, 8, 17),
+            today: DateTime(2025, 8, 5),
+            onDateChanged: (_) {},
+            onCancel: () {},
+            onConfirm: () {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final inkLayer = find.byKey(CoreDatePicker.dayInkLayerKey(17));
+      expect(
+          inkLayer,
+          isNot(paints
+            ..clipPath()
+            ..rect()));
+
+      final gesture = await tester.startGesture(tester.getCenter(inkLayer));
+      await tester.pump(kPressTimeout);
+
+      expect(
+        inkLayer,
+        paints
+          ..circle(color: colors.outlineFocus)
+          ..clipPath()
+          ..rect(),
+        reason: 'the press is drawn after, so on top of, the selected circle',
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('pressing a day outside the bounds draws no ink',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          CoreDatePicker(
+            selectedDate: DateTime(2025, 8, 17),
+            today: DateTime(2025, 8, 5),
+            firstDate: DateTime(2025, 8, 10),
+            onDateChanged: (_) {},
+            onCancel: () {},
+            onConfirm: () {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final inkLayer = find.byKey(CoreDatePicker.dayInkLayerKey(3));
+
+      final gesture = await tester.startGesture(tester.getCenter(inkLayer));
+      await tester.pump(kPressTimeout);
+
+      expect(inkLayer, isNot(paints..clipPath()));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets("a tap on the edge of today's ring selects it", (tester) async {
+      DateTime? changedTo;
+      await tester.pumpWidget(
+        buildTestApp(
+          CoreDatePicker(
+            selectedDate: DateTime(2025, 8, 17),
+            today: DateTime(2025, 8, 5),
+            onDateChanged: (date) => changedTo = date,
+            onCancel: () {},
+            onConfirm: () {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final ring = tester.getRect(find.byKey(CoreDatePicker.dayInkLayerKey(5)));
+
+      // Half a dp inside the 1 dp ring, on its left edge.
+      await tester.tapAt(Offset(ring.left + 0.5, ring.center.dy));
+      await tester.pump();
+
+      expect(changedTo, DateTime(2025, 8, 5));
     });
 
     testWidgets('next month arrow advances the displayed month',

@@ -57,17 +57,21 @@ class _DayCell extends StatelessWidget {
       enabled: isEnabled,
       excludeSemantics: true,
       child: Material(
+        key: CoreDatePicker.dayInkLayerKey(dayValue),
         color: colors.transparent,
         shape: const CircleBorder(),
+        // Ink, not a Container: the fill goes on the Material, and the press
+        // ink is added after it, so the press shows on the selected day too.
+        // The InkWell sits outside the Ink, because Ink pads its child by
+        // today's 1 dp ring and the ring's edge would stop taking the tap.
         child: InkWell(
           onTap: isEnabled ? onTap : null,
           customBorder: const CircleBorder(),
-          child: Container(
+          child: Ink(
             width: _cellSize,
             height: _cellSize,
             decoration: decoration,
-            alignment: Alignment.center,
-            child: Text('$dayValue', style: textStyle),
+            child: Center(child: Text('$dayValue', style: textStyle)),
           ),
         ),
       ),

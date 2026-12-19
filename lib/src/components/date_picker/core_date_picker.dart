@@ -22,6 +22,11 @@ DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 ///
 /// Use [CoreDatePicker.show] to present this inside a themed dialog.
 class CoreDatePicker extends StatefulWidget {
+  /// Finds the layer the cell for [day] of the shown month draws its fill
+  /// and pressed ink on.
+  static Key dayInkLayerKey(int day) =>
+      ValueKey('core_date_picker_day_ink_layer_$day');
+
   /// The currently selected date.
   final DateTime selectedDate;
 
