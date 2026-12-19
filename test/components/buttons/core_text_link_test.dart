@@ -195,6 +195,17 @@ void main() {
       handle.dispose();
     });
 
+    for (final (name, text) in [
+      ('an empty', ''),
+      ('a whitespace-only', '   '),
+    ]) {
+      testWidgets('$name label fails an assert', (tester) async {
+        await pumpLink(tester, onPressed: () {}, text: text);
+
+        expect(tester.takeException(), isA<AssertionError>());
+      });
+    }
+
     testWidgets('semanticsLabel replaces the label for a screen reader',
         (tester) async {
       final handle = tester.ensureSemantics();

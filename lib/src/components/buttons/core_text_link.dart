@@ -13,7 +13,8 @@ import '../../../ripplearc_coreui.dart';
 /// when the parent is narrower than it, and the box grows with large text.
 class CoreTextLink extends StatefulWidget {
   /// The visible text, already localised. Also the screen-reader label unless
-  /// [semanticsLabel] is set.
+  /// [semanticsLabel] is set. It must not be empty or only whitespace: that
+  /// would be a tap box with nothing to see or hear, so it fails an assert.
   final String label;
 
   /// Called on tap, Enter or Space. Null disables the link.
@@ -64,6 +65,12 @@ class _CoreTextLinkState extends State<CoreTextLink> {
 
   @override
   Widget build(BuildContext context) {
+    // Here, not in the constructor: a const constructor's assert can't call
+    // trim().
+    assert(
+      widget.label.trim().isNotEmpty,
+      'CoreTextLink.label is empty or only whitespace',
+    );
     final theme = Theme.of(context);
     final colors = theme.coreColors;
     final typography = theme.coreTypography;
