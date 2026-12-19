@@ -75,7 +75,7 @@ CoreCheckRowItem(
 | Property                | Type                     | Required | Description                                                                                          |
 |--------------------------|--------------------------|----------|--------------------------------------------------------------------------------------------------------|
 | `title`                 | `String`                 | Yes      | Primary text. Also used to derive the default leading avatar's initial and the default semantic label. |
-| `subtitle`               | `String?`                | No       | Optional secondary line shown below `title` (e.g. an email address).                                  |
+| `subtitle`               | `String?`                | No       | Optional secondary line shown below `title` (e.g. an email address). Null, empty or only spaces draws no second line. |
 | `selected`               | `bool`                   | Yes      | Whether the row is currently checked.                                                                  |
 | `onChanged`              | `ValueChanged<bool>`     | Yes      | Called with the toggled value when the row or checkbox is activated.                                  |
 | `enabled`                | `bool`                   | No       | Defaults to `true`. `false` disables the row (see above).                                              |
