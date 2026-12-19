@@ -20,6 +20,9 @@ class PreferenceOptionTile extends StatelessWidget {
   /// Called when the tile is tapped.
   final VoidCallback onTap;
 
+  /// Finds the layer the tile draws its fill and pressed ink on.
+  static const Key inkLayerKey = ValueKey('preference_option_tile_ink_layer');
+
   /// Creates a preference option tile.
   const PreferenceOptionTile({
     super.key,
@@ -33,43 +36,51 @@ class PreferenceOptionTile extends StatelessWidget {
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(CoreSpacing.space2),
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        child: Container(
-          decoration: BoxDecoration(
-            color: isSelected ? colors.backgroundBlueLight : colors.transparent,
-            borderRadius: BorderRadius.circular(CoreSpacing.space2),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: CoreSpacing.space3,
-            vertical: CoreSpacing.space3,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  option.label,
-                  style: typography.bodyLargeRegular.copyWith(
-                    color: colors.textHeadline,
+    // Its own Material, and the fill on Ink rather than a Container, so the
+    // pressed ink is drawn above the selected fill and above whatever the
+    // sheet puts behind the tile.
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        key: inkLayerKey,
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(CoreSpacing.space2),
+          child: Ink(
+            decoration: BoxDecoration(
+              color:
+                  isSelected ? colors.backgroundBlueLight : colors.transparent,
+              borderRadius: BorderRadius.circular(CoreSpacing.space2),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: CoreSpacing.space3,
+              vertical: CoreSpacing.space3,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    option.label,
+                    style: typography.bodyLargeRegular.copyWith(
+                      color: colors.textHeadline,
+                    ),
                   ),
                 ),
-              ),
-              if (isSelected)
-                // Decorative: the selected state is already announced by the
-                // Semantics(selected:) wrapper above, so announcing the tick
-                // too would say it twice.
-                ExcludeSemantics(
-                  child: CoreIconWidget(
-                    icon: CoreIcons.checkMark,
-                    size: CoreIconSize.size24,
-                    color: colors.textSuccess,
+                if (isSelected)
+                  // Decorative: the selected state is already announced by the
+                  // Semantics(selected:) wrapper above, so announcing the tick
+                  // too would say it twice.
+                  ExcludeSemantics(
+                    child: CoreIconWidget(
+                      icon: CoreIcons.checkMark,
+                      size: CoreIconSize.size24,
+                      color: colors.textSuccess,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

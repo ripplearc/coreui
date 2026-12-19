@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -105,6 +106,47 @@ void main() {
         await tester.pump();
 
         expect(removed, isTrue);
+      });
+
+      testWidgets(
+          'holding the chip shows the library press look: a white fill and '
+          'a 1 dp dark outline, grey again after release or cancel', (
+        tester,
+      ) async {
+        final colors = CoreTheme.light().coreColors;
+        await tester.pumpWidget(
+          buildTestApp(
+            CoreInputChip(
+              label: 'Jan 05, 2026',
+              onRemove: () {},
+              removeOnChipTap: true,
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+        final fill = find.byKey(CoreInputChip.fillKey);
+        Material material() => tester.widget<Material>(fill);
+        BorderSide side() => (material().shape! as RoundedRectangleBorder).side;
+
+        expect(material().color, colors.chipGrey);
+        expect(side(), BorderSide.none);
+
+        for (final release in ['up', 'cancel']) {
+          final gesture = await tester.startGesture(tester.getCenter(fill));
+          await tester.pump(kPressTimeout);
+
+          expect(material().color, colors.pageBackground, reason: release);
+          expect(
+            side(),
+            BorderSide(color: colors.lineDarkOutline, width: 1),
+            reason: release,
+          );
+
+          release == 'up' ? await gesture.up() : await gesture.cancel();
+          await tester.pumpAndSettle();
+          expect(material().color, colors.chipGrey, reason: release);
+          expect(side(), BorderSide.none, reason: release);
+        }
       });
 
       testWidgets('still renders the close icon as the removal affordance', (

@@ -1,6 +1,7 @@
 // File: test/components/navigation/core_bottom_nav_bar_test.dart
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -161,6 +162,26 @@ void main() {
 
       expect(tapped, 2);
     });
+
+    // The bar is dark and the active tab sits on the pill. Each tab draws its
+    // ink on its own layer above both, so the press can be seen on every tab,
+    // the active one included.
+    for (var index = 0; index < _tabs.length; index++) {
+      testWidgets(
+          'pressing tab $index draws ink on its layer above the bar'
+          '${index == 1 ? ' and the pill' : ''}', (tester) async {
+        await _mount(tester, selectedIndex: 1);
+        final inkLayer = find.byKey(CoreBottomNavBar.tabInkLayerKey(index));
+        expect(inkLayer, isNot(paints..rrect()));
+
+        final gesture = await tester.startGesture(tester.getCenter(inkLayer));
+        await tester.pump(kPressTimeout);
+
+        expect(inkLayer, paints..rrect());
+        await gesture.up();
+        await tester.pumpAndSettle();
+      });
+    }
 
     testWidgets('trailing action button invokes callback', (tester) async {
       bool fired = false;

@@ -44,6 +44,9 @@ class CoreInputChip extends StatelessWidget {
   /// For chips whose entire pill clears a value on tap — e.g.
   /// [CoreDateFilterChip]'s active pill. Has no effect while [onRemove] is
   /// null.
+  ///
+  /// While the chip is held it shows the library Press look: a
+  /// `pageBackground` fill with a 1 px `lineDarkOutline` border.
   final bool removeOnChipTap;
 
   /// Semantic label for the remove button.
@@ -65,6 +68,10 @@ class CoreInputChip extends StatelessWidget {
   /// [removeOnChipTap] the whole chip is the tap target and the key marks
   /// the decorative icon.
   static const Key removeButtonKey = Key('core_input_chip_remove_button');
+
+  /// Finds the chip's fill when [removeOnChipTap] makes the whole chip the
+  /// tap target: `chipGrey` at rest, the library Press look while held.
+  static const Key fillKey = Key('core_input_chip_fill');
 
   @override
   Widget build(BuildContext context) {
@@ -90,14 +97,17 @@ class CoreInputChip extends StatelessWidget {
       ),
     );
 
+    final chipRadius = BorderRadius.circular(CoreSpacing.space6);
+
     final chipBody = Container(
       padding: const EdgeInsets.only(
         left: CoreSpacing.space3,
       ),
-      decoration: BoxDecoration(
-        color: colors.chipGrey,
-        borderRadius: BorderRadius.circular(CoreSpacing.space6),
-      ),
+      // When the whole chip is the tap target, the Material below draws the
+      // fill, so it can change while the chip is held.
+      decoration: wholeChipRemoves
+          ? null
+          : BoxDecoration(color: colors.chipGrey, borderRadius: chipRadius),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -136,14 +146,15 @@ class CoreInputChip extends StatelessWidget {
       ),
     );
 
-    if (wholeChipRemoves) {
+    final remove = onRemove;
+    if (removeOnChipTap && remove != null) {
       return Semantics(
         label: effectiveRemoveLabel,
         button: true,
         container: true,
-        child: InkWell(
-          onTap: onRemove,
-          borderRadius: BorderRadius.circular(CoreSpacing.space6),
+        child: _WholeChipRemoveTarget(
+          radius: chipRadius,
+          onRemove: remove,
           // The whole chip is the tap target here, so it carries the 48 dp
           // Android/iOS minimum tap-target height itself rather than
           // inheriting it from the close icon's constraints.
@@ -159,6 +170,59 @@ class CoreInputChip extends StatelessWidget {
       label: label,
       container: true,
       child: chipBody,
+    );
+  }
+}
+
+class _WholeChipRemoveTarget extends StatefulWidget {
+  const _WholeChipRemoveTarget({
+    required this.radius,
+    required this.onRemove,
+    required this.child,
+  });
+
+  final BorderRadius radius;
+  final VoidCallback onRemove;
+  final Widget child;
+
+  @override
+  State<_WholeChipRemoveTarget> createState() => _WholeChipRemoveTargetState();
+}
+
+class _WholeChipRemoveTargetState extends State<_WholeChipRemoveTarget> {
+  bool _isPressed = false;
+
+  void _setPressed(bool isPressed) => setState(() => _isPressed = isPressed);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorsExtension.of(context);
+
+    // The library Press look (Figma "Tags With Remove, State=Press", as on
+    // CoreDateFilterChip): a white fill with a dark hairline while held.
+    return Material(
+      key: CoreInputChip.fillKey,
+      // Material would fade the border in over 200 ms while the fill flips at
+      // once; both change on the press frame instead.
+      animationDuration: Duration.zero,
+      color: _isPressed ? colors.pageBackground : colors.chipGrey,
+      shape: RoundedRectangleBorder(
+        borderRadius: widget.radius,
+        side: _isPressed
+            ? BorderSide(
+                color: colors.lineDarkOutline,
+                width: CoreStrokes.hairline,
+              )
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: widget.onRemove,
+        onHighlightChanged: _setPressed,
+        borderRadius: widget.radius,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: colors.transparent,
+        child: widget.child,
+      ),
     );
   }
 }

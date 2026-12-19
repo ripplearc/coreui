@@ -150,6 +150,11 @@ class BottomNavTab {
 /// ```
 
 class CoreBottomNavBar extends StatefulWidget {
+  /// Finds the layer the tab at [index] draws its pressed ink on. It sits
+  /// above the dark bar and the active pill, so the ink can be seen.
+  static Key tabInkLayerKey(int index) =>
+      ValueKey('core_bottom_nav_bar_tab_ink_layer_$index');
+
   /// The tabs rendered by the navigation bar.
   ///
   /// Must contain between 2 and 4 items; otherwise the widget asserts.
@@ -386,52 +391,57 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
         width: width,
         height: layout.tabHeight,
         padding: EdgeInsets.symmetric(horizontal: layout.tabInnerPad),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(layout.pillRadius),
-          onTap: () => widget.onTabSelected(index),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CoreIconWidget(
-                icon: widget.tabs[index].icon,
-                size: layout.iconSize,
-                color: isActive ? colors.iconDark : colors.iconGrayMid,
-              ),
-              Flexible(
-                child: AnimatedSwitcher(
-                  duration: widget.animationDuration,
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeOut,
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      for (final prev in previousChildren)
-                        Opacity(opacity: 0.2, child: prev),
-                      if (currentChild != null) currentChild,
-                    ],
-                  ),
-                  transitionBuilder: (child, anim) =>
-                      FadeTransition(opacity: anim, child: child),
-                  child: isActive
-                      ? Padding(
-                          key: ValueKey('active-$index'),
-                          padding: EdgeInsets.only(left: layout.iconLabelGap),
-                          child: Text(
-                            widget.tabs[index].label,
-                            maxLines: 1,
-                            overflow: TextOverflow.fade,
-                            softWrap: false,
-                            style: typography.bodySmallMedium.copyWith(
-                              fontSize: layout.labelFontSize,
-                              color: colors.textLink,
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(key: ValueKey('inactive')),
+        // On top of the dark bar and the pill, so the press can be seen.
+        child: Material(
+          key: CoreBottomNavBar.tabInkLayerKey(index),
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(layout.pillRadius),
+            onTap: () => widget.onTabSelected(index),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CoreIconWidget(
+                  icon: widget.tabs[index].icon,
+                  size: layout.iconSize,
+                  color: isActive ? colors.iconDark : colors.iconGrayMid,
                 ),
-              ),
-            ],
+                Flexible(
+                  child: AnimatedSwitcher(
+                    duration: widget.animationDuration,
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeOut,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        for (final prev in previousChildren)
+                          Opacity(opacity: 0.2, child: prev),
+                        if (currentChild != null) currentChild,
+                      ],
+                    ),
+                    transitionBuilder: (child, anim) =>
+                        FadeTransition(opacity: anim, child: child),
+                    child: isActive
+                        ? Padding(
+                            key: ValueKey('active-$index'),
+                            padding: EdgeInsets.only(left: layout.iconLabelGap),
+                            child: Text(
+                              widget.tabs[index].label,
+                              maxLines: 1,
+                              overflow: TextOverflow.fade,
+                              softWrap: false,
+                              style: typography.bodySmallMedium.copyWith(
+                                fontSize: layout.labelFontSize,
+                                color: colors.textLink,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('inactive')),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

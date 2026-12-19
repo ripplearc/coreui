@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -24,6 +25,33 @@ void main() {
       ),
     );
   }
+
+  testWidgets('pressing the picked tile draws ink above its fill',
+      (tester) async {
+    final colors = CoreTheme.light().coreColors;
+    await pumpTile(tester, isSelected: true);
+    final inkLayer = find.byKey(PreferenceOptionTile.inkLayerKey);
+    expect(inkLayer, paints..rrect(color: colors.backgroundBlueLight));
+    expect(
+      inkLayer,
+      isNot(paints
+        ..rrect(color: colors.backgroundBlueLight)
+        ..rrect()),
+    );
+
+    final gesture = await tester.startGesture(tester.getCenter(inkLayer));
+    await tester.pump(kPressTimeout);
+
+    expect(
+      inkLayer,
+      paints
+        ..rrect(color: colors.backgroundBlueLight)
+        ..rrect(),
+      reason: 'the press is drawn after, so on top of, the selected fill',
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('the label is rendered', (tester) async {
     await pumpTile(tester, isSelected: false);
