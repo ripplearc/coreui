@@ -25,7 +25,7 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `label` | `String` | Yes | The choice, e.g. `gal`. Wraps when long. |
-| `description` | `String?` | No | Supporting text at the end of the row, e.g. `Gallon`. Null or empty draws none. |
+| `description` | `String?` | No | Supporting text at the end of the row, e.g. `Gallon`. Null, empty or only spaces draws none. |
 | `selected` | `bool` | Yes | Whether this row is the current pick. |
 | `onSelected` | `VoidCallback` | Yes | Called on a tap, Enter or Space, also when the row is already selected. |
 | `enabled` | `bool` | No (default `true`) | A disabled row ignores taps and Tab skips it. |
@@ -45,11 +45,14 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 |---|---|
 | Default | no fill |
 | Selected | no fill; the radio fills and the label turns bold in the link colour |
-| Pressed | `backgroundGrayMid` fill |
+| Pressed | `backgroundGrayMid` fill, even across the row, with no ripple under the finger. A mouse hover adds no tint |
 | Keyboard focus | 2 dp `outlineFocus` ring just inside the row; a touch never shows it. The library draws no focused state; the ring is the one every coreui part uses (the same `RowFocus` part as `CoreCheckRowItem`) |
 | Disabled | both texts `textDisable`, the radio at 50 % opacity, no taps, not in the Tab order |
+| Disabled and selected | the filled radio in `textLink` at 50 % opacity, the label bold in `textDisable`; a screen reader reads it as checked and disabled. The library draws no frame for this case |
 
 The label keeps its own width, up to half of the space after the radio, and the description takes the rest, so a short code such as `yd³` leaves a long name on one line. Both wrap and never overflow, also at text scale 2.0 on a 320 dp screen.
+
+A row with a description measures that half with a `LayoutBuilder`, so it cannot be placed inside an intrinsic-size parent such as `IntrinsicHeight` or `IntrinsicWidth`: it throws there. A row without a description has no `LayoutBuilder`.
 
 ## Accessibility
 
