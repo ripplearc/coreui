@@ -38,7 +38,7 @@ Changed interactive files under `lib/src/components/`, and their tests at `test/
 
 All a11y tests use **`test/utils/a11y_guidelines.dart`**:
 
-- `setupA11yTest(tester)` — sets the standard a11y surface size and restores it afterwards.
+- `setupA11yTest(tester)` — sets the test view to a 375 × 667 dp phone at 2x (the view itself, not only the drawn surface, so a target past the old 800 × 600 view edge is still checked) and resets it afterwards.
 - `expectMeetsTapTargetAndLabelGuidelines(tester, finder)` — Android + iOS tap target, labeled tap target, text contrast.
 - `expectMeetsTapTargetAndLabelGuidelinesForEachTheme(tester, buildWidget, finder)` — the same checks in `CoreTheme.light()` and `CoreTheme.dark()`.
 
