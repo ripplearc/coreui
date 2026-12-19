@@ -18,6 +18,7 @@ import 'package:example/screens/list_row_showcase_screen.dart';
 import 'package:example/screens/loading_indicator_showcase_screen.dart';
 import 'package:example/screens/multi_select_sheet_showcase_screen.dart';
 import 'package:example/screens/number_keypad_showcase_screen.dart';
+import 'package:example/screens/option_row_showcase_screen.dart';
 import 'package:example/screens/preferences_sheet_showcase_screen.dart';
 import 'package:example/screens/quick_sheet_showcase_screen.dart';
 import 'package:example/screens/search/search_row_item_screen.dart';
@@ -219,6 +220,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'List Row Component',
                 const ListRowShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Option Row Component',
+                const OptionRowShowcaseScreen(),
               ),
               const SizedBox(height: CoreSpacing.space4),
               _buildShowcaseButton(
