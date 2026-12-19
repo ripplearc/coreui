@@ -33,7 +33,8 @@ class CoreListRow extends StatelessWidget {
   final String? unit;
 
   /// Optional second line under [value], end-aligned with it, e.g. the price
-  /// per unit `$0.13/ft²`. Ignored without [value]; null or empty shows none.
+  /// per unit `$0.13/ft²`. Ignored without [value]; null, empty or only
+  /// whitespace shows none.
   final String? valueSubtitle;
 
   /// Whether this row is the current pick. Only [CoreListRow.selectable] rows
@@ -99,10 +100,15 @@ class CoreListRow extends StatelessWidget {
   static const _valueMaxWidthFactor = 0.5;
   static const double _textLineGap = 2;
 
+  String? get _shownValueSubtitle {
+    final line = valueSubtitle;
+    if (value == null || line == null || line.trim().isEmpty) return null;
+    return line;
+  }
+
   String get _defaultSemanticLabel {
     final valueText = [value, if (value != null) unit].nonNulls.join(' ');
-    final valueSecondLine = value == null ? null : valueSubtitle;
-    return [title, subtitle, valueText, valueSecondLine]
+    return [title, subtitle, valueText, _shownValueSubtitle]
         .nonNulls
         .where((text) => text.isNotEmpty)
         .join('. ');
@@ -165,7 +171,7 @@ class CoreListRow extends StatelessWidget {
     AppTypographyExtension typography,
   ) {
     final unitValue = unit;
-    final secondLine = valueSubtitle;
+    final secondLine = _shownValueSubtitle;
     final valueLine = Text.rich(
       TextSpan(
         text: value,
@@ -185,7 +191,7 @@ class CoreListRow extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.only(left: CoreSpacing.space3),
-      child: secondLine == null || secondLine.isEmpty
+      child: secondLine == null
           ? valueLine
           : Column(
               crossAxisAlignment: CrossAxisAlignment.end,
