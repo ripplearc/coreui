@@ -19,6 +19,7 @@ class CoreCheckRowItem extends StatelessWidget {
   final String title;
 
   /// Optional secondary line shown below [title] (e.g. an email address).
+  /// Null, empty or only spaces draws no second line.
   final String? subtitle;
 
   /// Whether the row is currently checked.
@@ -95,6 +96,11 @@ class CoreCheckRowItem extends StatelessWidget {
 
   static const double _rowRadius = CoreSpacing.space12;
 
+  String? get _shownSubtitle {
+    final text = subtitle;
+    return text == null || text.trim().isEmpty ? null : text;
+  }
+
   /// Derives the displayed initial: first character of the first
   /// whitespace-delimited token, uppercased. Blank names yield an empty string.
   static String initialFor(String name) {
@@ -164,7 +170,7 @@ class CoreCheckRowItem extends StatelessWidget {
       style: enabled ? titleStyle : titleStyle.copyWith(color: colors.textDisable),
     );
 
-    final subtitleValue = subtitle;
+    final subtitleValue = _shownSubtitle;
     if (subtitleValue == null) {
       return titleText;
     }
@@ -239,7 +245,9 @@ class CoreCheckRowItem extends StatelessWidget {
 
     return Semantics(
       label: semanticLabel ??
-          (_isCheckRow && subtitle != null ? '$title, $subtitle' : title),
+          (_isCheckRow && _shownSubtitle != null
+              ? '$title, $_shownSubtitle'
+              : title),
       button: true,
       enabled: enabled,
       checked: selected,

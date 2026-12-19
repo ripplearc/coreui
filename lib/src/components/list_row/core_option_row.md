@@ -50,7 +50,7 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 | Disabled | both texts `textDisable`, the radio at 50 % opacity, no taps, not in the Tab order |
 | Disabled and selected | the filled radio in `textLink` at 50 % opacity, the label bold in `textDisable`; a screen reader reads it as checked and disabled. The library draws no frame for this case |
 
-The label keeps its own width, up to half of the space after the radio, and the description takes the rest, so a short code such as `yd³` leaves a long name on one line. Both wrap and never overflow, also at text scale 2.0 on a 320 dp screen.
+The label keeps its own width, up to half of the space after the radio, and the description takes the rest, so a short code such as `yd³` leaves a long name on one line. Both wrap without overflow on a 320 dp screen, also at text scale 2.0. A row narrower than about 100 dp has no room for its gaps and overflows.
 
 A row with a description measures that half with a `LayoutBuilder`, so it cannot be placed inside an intrinsic-size parent such as `IntrinsicHeight` or `IntrinsicWidth`: it throws there. A row without a description has no `LayoutBuilder`.
 
