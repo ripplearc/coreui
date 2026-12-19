@@ -10,7 +10,7 @@
 
 Design: Figma [List item set](https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/?node-id=62505-74872) (`62505:74872`). The plain row is its Recent row; `.selectable` is its Result row ([Selected, `66337:154975`](https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/?node-id=66337-154975)); `.action` is its [Action row](https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/?node-id=66337-154216) (`66337:154216`).
 
-The value takes at most half the row and shrinks rather than overflow; the title wraps. The row pads its content by `CoreSpacing.space2` (8 dp) on each side and is at least 48 dp tall. The list around it supplies the page inset.
+The value takes at most half the row and shrinks rather than overflow; the title wraps. An optional `valueSubtitle` adds a second line under the value, end-aligned with it, such as the price per ft² in the storyboard's sample rows (CUJ 4 "4 · Look up a rate"). The value column and the title column are centred on each other, so when both have two lines the price sits on the title line and the second value line on the subtitle line. The row pads its content by `CoreSpacing.space2` (8 dp) on each side and is at least 48 dp tall. The list around it supplies the page inset.
 
 ## Usage
 
@@ -34,6 +34,17 @@ CoreListRow.selectable(
   onTap: () => setState(() => picked = rate),
 )
 
+// Second value line: the price per unit under the price
+CoreListRow.selectable(
+  title: 'ProClassic interior',
+  subtitle: 'Sherwin-Williams · covers ~400 ft²/gal',
+  value: r'$52.00',
+  unit: '/gal',
+  valueSubtitle: r'$0.13/ft²',
+  selected: picked == rate,
+  onTap: () => setState(() => picked = rate),
+)
+
 // Action
 CoreListRow.action(
   icon: CoreIcons.add,
@@ -47,13 +58,14 @@ CoreListRow.action(
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `title` | `String` | Yes | Primary text, e.g. an item name. Wraps when long. |
-| `subtitle` | `String?` | No | Secondary line under `title`. Not on `.action`. |
+| `subtitle` | `String?` | No | Secondary line under `title`. Null, empty or only whitespace shows no line. Not on `.action`. |
 | `value` | `String?` | No | Value at the end of the row, already formatted, e.g. `$145.00`. Not on `.action`. |
 | `unit` | `String?` | No | Smaller text after `value`, e.g. `/day`. Ignored without `value`. Not on `.action`. |
+| `valueSubtitle` | `String?` | No | Second line under `value`, end-aligned with it, e.g. `$0.13/ft²`. Ignored without `value`; null, empty or only whitespace shows no line. Not on `.action`. |
 | `selected` | `bool` | `.selectable` only | Whether this row is the current pick. |
 | `icon` | `CoreIconData` | `.action` only | The leading icon. |
 | `onTap` | `VoidCallback?` | `.action` only | Called when the row is tapped. Null disables the row. |
-| `semanticLabel` | `String?` | No | Screen-reader label. Defaults to the visible texts joined by `. `, e.g. `Scissor lift — 19ft. Used last week. $120.00 /day`. A screen reader may say "slash day"; pass e.g. `120 dollars per day` to avoid it. |
+| `semanticLabel` | `String?` | No | Screen-reader label. Defaults to the visible texts joined by `. `, e.g. `Scissor lift — 19ft. Used last week. $120.00 /day`, with `valueSubtitle` last. A screen reader may say "slash day"; pass e.g. `120 dollars per day` to avoid it. |
 
 ## Styling
 
@@ -63,11 +75,12 @@ CoreListRow.action(
 | Subtitle | `bodySmallRegular` | `textBody` |
 | Value | `bodyLargeSemiBold` | `textHeadline` |
 | Unit | `bodySmallRegular` | `textBody` |
+| Value second line | `bodySmallSemiBold`, 2 dp under the value, end-aligned | `textBody` |
 | Leading icon | 20 dp, then a 12 dp gap | `iconDark` |
 | Selected fill | radius 12 dp | `backgroundBlueLight` |
 | Ink ripple | radius 12 dp | — |
 
-The 2 dp gap between title and subtitle comes from the storyboard; `CoreSpacing` has no step that small.
+The 2 dp gaps between title and subtitle and between value and its second line come from the storyboard (`.cs` and `.ceff`); `CoreSpacing` has no step that small.
 
 ## Accessibility
 

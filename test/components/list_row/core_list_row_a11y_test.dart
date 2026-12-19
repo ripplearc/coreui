@@ -28,6 +28,15 @@ void main() {
         selected: true,
         onTap: () {},
       ),
+      'value second line': CoreListRow.selectable(
+        title: 'ProClassic interior',
+        subtitle: 'Sherwin-Williams',
+        value: r'$52.00',
+        unit: '/gal',
+        valueSubtitle: r'$0.13/ft²',
+        selected: true,
+        onTap: () {},
+      ),
       'action': CoreListRow.action(
         icon: CoreIcons.add,
         title: 'New equipment cost',
