@@ -31,6 +31,7 @@ import 'package:example/screens/suggestion_area_showcase_screen.dart';
 import 'package:example/screens/switch_showcase_screen.dart';
 import 'package:example/screens/tabs_showcase_screen.dart';
 import 'package:example/screens/text_field_showcase_screen.dart';
+import 'package:example/screens/text_link_showcase_screen.dart';
 import 'package:example/screens/toast_showcase_screen.dart';
 import 'package:example/screens/tooltip_showcase_screen.dart';
 import 'package:example/screens/underline_text_field_showcase_screen.dart';
@@ -285,6 +286,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'Inline Error Row Component',
                 const InlineErrorRowShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Text Link Component',
+                const TextLinkShowcaseScreen(),
               ),
               // Add more component showcases here as they become available
             ],
