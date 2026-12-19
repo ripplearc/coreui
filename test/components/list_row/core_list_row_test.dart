@@ -174,6 +174,32 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets(
+        'a whitespace-only subtitle draws no blank line and is not read',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpRow(
+        tester,
+        const CoreListRow(
+          title: 'Scissor lift — 19ft',
+          subtitle: '   ',
+          value: r'$120.00',
+          unit: '/day',
+        ),
+      );
+
+      expect(find.text('   '), findsNothing);
+      expect(
+        tester.getSize(find.byType(CoreListRow)).height,
+        CoreSpacing.space12,
+      );
+      expect(
+        tester.getSemantics(find.byType(CoreListRow)).label,
+        r'Scissor lift — 19ft. $120.00 /day',
+      );
+      handle.dispose();
+    });
+
     testWidgets('announces the semanticLabel in place of the texts',
         (tester) async {
       final handle = tester.ensureSemantics();

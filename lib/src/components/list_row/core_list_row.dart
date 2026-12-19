@@ -23,7 +23,8 @@ class CoreListRow extends StatelessWidget {
   /// Primary text, e.g. an item name.
   final String title;
 
-  /// Optional secondary line under [title], e.g. "Used last week".
+  /// Optional secondary line under [title], e.g. "Used last week". Null,
+  /// empty or only whitespace shows none.
   final String? subtitle;
 
   /// Optional value shown at the end of the row, e.g. `$145.00`.
@@ -100,6 +101,12 @@ class CoreListRow extends StatelessWidget {
   static const _valueMaxWidthFactor = 0.5;
   static const double _textLineGap = 2;
 
+  String? get _shownSubtitle {
+    final line = subtitle;
+    if (line == null || line.trim().isEmpty) return null;
+    return line;
+  }
+
   String? get _shownValueSubtitle {
     final line = valueSubtitle;
     if (value == null || line == null || line.trim().isEmpty) return null;
@@ -108,7 +115,7 @@ class CoreListRow extends StatelessWidget {
 
   String get _defaultSemanticLabel {
     final valueText = [value, if (value != null) unit].nonNulls.join(' ');
-    return [title, subtitle, valueText, _shownValueSubtitle]
+    return [title, _shownSubtitle, valueText, _shownValueSubtitle]
         .nonNulls
         .where((text) => text.isNotEmpty)
         .join('. ');
@@ -146,8 +153,8 @@ class CoreListRow extends StatelessWidget {
       title,
       style: typography.bodyLargeSemiBold.copyWith(color: titleColor),
     );
-    final subtitleValue = subtitle;
-    if (subtitleValue == null || subtitleValue.isEmpty) {
+    final subtitleValue = _shownSubtitle;
+    if (subtitleValue == null) {
       return titleText;
     }
     return Column(

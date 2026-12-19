@@ -60,7 +60,7 @@ CoreListRow.action(
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `title` | `String` | Yes | Primary text, e.g. an item name. Wraps when long. |
-| `subtitle` | `String?` | No | Secondary line under `title`. Not on `.action`. |
+| `subtitle` | `String?` | No | Secondary line under `title`. Null, empty or only whitespace shows no line. Not on `.action`. |
 | `value` | `String?` | No | Value at the end of the row, already formatted, e.g. `$145.00`. Not on `.action`. |
 | `unit` | `String?` | No | Smaller text after `value`, e.g. `/day`. Ignored without `value`. Not on `.action`. |
 | `valueSubtitle` | `String?` | No | Second line under `value`, end-aligned with it, e.g. `$0.13/ft²`. Ignored without `value`; null, empty or only whitespace shows no line. Not on `.action`. |
