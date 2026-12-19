@@ -22,7 +22,7 @@ It draws one of two parts of the Figma library:
 Both looks share the rest:
 
 - **Disabled** (`enabled: false`): the row ignores taps, Tab skips it, a screen reader reads it as disabled, and the name, second line and default initial use `textDisable`. A custom `leading` or `avatarTextColor` is not dimmed. The box keeps its look.
-- **Keyboard focus**: Tab reaches the row, Enter or Space toggles it, and a 2 dp `outlineFocus` ring is drawn just inside the row, following its radius. A touch never shows the ring. Neither library part draws a focused state; the ring is the one every coreui part uses.
+- **Keyboard focus**: Tab reaches the row, Enter or Space toggles it, and a 2 dp `outlineFocus` ring is drawn just inside the row, following its radius. A touch never shows the ring. Neither library part draws a focused state; the ring is the one every coreui part uses. The focus handling lives in the internal `RowFocus` part (`list_row/parts/row_focus.dart`).
 - `showDivider` exists only on `CoreCheckRowItem.checkRow`, so a Dropdown cell cannot be given a divider.
 
 ## Usage
