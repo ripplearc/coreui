@@ -220,6 +220,58 @@ void main() {
       expect(semantics.flagsCollection.isEnabled, ui.Tristate.isFalse);
     });
 
+    testWidgets(
+        'a screen reader tap on an enabled month arrow moves the month, and a '
+        'disabled arrow has no tap action', (WidgetTester tester) async {
+      await setTestViewport(tester);
+      await setupA11yTest(tester);
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            body: CoreDatePicker(
+              selectedDate: DateTime(2025, 8, 17),
+              today: DateTime(2025, 8, 5),
+              firstDate: DateTime(2025, 7, 1),
+              lastDate: DateTime(2025, 9, 30),
+              onDateChanged: (_) {},
+              onCancel: () {},
+              onConfirm: () {},
+            ),
+          ),
+        ),
+      );
+
+      bool hasTapAction(String label) => tester
+          .getSemantics(find.bySemanticsLabel(label))
+          .getSemanticsData()
+          .hasAction(ui.SemanticsAction.tap);
+
+      expect(find.textContaining('August'), findsOneWidget);
+      expect(hasTapAction('Previous month'), isTrue);
+      expect(hasTapAction('Next month'), isTrue);
+
+      // The last month: Next is disabled and has nothing to activate.
+      tester.semantics.tap(find.semantics.byLabel('Next month'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('September'), findsOneWidget);
+      expect(hasTapAction('Next month'), isFalse);
+      expect(hasTapAction('Previous month'), isTrue);
+
+      // Back twice to the first month: now Previous is the disabled one.
+      tester.semantics.tap(find.semantics.byLabel('Previous month'));
+      await tester.pumpAndSettle();
+      tester.semantics.tap(find.semantics.byLabel('Previous month'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('July'), findsOneWidget);
+      expect(hasTapAction('Previous month'), isFalse);
+      expect(hasTapAction('Next month'), isTrue);
+
+      handle.dispose();
+    });
+
     testWidgets('disabled out-of-range days are excluded from focus order',
         (WidgetTester tester) async {
       await setTestViewport(tester);

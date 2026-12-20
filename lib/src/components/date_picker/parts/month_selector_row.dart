@@ -49,6 +49,9 @@ class _MonthSelectorRow extends StatelessWidget {
                 label: previousMonthSemanticLabel,
                 button: true,
                 enabled: isPreviousEnabled,
+                // excludeSemantics drops the IconButton's tap action, so the
+                // node carries its own and a screen reader can change month.
+                onTap: isPreviousEnabled ? onPreviousMonth : null,
                 excludeSemantics: true,
                 child: CoreIconWidget(
                   icon: CoreIcons.arrowLeft,
@@ -62,6 +65,7 @@ class _MonthSelectorRow extends StatelessWidget {
                 label: nextMonthSemanticLabel,
                 button: true,
                 enabled: isNextEnabled,
+                onTap: isNextEnabled ? onNextMonth : null,
                 excludeSemantics: true,
                 child: CoreIconWidget(
                   icon: CoreIcons.arrowRight,
