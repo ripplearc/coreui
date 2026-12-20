@@ -219,7 +219,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
   }
 }
 
-class _TotalsRow extends StatelessWidget {
+class _TotalsRow extends StatefulWidget {
   final String estimateName;
   final String totalBeforeSuffix;
   final String totalAfter;
@@ -234,8 +234,33 @@ class _TotalsRow extends StatelessWidget {
     required this.afterStyle,
   });
 
+  @override
+  State<_TotalsRow> createState() => _TotalsRowState();
+}
+
+class _TotalsRowState extends State<_TotalsRow> {
   static const _afterMaxWidthFactor = 0.5;
   static const _suffixMaxWidthFactor = 0.7;
+
+  String get estimateName => widget.estimateName;
+  String get totalBeforeSuffix => widget.totalBeforeSuffix;
+  String get totalAfter => widget.totalAfter;
+  TextStyle get beforeStyle => widget.beforeStyle;
+  TextStyle get afterStyle => widget.afterStyle;
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_measureAgain);
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_measureAgain);
+    super.dispose();
+  }
+
+  void _measureAgain() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +273,7 @@ class _TotalsRow extends StatelessWidget {
         final fitsOnOneLine =
             afterWidth <= row.maxWidth * _afterMaxWidthFactor &&
                 suffixWidth <= beforeWidth * _suffixMaxWidthFactor;
-        return fitsOnOneLine ? _buildOneLine(row) : _buildStacked(row);
+        return fitsOnOneLine ? _buildOneLine(row) : _buildStacked(context, row);
       },
     );
   }
@@ -285,11 +310,20 @@ class _TotalsRow extends StatelessWidget {
     );
   }
 
-  Widget _buildStacked(BoxConstraints row) {
+  Widget _buildStacked(BuildContext context, BoxConstraints row) {
+    // A fresh DefaultTextStyle keeps the ambient style but drops an
+    // ancestor's maxLines, softWrap and overflow, so the line always wraps.
+    final ambient = DefaultTextStyle.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('$estimateName$totalBeforeSuffix', style: beforeStyle),
+        DefaultTextStyle(
+          style: ambient.style,
+          textAlign: ambient.textAlign,
+          textWidthBasis: ambient.textWidthBasis,
+          textHeightBehavior: ambient.textHeightBehavior,
+          child: Text('$estimateName$totalBeforeSuffix', style: beforeStyle),
+        ),
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: _ShrinkToFit(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -588,6 +589,175 @@ void main() {
       );
       expect(find.text('$name$suffix'), findsOneWidget);
       expect(drawnScale(tester, find.text('$name$suffix')), closeTo(1, 0.001));
+    });
+
+    testWidgets(
+        'a " total … →" of exactly 70% of what the new total leaves stays on '
+        'one line at full size', (tester) async {
+      // Only exact equality tells "at most 70%" from "under 70%", so walk the
+      // card widths next to the limit until (row - 8 - new total) * 0.7 is
+      // the suffix width to the last bit.
+      double? exactCardWidth(double suffixWidth, double afterWidth) {
+        final bits = ByteData(8);
+        final guess = suffixWidth / 0.7 + CoreSpacing.space2 + afterWidth + 30;
+        for (var i = 0; i < 400000; i++) {
+          bits.setFloat64(0, guess);
+          bits.setInt64(
+              0, bits.getInt64(0) + (i.isEven ? i ~/ 2 : -(i ~/ 2) - 1));
+          final cardWidth = bits.getFloat64(0);
+          final rest = cardWidth - 30 - CoreSpacing.space2 - afterWidth;
+          if (rest * 0.7 == suffixWidth) return cardWidth;
+        }
+        return null;
+      }
+
+      const after = r'$1,606.77';
+      for (final totalBefore in [r'$1,238.02', r'$1,238.0', r'$123.45']) {
+        final suffix = suffixFor(totalBefore);
+        await pumpAtContentWidth(
+          tester,
+          1000,
+          totalBeforeSuffix: suffix,
+          totalAfter: after,
+        );
+        final cardWidth = exactCardWidth(
+          tester.getSize(find.text(suffix)).width,
+          tester.getSize(find.text(after)).width,
+        );
+        if (cardWidth == null) continue;
+
+        await tester.pumpWidget(
+          buildTestApp(
+            SizedBox(
+              width: cardWidth,
+              child: CoreEstimateSummaryCard(
+                key: cardKey,
+                title: 'Adds to this estimate',
+                lineTotal: r'$1.00',
+                estimateName: name,
+                totalBeforeSuffix: suffix,
+                totalAfter: after,
+              ),
+            ),
+            theme: _withRoboto(CoreTheme.light()),
+          ),
+        );
+        expect(find.text(name), findsOneWidget, reason: suffix);
+        expect(drawnScale(tester, find.text(suffix)), 1, reason: suffix);
+        return;
+      }
+      fail('no card width puts the suffix at exactly 70% of the rest');
+    });
+
+    testWidgets(
+        'a font that changes while the card is open stacks the row instead '
+        'of shrinking a total', (tester) async {
+      const suffix = ' total  — →';
+      const after = r'$123,456,789.01';
+      final theme = CoreTheme.light().copyWith(
+        textTheme:
+            ThemeData.light().textTheme.apply(fontFamily: 'CardLateFace'),
+      );
+      Future<void> pumpAt(double contentWidth) => tester.pumpWidget(
+            buildTestApp(
+              SizedBox(
+                width: contentWidth + 30,
+                child: const CoreEstimateSummaryCard(
+                  key: cardKey,
+                  title: 'Adds to this estimate',
+                  lineTotal: r'$1.00',
+                  estimateName: name,
+                  totalBeforeSuffix: suffix,
+                  totalAfter: after,
+                ),
+              ),
+              theme: theme,
+            ),
+          );
+      Future<void> addFace(String file) => tester.runAsync(() async {
+            final bytes = await rootBundle.load('test/assets/fonts/$file');
+            await (FontLoader('CardLateFace')..addFont(Future.value(bytes)))
+                .load();
+          });
+
+      await addFace('Roboto-Regular.ttf');
+      await pumpAt(1000);
+      final contentWidth = 2 * tester.getSize(find.text(after)).width + 0.5;
+      await pumpAt(contentWidth);
+      expect(find.text(name), findsOneWidget);
+
+      // The bold face matches the new total's w600 better than the regular
+      // one, so the total grows past half the row without a rebuild.
+      await addFace('Roboto-Bold.ttf');
+      await tester.pump();
+
+      expect(
+        tester.getSize(find.text(after)).width,
+        greaterThan(contentWidth / 2),
+      );
+      expect(find.text('$name$suffix'), findsOneWidget);
+      expect(drawnScale(tester, find.text(after)), closeTo(1, 0.001));
+    });
+
+    testWidgets(
+        'the stacked line wraps whole under an ancestor DefaultTextStyle with '
+        'maxLines 1 or softWrap false', (tester) async {
+      for (final (setting, maxLines, softWrap) in [
+        ('maxLines 1', 1, null),
+        ('softWrap false', null, false),
+      ]) {
+        tester.view.physicalSize = const Size(640, 1800);
+        tester.view.devicePixelRatio = 2;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await tester.pumpWidget(
+          buildTestApp(
+            DefaultTextStyle.merge(
+              maxLines: maxLines,
+              softWrap: softWrap,
+              overflow: TextOverflow.ellipsis,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CoreSpacing.space5,
+                ),
+                child: CoreEstimateSummaryCard(
+                  key: cardKey,
+                  title: 'Adds to this estimate',
+                  lineTotal: r'$368.75',
+                  estimateName: name,
+                  totalBeforeSuffix: suffixFor(r'$1,238.02'),
+                  totalAfter: r'$1,606.77',
+                ),
+              ),
+            ),
+            theme: _withRoboto(CoreTheme.light()),
+          ),
+        );
+
+        final stacked = find.text(r'Bedroom 2 total  $1,238.02 →');
+        final paragraph = tester.renderObject<RenderParagraph>(stacked);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: setting);
+        expect(
+          paragraph.size.height,
+          greaterThan(paragraph.textScaler.scale(16) * 1.5),
+          reason: '$setting: more than one line',
+        );
+        expect(
+          paragraph
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: 0,
+                  extentOffset: paragraph.text.toPlainText().length,
+                ),
+              )
+              .map((box) => box.top)
+              .toSet()
+              .length,
+          greaterThanOrEqualTo(2),
+          reason: '$setting: the line wraps',
+        );
+      }
     });
 
     testWidgets(
