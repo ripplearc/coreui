@@ -73,7 +73,8 @@ class BottomNavTab {
 /// The bar scales its paddings, icon/label sizes, and pill dimensions from
 /// design ratios. Wrap in padding/margins that fit your app’s layout.
 /// An inactive tab is never narrower than 48 dp; on narrow screens the gaps
-/// and side padding shrink first, then the active pill.
+/// and side padding shrink first, then the active pill. A tab's whole slot
+/// takes the touch, and its press is drawn at the pill's height on every tab.
 ///
 /// ### Accessibility
 /// - Labels are text and respect text scaling.
@@ -390,57 +391,64 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
         curve: Curves.easeOut,
         width: width,
         height: layout.tabHeight,
-        padding: EdgeInsets.symmetric(horizontal: layout.tabInnerPad),
         // On top of the dark bar and the pill, so the press can be seen.
         child: Material(
           key: CoreBottomNavBar.tabInkLayerKey(index),
           type: MaterialType.transparency,
-          child: InkWell(
+          // The padding sits inside the InkWell, so the whole slot, at least
+          // 48 dp wide, takes the touch; the press is drawn at the pill's
+          // height, inside the bar, on every tab.
+          child: _PillHeightInkWell(
+            pillHeight: layout.pillHeight,
             borderRadius: BorderRadius.circular(layout.pillRadius),
             onTap: () => widget.onTabSelected(index),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CoreIconWidget(
-                  icon: widget.tabs[index].icon,
-                  size: layout.iconSize,
-                  color: isActive ? colors.iconDark : colors.iconGrayMid,
-                ),
-                Flexible(
-                  child: AnimatedSwitcher(
-                    duration: widget.animationDuration,
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeOut,
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      alignment: Alignment.centerLeft,
-                      children: [
-                        for (final prev in previousChildren)
-                          Opacity(opacity: 0.2, child: prev),
-                        if (currentChild != null) currentChild,
-                      ],
-                    ),
-                    transitionBuilder: (child, anim) =>
-                        FadeTransition(opacity: anim, child: child),
-                    child: isActive
-                        ? Padding(
-                            key: ValueKey('active-$index'),
-                            padding: EdgeInsets.only(left: layout.iconLabelGap),
-                            child: Text(
-                              widget.tabs[index].label,
-                              maxLines: 1,
-                              overflow: TextOverflow.fade,
-                              softWrap: false,
-                              style: typography.bodySmallMedium.copyWith(
-                                fontSize: layout.labelFontSize,
-                                color: colors.textLink,
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(key: ValueKey('inactive')),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: layout.tabInnerPad),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CoreIconWidget(
+                    icon: widget.tabs[index].icon,
+                    size: layout.iconSize,
+                    color: isActive ? colors.iconDark : colors.iconGrayMid,
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: AnimatedSwitcher(
+                      duration: widget.animationDuration,
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeOut,
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: Alignment.centerLeft,
+                        children: [
+                          for (final prev in previousChildren)
+                            Opacity(opacity: 0.2, child: prev),
+                          if (currentChild != null) currentChild,
+                        ],
+                      ),
+                      transitionBuilder: (child, anim) =>
+                          FadeTransition(opacity: anim, child: child),
+                      child: isActive
+                          ? Padding(
+                              key: ValueKey('active-$index'),
+                              padding:
+                                  EdgeInsets.only(left: layout.iconLabelGap),
+                              child: Text(
+                                widget.tabs[index].label,
+                                maxLines: 1,
+                                overflow: TextOverflow.fade,
+                                softWrap: false,
+                                style: typography.bodySmallMedium.copyWith(
+                                  fontSize: layout.labelFontSize,
+                                  color: colors.textLink,
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(key: ValueKey('inactive')),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -560,4 +568,22 @@ class _NavLayout {
     required this.iconLabelGap,
     required this.pillLeft,
   });
+}
+
+class _PillHeightInkWell extends InkWell {
+  const _PillHeightInkWell({
+    required this.pillHeight,
+    super.borderRadius,
+    super.onTap,
+    super.child,
+  });
+
+  final double pillHeight;
+
+  @override
+  RectCallback getRectCallback(RenderBox referenceBox) => () => Rect.fromCenter(
+        center: referenceBox.size.center(Offset.zero),
+        width: referenceBox.size.width,
+        height: pillHeight,
+      );
 }

@@ -10,6 +10,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../load_fonts.dart';
 import '../../utils/a11y_guidelines.dart';
+import '../../utils/press_pixels.dart';
 
 const _tabs = <BottomNavTab>[
   BottomNavTab(icon: CoreIcons.home, label: 'Home'),
@@ -62,6 +63,23 @@ Future<void> _mount(
     ),
   );
   await tester.pump();
+}
+
+(double, double) _pillTopAndBottomAtSlotCentre(BoundaryShot shot, Rect slot) {
+  // Every row whose colour at the slot's centre differs from the bar's, at the
+  // slot's top row, is the pill's, its anti-aliased edge rows included.
+  final halfPixel = 0.5 / shot.pixelRatio;
+  final x = slot.center.dx;
+  final bar = shot.argbAt(Offset(x, slot.top + halfPixel));
+  var top = slot.top + halfPixel;
+  while (shot.argbAt(Offset(x, top)) == bar) {
+    top += 2 * halfPixel;
+  }
+  var bottom = slot.bottom - halfPixel;
+  while (shot.argbAt(Offset(x, bottom)) == bar) {
+    bottom -= 2 * halfPixel;
+  }
+  return (top - halfPixel, bottom + halfPixel);
 }
 
 void main() {
@@ -157,7 +175,7 @@ void main() {
       int? tapped;
       await _mount(tester, selectedIndex: 0, onTabSelected: (i) => tapped = i);
 
-      await tester.tap(find.byType(InkWell).at(2));
+      await tester.tap(find.byKey(CoreBottomNavBar.tabInkLayerKey(2)));
       await tester.pumpAndSettle();
 
       expect(tapped, 2);
@@ -181,6 +199,108 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
       });
+    }
+
+    // Each tab's slot is at least 48 dp wide; the whole slot takes the touch,
+    // not only the part inside its padding.
+    for (var index = 0; index < _tabs.length; index++) {
+      testWidgets('a tap 1 dp inside either edge of tab $index selects it',
+          (tester) async {
+        tester.view.devicePixelRatio = 2;
+        tester.view.physicalSize = const Size(750, 1334);
+        addTearDown(tester.view.reset);
+        final tapped = <int>[];
+        await _mount(tester, selectedIndex: 1, onTabSelected: tapped.add);
+        final slot = tester.getRect(find.bySemanticsLabel(_tabs[index].label));
+        expect(
+          slot.width,
+          greaterThanOrEqualTo(
+              kMinInteractiveDimension - precisionErrorTolerance),
+        );
+
+        await tester.tapAt(slot.centerLeft + const Offset(1, 0));
+        await tester.tapAt(slot.centerRight - const Offset(1, 0));
+        await tester.pump();
+
+        expect(tapped, [index, index]);
+      });
+    }
+
+    // The slot is taller than the pill, and the whole slot takes the touch,
+    // but the press is drawn at the pill's height on every tab, so it stays
+    // inside the bar's visible shape.
+    for (final tabs in [_tabs2, _tabs.sublist(0, 3), _tabs]) {
+      for (final MapEntry(key: themeName, value: theme) in {
+        'light': CoreTheme.light(),
+        'dark': CoreTheme.dark(),
+      }.entries) {
+        for (final index in {0, 1, tabs.length - 1}) {
+          testWidgets(
+              'holding tab $index of ${tabs.length} draws its press only at '
+              "the pill's height, $themeName", (tester) async {
+            tester.view.devicePixelRatio = 2;
+            tester.view.physicalSize = const Size(750, 1334);
+            addTearDown(tester.view.reset);
+            const shotKey = Key('bottom_nav_shot');
+            await tester.pumpWidget(
+              RepaintBoundary(
+                key: shotKey,
+                child: MaterialApp(
+                  theme: theme,
+                  home: Scaffold(
+                    body: Center(
+                      child: CoreBottomNavBar(
+                        tabs: tabs,
+                        selectedIndex: 1,
+                        onTabSelected: (_) {},
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            final shot = find.byKey(shotKey);
+            final atRest = await BoundaryShot.take(tester, shot);
+            final (pillTop, pillBottom) = _pillTopAndBottomAtSlotCentre(
+              atRest,
+              tester.getRect(find.byKey(CoreBottomNavBar.tabInkLayerKey(1))),
+            );
+            final slot = tester
+                .getRect(find.byKey(CoreBottomNavBar.tabInkLayerKey(index)));
+            expect(pillBottom - pillTop, lessThan(slot.height - 4),
+                reason: 'the pill is shorter than the slot');
+
+            final gesture = await tester.startGesture(slot.center);
+            var changed = 0;
+            for (final step in [0, 50, 50, 100, 100]) {
+              await tester.pump(Duration(milliseconds: step));
+              final held = await BoundaryShot.take(tester, shot);
+              final pressed = held.changedFrom(atRest);
+              changed += pressed.length;
+              // A pixel on the slot's edge is anti-aliased: it counts as
+              // inside when any part of it is inside.
+              final halfPixel = 0.5 / held.pixelRatio;
+              final outside = pressed
+                  .where((p) =>
+                      p.dy < pillTop ||
+                      p.dy > pillBottom ||
+                      p.dx + halfPixel < slot.left ||
+                      p.dx - halfPixel > slot.right)
+                  .toList();
+              expect(
+                outside,
+                isEmpty,
+                reason: '${outside.length} px drawn above or below the pill '
+                    'rows ($pillTop to $pillBottom) or outside the slot',
+              );
+            }
+            expect(changed, greaterThan(0), reason: 'the press shows');
+            await gesture.up();
+            await tester.pumpAndSettle();
+          });
+        }
+      }
     }
 
     testWidgets('trailing action button invokes callback', (tester) async {
@@ -207,7 +327,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.byType(InkWell).at(1));
+      await tester.tap(find.byKey(CoreBottomNavBar.tabInkLayerKey(1)));
       await tester.pumpAndSettle();
 
       expect(tapped, 1);
