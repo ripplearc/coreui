@@ -55,26 +55,63 @@ class _DayCell extends StatelessWidget {
       button: true,
       selected: isSelected,
       enabled: isEnabled,
+      // excludeSemantics drops the InkResponse's tap, so the node carries
+      // its own: a screen reader can pick the day, and the tap target
+      // guidelines check it.
+      onTap: isEnabled ? onTap : null,
       excludeSemantics: true,
       child: Material(
         key: CoreDatePicker.dayInkLayerKey(dayValue),
-        color: colors.transparent,
-        shape: const CircleBorder(),
-        // Ink, not a Container: the fill goes on the Material, and the press
-        // ink is added after it, so the press shows on the selected day too.
-        // The InkWell sits outside the Ink, because Ink pads its child by
-        // today's 1 dp ring and the ring's edge would stop taking the tap.
-        child: InkWell(
-          onTap: isEnabled ? onTap : null,
-          customBorder: const CircleBorder(),
-          child: Ink(
-            width: _cellSize,
-            height: _cellSize,
-            decoration: decoration,
-            child: Center(child: Text('$dayValue', style: textStyle)),
-          ),
+        type: MaterialType.transparency,
+        // The whole grid slot takes the tap; the circle is drawn inside it,
+        // 4 dp in from the slot's shorter side, so 40 dp across in the grid's
+        // 48 dp rows.
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final diameter =
+                constraints.biggest.shortestSide - 2 * CoreSpacing.space1;
+            // The whole slot takes the tap, and the press is clipped to the
+            // circle: unclipped, Android's splash grows past it into the slot
+            // and the next day. It sits outside the Ink: Ink pads its child by
+            // today's 1 dp ring. The fill is Ink, not a Container, so the press
+            // ink is drawn after it and shows on the selected day too.
+            return _CircleClippedInkResponse(
+              diameter: diameter,
+              onTap: isEnabled ? onTap : null,
+              child: Center(
+                child: Ink(
+                  width: diameter,
+                  height: diameter,
+                  decoration: decoration,
+                  child: Center(child: Text('$dayValue', style: textStyle)),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+class _CircleClippedInkResponse extends InkResponse {
+  const _CircleClippedInkResponse({
+    required this.diameter,
+    super.onTap,
+    super.child,
+  }) : super(
+          containedInkWell: true,
+          highlightShape: BoxShape.circle,
+          customBorder: const CircleBorder(),
+          radius: diameter / 2,
+        );
+
+  final double diameter;
+
+  @override
+  RectCallback getRectCallback(RenderBox referenceBox) => () => Rect.fromCenter(
+        center: referenceBox.size.center(Offset.zero),
+        width: diameter,
+        height: diameter,
+      );
 }

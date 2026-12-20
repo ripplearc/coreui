@@ -116,14 +116,7 @@ class _CalendarGrid extends StatelessWidget {
                     );
                   }
 
-                  return Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(CoreSpacing.space1),
-                        child: cell,
-                      ),
-                    ),
-                  );
+                  return Expanded(child: cell);
                 }, growable: false),
               ),
             ),

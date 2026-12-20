@@ -55,8 +55,9 @@ A static helper that presents `CoreDatePicker` inside a rounded dialog and manag
 - Days outside `[firstDate, lastDate]` are rendered disabled and are not tappable.
 - The month selector's previous/next arrows disable themselves once navigating further would only reveal entirely out-of-range months.
 - "Today" (independent of selection) is rendered with a highlighted outline; the selected day is rendered as a filled circle.
+- A day's tap area is its whole grid slot: 48 dp tall and a seventh of the grid wide. The circle is drawn inside it, 4 dp in from the slot's shorter side, so 40 dp across in the 48 dp rows. The press is clipped to the circle, so it does not spread into the slot or the next day. In `show()`'s dialog the slot is 48.6 dp wide on a 412 dp screen, but 43.3 dp on a 375 dp screen and 41.1 dp on a 360 dp screen, where seven 48 dp days do not fit.
 - `dateLabelBuilder`, `monthLabelBuilder`, and `weekdayLabels` allow full localization of all date text without subclassing.
 
 ## Accessibility
 
-Each day cell exposes a `Semantics(button: true, selected: ...)` node with a full date label (via `MaterialLocalizations.formatFullDate`), and the previous/next month controls expose their own semantic labels via `previousMonthSemanticLabel`/`nextMonthSemanticLabel`.
+Each day cell exposes a `Semantics(button: true, selected: ...)` node with a full date label (via `MaterialLocalizations.formatFullDate`) and a tap action, so a screen reader can pick the day, and the previous/next month controls expose their own semantic labels via `previousMonthSemanticLabel`/`nextMonthSemanticLabel`.
