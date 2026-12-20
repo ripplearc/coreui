@@ -11,11 +11,16 @@ void main() {
   const label = 'Searching';
 
   /// The bar with less motion, so pumpAndSettle in the shared helper can
-  /// settle: a running bar never does.
+  /// settle: a running bar never does. It is 320 dp wide, so it stays off
+  /// the screen edge: the shared tap target check skips a node that touches
+  /// the edge, and would pass a 4 dp tap target on a full-width bar.
   Widget stillBar() => Builder(
         builder: (context) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: const CoreProgressBar(semanticLabel: label),
+          child: const SizedBox(
+            width: 320,
+            child: CoreProgressBar(semanticLabel: label),
+          ),
         ),
       );
 

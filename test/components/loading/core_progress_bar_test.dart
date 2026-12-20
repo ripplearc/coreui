@@ -407,7 +407,9 @@ void main() {
     final created = <Object>{};
     final disposed = <Object>{};
     void record(ObjectEvent event) {
-      if (event is ObjectCreated && event.className == 'CurvedAnimation') {
+      if (event is ObjectCreated &&
+          (event.className == 'AnimationController' ||
+              event.className == 'CurvedAnimation')) {
         created.add(event.object);
       } else if (event is ObjectDisposed) {
         disposed.add(event.object);
@@ -421,7 +423,8 @@ void main() {
     await tester.pump(quarterSweep);
     await tester.pumpWidget(buildTestApp(const SizedBox(), theme: light));
 
-    expect(created, hasLength(1), reason: 'the bar curves its sweep once');
+    expect(created, hasLength(2),
+        reason: 'the bar makes one controller and one curve');
     expect(created.difference(disposed), isEmpty);
   });
 
@@ -526,7 +529,11 @@ void main() {
         theme: light,
       ));
 
-      expect(tester.takeException(), isA<AssertionError>());
+      expect(
+        tester.takeException(),
+        isA<AssertionError>().having((e) => e.message, 'message',
+            'CoreProgressBar needs a semanticLabel a screen reader can say.'),
+      );
     });
   }
 }
