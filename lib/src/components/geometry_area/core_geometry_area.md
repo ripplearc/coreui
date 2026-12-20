@@ -174,5 +174,7 @@ CoreGeometryArea(
 
 `CoreGeometryArea` is built with a11y as a primary consideration:
 - **Semantic Grouping**: The widget hierarchy explicitly merges and announces logical groups of data (e.g. Dimensions lists) so screen readers present them cohesively.
-- **Interactive Semantics**: The toggle, view all text, and add buttons specify `button: true` semantics, ensuring talkback accurately announces their interaction capability.
+- **Interactive Semantics**: The toggle, view all text, and add buttons specify `button: true` semantics and carry their own tap action, so a screen reader announces them and can activate them.
+- **Header actions**: The expand/collapse toggle, "View all" and "Add size" are 48 dp tall tap targets, so the dimensions header is 48 dp tall and the attachments title row is 48 dp tall when "View all" shows. Each shows a press inside its box, takes keyboard focus with Tab, and Enter activates it.
+- **No `Material` above**: The area paints its page colour on its own `Material`, so its text keeps its style and its presses show wherever it is placed.
 - **Action Exclusions**: Purely visual decorative elements like the expand chevron explicitly declare `excludeFromSemantics: true` to minimize auditory clutter.

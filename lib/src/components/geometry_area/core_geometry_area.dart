@@ -11,6 +11,7 @@ import '../../../ripplearc_coreui.dart';
 part 'parts/attachments_section.dart';
 part 'parts/dimension_card.dart';
 part 'parts/dimensions_section.dart';
+part 'parts/header_action.dart';
 part 'parts/table_sizes/size_card.dart';
 part 'parts/table_sizes/sizes_header.dart';
 part 'parts/table_sizes/sizes_table.dart';
@@ -441,7 +442,9 @@ class CoreGeometryArea extends StatelessWidget {
       'declares ${tables.map((table) => table.id).toList()}.',
     );
 
-    return Container(
+    // A Material, not a Container, paints the page colour, so the area's text
+    // has a style and its ink a surface even with no Material above it.
+    return Material(
       color: colors.pageBackground,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
