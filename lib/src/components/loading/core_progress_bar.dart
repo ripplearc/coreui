@@ -53,7 +53,7 @@ class _CoreProgressBarState extends State<CoreProgressBar>
     vsync: this,
     duration: _sweepDuration,
   );
-  late final Animation<double> _sweep = CurvedAnimation(
+  late final CurvedAnimation _sweep = CurvedAnimation(
     parent: _controller,
     curve: Curves.easeInOut,
   );
@@ -70,6 +70,7 @@ class _CoreProgressBarState extends State<CoreProgressBar>
 
   @override
   void dispose() {
+    _sweep.dispose();
     _controller.dispose();
     super.dispose();
   }

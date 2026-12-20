@@ -64,8 +64,9 @@ is; the moving segment carries the meaning.
 - **Direction**: the sweep starts at the reading start, so it runs from the right in a right-to-left layout.
 - **Less motion**: when the platform asks for less motion (`MediaQuery.disableAnimationsOf`), the segment stands still at
   the start of the bar. It runs again when motion comes back.
-- **Hidden routes**: under `TickerMode(enabled: false)` (for example, a route that is covered) the sweep pauses.
-- **Removing it**: removing the bar stops its animation. Nothing keeps running.
+- **Hidden routes**: under `TickerMode(enabled: false)` the sweep pauses. Flutter turns tickers off when an opaque page
+  is pushed over the bar's route. A dialog over it leaves them on, so the bar keeps running under a dialog.
+- **Removing it**: removing the bar stops its animation and disposes it. Nothing keeps running.
 - **Taps**: the bar takes no taps and no focus. A tap on it reaches the widget under it.
 - **Width**: the bar needs a bounded width (a `Column` with `stretch`, a `SizedBox`, or an `Expanded` in a `Row`). In an
   unbounded `Row` it cannot fill the width and throws, like any full-width part.
@@ -77,7 +78,7 @@ The bar is one semantics node with `semanticLabel`. It has no actions and no foc
 ## Tests
 
 - `test/components/loading/core_progress_bar_test.dart`: size, colours, the sweep and its easing, RTL, less motion,
-  `TickerMode`, removal, theme switch, repaints of the still bar, taps, odd parents and the label assert.
+  `TickerMode`, an opaque page and a dialog over it, removal and dispose, theme switch, repaints of the still bar, taps, odd parents and the label assert.
 - `test/components/loading/core_progress_bar_a11y_test.dart`: one labelled node and the shared guidelines in both themes.
 - `test/components/loading/core_progress_bar_contrast_test.dart`: 3:1 for the segment, from the painted pixels.
 - `test/components/loading/core_progress_bar_golden_test.dart`: running, still, RTL, and over kept rows, light and dark.

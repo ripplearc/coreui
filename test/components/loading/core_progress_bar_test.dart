@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -378,6 +379,56 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('removing the bar disposes every animation it created',
+      (tester) async {
+    await tester.pumpWidget(buildTestApp(const SizedBox(), theme: light));
+    final created = <Object>{};
+    final disposed = <Object>{};
+    void record(ObjectEvent event) {
+      if (event is ObjectCreated && event.className == 'CurvedAnimation') {
+        created.add(event.object);
+      } else if (event is ObjectDisposed) {
+        disposed.add(event.object);
+      }
+    }
+
+    FlutterMemoryAllocations.instance.addListener(record);
+    addTearDown(() => FlutterMemoryAllocations.instance.removeListener(record));
+
+    await tester.pumpWidget(buildTestApp(bar(), theme: light));
+    await tester.pump(quarterSweep);
+    await tester.pumpWidget(buildTestApp(const SizedBox(), theme: light));
+
+    expect(created, isNotEmpty, reason: 'the bar curves its sweep');
+    expect(created.difference(disposed), isEmpty);
+  });
+
+  testWidgets(
+      'pauses under an opaque page pushed over it, and keeps running under '
+      'a dialog', (tester) async {
+    await tester.pumpWidget(buildTestApp(bar(), theme: light));
+    final navigator =
+        Navigator.of(tester.element(find.byType(CoreProgressBar)));
+
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const SizedBox()));
+    await tester.pump();
+    await tester.pump(sweep);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(sweep);
+    expect(tester.hasRunningAnimations, isTrue);
+
+    showDialog<void>(
+      context: tester.element(find.byType(CoreProgressBar)),
+      builder: (_) => const SizedBox(),
+    );
+    await tester.pump();
+    await tester.pump(sweep);
+    expect(tester.hasRunningAnimations, isTrue);
   });
 
   testWidgets('colours follow a theme switch', (tester) async {
