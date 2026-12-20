@@ -16,6 +16,7 @@ class _SizeCard extends StatelessWidget {
     this.deleteSemanticsLabel,
     this.onEdit,
     this.onDelete,
+    this.onTap,
     this.isHighlighted = false,
   }) : assert(
           values.length == layout.columnWidths.length,
@@ -34,6 +35,7 @@ class _SizeCard extends StatelessWidget {
   final String? deleteSemanticsLabel;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onTap;
   final bool isHighlighted;
 
   static const _borderWidth = 1.5;
@@ -41,7 +43,6 @@ class _SizeCard extends StatelessWidget {
   /// Minimum tap-target edge for the row's action buttons. The table reserves
   /// this per button in its layout, so both must read the same value.
   static const double actionSize = CoreSpacing.space12;
-
 
   // A 48 dp box around a 20 px icon: the box is invisible and only sets the tap
   // target, which CoreIconWidget(onTap:) cannot do — it builds an IconButton
@@ -55,16 +56,13 @@ class _SizeCard extends StatelessWidget {
   }) {
     return Semantics(
       key: key,
+      container: true,
       button: true,
       label: semanticLabel,
-      // Without onTap here the node is a labelled button carrying no tap
-      // action, because excludeSemantics drops the GestureDetector's own node:
-      // a screen reader would announce the button but refuse to activate it.
-      onTap: onTap,
-      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        // The empty drag handler below is not a scroll a screen reader can use.
+        excludeFromSemantics: true,
         // Claims horizontal drags only when the row is dismissible, so a
         // sloppy swipe here cannot delete by gesture. This costs no scrolling:
         // on a dismissible row the Dismissible already consumes horizontal
@@ -72,16 +70,27 @@ class _SizeCard extends StatelessWidget {
         // the row body either — measured, not assumed. On a non-dismissible
         // row nothing is claimed and the table scrolls normally.
         onHorizontalDragStart: onDelete == null ? null : (_) {},
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: CoreSpacing.space12,
-            minHeight: CoreSpacing.space12,
-          ),
-          child: Center(
-            child: CoreIconWidget(
-              icon: icon,
-              size: CoreIconSize.size20,
-              color: color,
+        // Its own Material above the card's fill, so the press and keyboard
+        // focus show, as a circle in the 48 dp box.
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: CoreSpacing.space12,
+                  minHeight: CoreSpacing.space12,
+                ),
+                child: Center(
+                  child: CoreIconWidget(
+                    icon: icon,
+                    size: CoreIconSize.size20,
+                    color: color,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -93,85 +102,114 @@ class _SizeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
+    final cardRadius = BorderRadius.circular(CoreSpacing.space2);
+    // The fill is Ink on the card's own Material, so a press on the row is
+    // drawn above it; the drop highlight's border is drawn above both.
     return Container(
       margin: const EdgeInsets.symmetric(
         horizontal: CoreSpacing.space3,
         vertical: CoreSpacing.space1,
       ),
-      padding: const EdgeInsets.symmetric(vertical: CoreSpacing.space2),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? colors.backgroundGrayLight
-            : colors.buttonInverse,
-        borderRadius: BorderRadius.circular(CoreSpacing.space2),
+        borderRadius: cardRadius,
         boxShadow: CoreShadows.small,
-        border: isHighlighted
-            ? Border.all(color: colors.lineHighlight, width: _borderWidth)
-            : null,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          if (isReorderable)
-            ReorderableDragStartListener(
-              index: index,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.grab,
-                child: SizedBox(
-                  width: layout.leadingSpace - CoreSpacing.space4,
-                  child: Center(
-                    child: RotatedBox(
-                      quarterTurns: 1,
-                      child: CoreIconWidget(
-                        icon: CoreIcons.dragIndicator,
-                        size: CoreIconSize.size20,
-                        color: colors.lineDarkOutline,
-                        semanticLabel: dragHandleLabel,
-                      ),
-                    ),
-                  ),
-                ),
+      foregroundDecoration: isHighlighted
+          ? BoxDecoration(
+              borderRadius: cardRadius,
+              border: Border.all(
+                color: colors.lineHighlight,
+                width: _borderWidth,
               ),
             )
-          else
-            // Keeps the value columns aligned with the header, which always
-            // indents by the full leading space.
-            SizedBox(width: layout.leadingSpace - CoreSpacing.space4),
-          ...values.asMap().entries.map(
-                (entry) => Expanded(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: CoreSpacing.space1,
-                    ),
-                    child: Text(
-                      entry.value,
-                      style: typography.bodyMediumMedium.copyWith(
-                        color: colors.textDark,
+          : null,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? colors.backgroundGrayLight
+                : colors.buttonInverse,
+            borderRadius: cardRadius,
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: cardRadius,
+            // The pencil is the row's keyboard path, so the row adds no Tab
+            // stop of its own. An InkWell still tints itself while a child
+            // (the pencil or the trash) has focus, so its focus colour is
+            // clear: the focus look stays on that button.
+            canRequestFocus: false,
+            focusColor: colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: CoreSpacing.space2),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (isReorderable)
+                    ReorderableDragStartListener(
+                      index: index,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.grab,
+                        child: SizedBox(
+                          width: layout.leadingSpace - CoreSpacing.space4,
+                          child: Center(
+                            child: RotatedBox(
+                              quarterTurns: 1,
+                              child: CoreIconWidget(
+                                icon: CoreIcons.dragIndicator,
+                                size: CoreIconSize.size20,
+                                color: colors.lineDarkOutline,
+                                semanticLabel: dragHandleLabel,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
+                    )
+                  else
+                    // Keeps the value columns aligned with the header, which always
+                    // indents by the full leading space.
+                    SizedBox(width: layout.leadingSpace - CoreSpacing.space4),
+                  ...values.asMap().entries.map(
+                        (entry) => Expanded(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: CoreSpacing.space1,
+                            ),
+                            child: Text(
+                              entry.value,
+                              style: typography.bodyMediumMedium.copyWith(
+                                color: colors.textDark,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                  if (onEdit case final onEdit?)
+                    _actionButton(
+                      key: editButtonKey,
+                      icon: CoreIcons.edit,
+                      color: colors.textLink,
+                      semanticLabel: editSemanticsLabel,
+                      onTap: onEdit,
                     ),
-                  ),
-                ),
+                  if (onDelete case final onDelete?)
+                    _actionButton(
+                      key: deleteButtonKey,
+                      icon: CoreIcons.delete,
+                      color: colors.iconRed,
+                      semanticLabel: deleteSemanticsLabel,
+                      onTap: onDelete,
+                    ),
+                  SizedBox(width: layout.isScrollable ? 0 : CoreSpacing.space3),
+                ],
               ),
-          if (onEdit case final onEdit?)
-            _actionButton(
-              key: editButtonKey,
-              icon: CoreIcons.edit,
-              color: colors.textLink,
-              semanticLabel: editSemanticsLabel,
-              onTap: onEdit,
             ),
-          if (onDelete case final onDelete?)
-            _actionButton(
-              key: deleteButtonKey,
-              icon: CoreIcons.delete,
-              color: colors.iconRed,
-              semanticLabel: deleteSemanticsLabel,
-              onTap: onDelete,
-            ),
-          SizedBox(width: layout.isScrollable ? 0 : CoreSpacing.space3),
-        ],
+          ),
+        ),
       ),
     );
   }
