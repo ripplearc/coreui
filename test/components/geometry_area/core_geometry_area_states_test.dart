@@ -541,6 +541,67 @@ void main() {
         expect(cut(tester, 'Document'), isFalse);
       });
     }
+
+    testWidgets(
+        'Media and Document follow the reading direction, side by side and '
+        'stacked', (tester) async {
+      Widget inDirection(TextDirection direction) =>
+          Directionality(textDirection: direction, child: _area());
+
+      await _pump(tester, inDirection(TextDirection.ltr));
+      expect(
+        button(tester, 'Media').left,
+        lessThan(button(tester, 'Document').left),
+        reason: 'left to right: Media first, on the left',
+      );
+
+      await _pump(tester, inDirection(TextDirection.rtl));
+      final media = button(tester, 'Media');
+      final document = button(tester, 'Document');
+      expect(media.left, greaterThan(document.left),
+          reason: 'right to left: Media first, on the right');
+      expect(media.left - document.right, CoreSpacing.space4);
+
+      await _pump(tester, inDirection(TextDirection.rtl), textScale: 2);
+      expect(
+        button(tester, 'Media').top,
+        lessThan(button(tester, 'Document').top),
+        reason: 'stacked: Media above Document in either direction',
+      );
+      expect(button(tester, 'Media').width, button(tester, 'Document').width);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'the attachments row gives its size to a parent that asks first, '
+          'at text size $scale', (tester) async {
+        final area = CoreGeometryArea(
+          onMediaButtonPressed: () {},
+          onDocumentButtonPressed: () {},
+        );
+
+        await _pump(tester, area, textScale: scale);
+        final box =
+            tester.renderObject<RenderBox>(find.byType(CoreGeometryArea));
+        expect(box.getDryLayout(box.constraints), box.size,
+            reason: 'the dry layout matches the real one');
+        expect(box.getMinIntrinsicHeight(box.size.width), box.size.height);
+        expect(box.getMaxIntrinsicHeight(box.size.width), box.size.height);
+        expect(
+          box.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(box.getMaxIntrinsicWidth(double.infinity)),
+        );
+
+        for (final parent in <Widget Function(Widget)>[
+          (child) => IntrinsicHeight(child: child),
+          (child) => Center(child: IntrinsicWidth(child: child)),
+        ]) {
+          await _pump(tester, parent(area), textScale: scale);
+          expect(tester.takeException(), isNull);
+          expect(cut(tester, 'Media') || cut(tester, 'Document'), isFalse);
+        }
+      });
+    }
   });
 
   for (final scale in [1.5, 2.0]) {

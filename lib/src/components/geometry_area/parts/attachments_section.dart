@@ -104,14 +104,17 @@ class _SideBySideOrStacked extends MultiChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderSideBySideOrStacked(gap: gap);
+      _RenderSideBySideOrStacked(
+        gap: gap,
+        textDirection: Directionality.of(context),
+      );
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderSideBySideOrStacked renderObject,
   ) {
-    renderObject.gap = gap;
+    renderObject.textDirection = Directionality.of(context);
   }
 }
 
@@ -123,12 +126,17 @@ class _RenderSideBySideOrStacked extends RenderBox
         ContainerRenderObjectMixin<RenderBox, _SideBySideOrStackedParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox,
             _SideBySideOrStackedParentData> {
-  _RenderSideBySideOrStacked({required double gap}) : _gap = gap;
+  _RenderSideBySideOrStacked({
+    required this.gap,
+    required TextDirection textDirection,
+  }) : _textDirection = textDirection;
 
-  double _gap;
-  set gap(double value) {
-    if (value == _gap) return;
-    _gap = value;
+  final double gap;
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
     markNeedsLayout();
   }
 
@@ -150,44 +158,60 @@ class _RenderSideBySideOrStacked extends RenderBox
   }
 
   double _slotWidth(double width, int count) =>
-      count < 2 ? width : (width - _gap * (count - 1)) / count;
+      count < 2 ? width : (width - gap * (count - 1)) / count;
+
+  double _naturalWidth(RenderBox child) =>
+      child.getMaxIntrinsicWidth(double.infinity);
 
   bool _fitsSideBySide(double width) {
     final children = _children;
     final slot = _slotWidth(width, children.length);
-    return children.every(
-      (child) => child.getMaxIntrinsicWidth(double.infinity) <= slot,
-    );
+    return children.every((child) => _naturalWidth(child) <= slot);
   }
 
   Size _layout(BoxConstraints constraints, {required bool dry}) {
     final children = _children;
     final width = constraints.maxWidth;
-    final sideBySide = _fitsSideBySide(width);
-    final childWidth = sideBySide ? _slotWidth(width, children.length) : width;
-    final childConstraints = BoxConstraints.tightFor(width: childWidth);
+    // With no width to share, as when a parent asks for an intrinsic size,
+    // each button sits side by side at its own width.
+    final isBounded = width.isFinite;
+    final sideBySide = !isBounded || _fitsSideBySide(width);
+    final slot = isBounded ? _slotWidth(width, children.length) : 0.0;
+    final placed = <(RenderBox, double, double, double)>[];
     var x = 0.0;
     var y = 0.0;
     var rowHeight = 0.0;
     for (final child in children) {
+      final childWidth = !isBounded
+          ? _naturalWidth(child)
+          : sideBySide
+              ? slot
+              : width;
+      final childConstraints = BoxConstraints.tightFor(width: childWidth);
       final size = dry
           ? child.getDryLayout(childConstraints)
           : (child..layout(childConstraints, parentUsesSize: true)).size;
-      if (!dry) {
-        (child.parentData as _SideBySideOrStackedParentData).offset =
-            Offset(x, y);
-      }
+      placed.add((child, x, y, childWidth));
       if (sideBySide) {
-        x += childWidth + _gap;
+        x += childWidth + gap;
         rowHeight = math.max(rowHeight, size.height);
       } else {
-        y += size.height + _gap;
+        y += size.height + gap;
       }
     }
-    final height = sideBySide
-        ? rowHeight
-        : math.max(0.0, y - (children.isEmpty ? 0 : _gap));
-    return constraints.constrain(Size(width, height));
+    final gaps = children.isEmpty ? 0.0 : gap;
+    final usedWidth = isBounded ? width : math.max(0.0, x - gaps);
+    if (!dry) {
+      final isRightToLeft = _textDirection == TextDirection.rtl;
+      for (final (child, left, top, childWidth) in placed) {
+        (child.parentData as _SideBySideOrStackedParentData).offset = Offset(
+          isRightToLeft ? usedWidth - left - childWidth : left,
+          top,
+        );
+      }
+    }
+    final height = sideBySide ? rowHeight : math.max(0.0, y - gaps);
+    return constraints.constrain(Size(usedWidth, height));
   }
 
   @override
@@ -212,7 +236,7 @@ class _RenderSideBySideOrStacked extends RenderBox
       0.0,
       (widest, child) => math.max(widest, child.getMaxIntrinsicWidth(height)),
     );
-    return widest * children.length + _gap * math.max(0, children.length - 1);
+    return widest * children.length + gap * math.max(0, children.length - 1);
   }
 
   @override
