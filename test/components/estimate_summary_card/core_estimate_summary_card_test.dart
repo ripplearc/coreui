@@ -761,6 +761,63 @@ void main() {
     });
 
     testWidgets(
+        'the title and the note wrap whole under an ancestor DefaultTextStyle '
+        'with maxLines 1 or softWrap false', (tester) async {
+      const title = 'Adds to this estimate before tax and delivery';
+      const note = 'Needs a duration before it can total';
+      int lineCount(RenderParagraph paragraph) => paragraph
+          .getBoxesForSelection(
+            TextSelection(
+              baseOffset: 0,
+              extentOffset: paragraph.text.toPlainText().length,
+            ),
+          )
+          .map((box) => box.top)
+          .toSet()
+          .length;
+
+      for (final (setting, maxLines, softWrap) in [
+        ('maxLines 1', 1, null),
+        ('softWrap false', null, false),
+      ]) {
+        tester.view.physicalSize = const Size(640, 1800);
+        tester.view.devicePixelRatio = 2;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await tester.pumpWidget(
+          buildTestApp(
+            DefaultTextStyle.merge(
+              maxLines: maxLines,
+              softWrap: softWrap,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: CoreSpacing.space5),
+                child: CoreEstimateSummaryCard.empty(
+                  key: cardKey,
+                  title: title,
+                  note: note,
+                ),
+              ),
+            ),
+            theme: _withRoboto(CoreTheme.light()),
+          ),
+        );
+
+        for (final text in [title, note]) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(text),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse, reason: setting);
+          expect(
+            lineCount(paragraph),
+            greaterThanOrEqualTo(2),
+            reason: '$setting: "$text" wraps',
+          );
+        }
+      }
+    });
+
+    testWidgets(
         'with bold text, wider letter spacing or wider word spacing no total '
         'shrinks', (tester) async {
       final suffix = suffixFor(r'$1,238.02');

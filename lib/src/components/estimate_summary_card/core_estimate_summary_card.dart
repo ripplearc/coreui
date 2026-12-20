@@ -144,7 +144,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: small),
+                _WrappingText(title, style: small),
                 _gap,
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: _amountHeight),
@@ -209,7 +209,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
                     ),
                   )
                 else if (note != null)
-                  Text(note, style: small),
+                  _WrappingText(note, style: small),
               ],
             ),
           ),
@@ -273,7 +273,7 @@ class _TotalsRowState extends State<_TotalsRow> {
         final fitsOnOneLine =
             afterWidth <= row.maxWidth * _afterMaxWidthFactor &&
                 suffixWidth <= beforeWidth * _suffixMaxWidthFactor;
-        return fitsOnOneLine ? _buildOneLine(row) : _buildStacked(context, row);
+        return fitsOnOneLine ? _buildOneLine(row) : _buildStacked(row);
       },
     );
   }
@@ -310,20 +310,11 @@ class _TotalsRowState extends State<_TotalsRow> {
     );
   }
 
-  Widget _buildStacked(BuildContext context, BoxConstraints row) {
-    // A fresh DefaultTextStyle keeps the ambient style but drops an
-    // ancestor's maxLines, softWrap and overflow, so the line always wraps.
-    final ambient = DefaultTextStyle.of(context);
+  Widget _buildStacked(BoxConstraints row) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DefaultTextStyle(
-          style: ambient.style,
-          textAlign: ambient.textAlign,
-          textWidthBasis: ambient.textWidthBasis,
-          textHeightBehavior: ambient.textHeightBehavior,
-          child: Text('$estimateName$totalBeforeSuffix', style: beforeStyle),
-        ),
+        _WrappingText('$estimateName$totalBeforeSuffix', style: beforeStyle),
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: _ShrinkToFit(
@@ -363,6 +354,27 @@ class _ShrinkToFit extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: FittedBox(fit: BoxFit.scaleDown, child: child),
+    );
+  }
+}
+
+class _WrappingText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const _WrappingText(this.text, {required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    // A fresh DefaultTextStyle keeps the ambient style but drops an
+    // ancestor's maxLines, softWrap and overflow, so the text always wraps.
+    final ambient = DefaultTextStyle.of(context);
+    return DefaultTextStyle(
+      style: ambient.style,
+      textAlign: ambient.textAlign,
+      textWidthBasis: ambient.textWidthBasis,
+      textHeightBehavior: ambient.textHeightBehavior,
+      child: Text(text, style: style),
     );
   }
 }
