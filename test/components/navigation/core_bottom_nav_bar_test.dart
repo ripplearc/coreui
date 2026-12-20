@@ -564,4 +564,86 @@ void main() {
       );
     });
   });
+
+  group('CoreBottomNavBar – large text', () {
+    // The package's Roboto, so label widths are a phone's, not square glyphs.
+    setUpAll(() async {
+      final roboto = FontLoader('packages/ripplearc_coreui/Roboto');
+      for (final weight in ['Regular', 'Medium', 'Bold']) {
+        roboto.addFont(rootBundle.load('test/assets/fonts/Roboto-$weight.ttf'));
+      }
+      await roboto.load();
+    });
+
+    Future<void> mountAt(
+      WidgetTester tester, {
+      required double scale,
+      required List<BottomNavTab> tabs,
+      required int selectedIndex,
+    }) async {
+      tester.view.physicalSize = const Size(360, 640) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: const Size(360, 640),
+            textScaler: TextScaler.linear(scale),
+          ),
+          child: _Harness(
+            child: CoreBottomNavBar(
+              tabs: tabs,
+              selectedIndex: selectedIndex,
+              onTabSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    RenderParagraph labelOf(WidgetTester tester, String label) =>
+        tester.renderObject<RenderParagraph>(find.text(label));
+
+    for (final scale in [1.5, 2.0]) {
+      for (final tabs in [_tabs2, _tabs.take(3).toList(), _tabs]) {
+        testWidgets(
+            "the active tab's label is never cut, at text size $scale with "
+            '${tabs.length} tabs', (tester) async {
+          for (var index = 0; index < tabs.length; index++) {
+            await mountAt(
+              tester,
+              scale: scale,
+              tabs: tabs,
+              selectedIndex: index,
+            );
+            final paragraph = labelOf(tester, tabs[index].label);
+            expect(
+              paragraph.getMaxIntrinsicWidth(double.infinity),
+              lessThanOrEqualTo(paragraph.size.width + 0.5),
+              reason: '"${tabs[index].label}" fits its tab',
+            );
+            expect(tester.takeException(), isNull);
+          }
+        });
+      }
+    }
+
+    testWidgets('at text size 1.0 the label keeps its size', (tester) async {
+      await mountAt(tester, scale: 1.0, tabs: _tabs, selectedIndex: 1);
+      expect(
+        labelOf(tester, 'Calculations').textScaler,
+        TextScaler.noScaling,
+        reason: 'the label fits, so it takes the text size as it is',
+      );
+    });
+
+    testWidgets('at text size 2.0 the label still grows, up to its tab',
+        (tester) async {
+      await mountAt(tester, scale: 1.0, tabs: _tabs2, selectedIndex: 1);
+      final atOne = labelOf(tester, 'Estimates').size.height;
+      await mountAt(tester, scale: 2.0, tabs: _tabs2, selectedIndex: 1);
+      expect(labelOf(tester, 'Estimates').size.height, greaterThan(atOne));
+    });
+  });
 }

@@ -77,7 +77,8 @@ class BottomNavTab {
 /// takes the touch, and its press is drawn at the pill's height on every tab.
 ///
 /// ### Accessibility
-/// - Labels are text and respect text scaling.
+/// - Labels are text and respect text scaling. The active label grows with the
+///   text size until it fills its tab, then stops growing, so it is never cut.
 /// - Use concise, descriptive [BottomNavTab.label]s.
 /// - Pass [actionButtonSemanticLabel] to announce the trailing action button to screen readers.
 /// - A screen reader double tap selects a tab or presses the action button.
@@ -372,11 +373,46 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
     );
   }
 
+  static const _labelFitAttempts = 4;
+
+  TextScaler _labelTextScaler(
+      String label, TextStyle style, _NavLayout layout) {
+    final room = layout.activeTabWidth -
+        2 * layout.tabInnerPad -
+        layout.iconSize -
+        layout.iconLabelGap;
+    final fontSize = style.fontSize ?? layout.labelFontSize;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    );
+    var textScaler = MediaQuery.textScalerOf(context);
+    for (var attempt = 0; attempt < _labelFitAttempts; attempt++) {
+      painter
+        ..textScaler = textScaler
+        ..layout();
+      if (painter.width <= room || room <= 0) break;
+      textScaler = TextScaler.linear(
+        textScaler.scale(fontSize) * room / painter.width / fontSize,
+      );
+    }
+    painter.dispose();
+    return textScaler;
+  }
+
   Widget _buildTab(AppColorsExtension colors, _NavLayout layout, int index) {
     final typography = Theme.of(context).coreTypography;
 
     final isActive = index == widget.selectedIndex;
     final width = isActive ? layout.activeTabWidth : layout.inactiveTabWidth;
+    final labelStyle = typography.bodySmallMedium.copyWith(
+      fontSize: layout.labelFontSize,
+      color: colors.textLink,
+    );
 
     return Semantics(
       label: widget.tabs[index].label,
@@ -438,9 +474,15 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
                                 maxLines: 1,
                                 overflow: TextOverflow.fade,
                                 softWrap: false,
-                                style: typography.bodySmallMedium.copyWith(
-                                  fontSize: layout.labelFontSize,
-                                  color: colors.textLink,
+                                style: labelStyle,
+                                // The label grows with the text size until it
+                                // fills the active tab, then stops there, so
+                                // it is never cut; the fade is only seen while
+                                // the tab widens.
+                                textScaler: _labelTextScaler(
+                                  widget.tabs[index].label,
+                                  labelStyle,
+                                  layout,
                                 ),
                               ),
                             )
