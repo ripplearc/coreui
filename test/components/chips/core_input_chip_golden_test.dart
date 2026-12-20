@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -135,6 +136,8 @@ void main() {
           tester.getCenter(find.byKey(CoreInputChip.fillKey)),
         );
         await tester.pump(kPressTimeout);
+        // Held past the 200 ms a theme tint would take to fade in.
+        await tester.pump(const Duration(milliseconds: 300));
 
         await expectLater(
           find.byType(CoreInputChip),
@@ -144,6 +147,42 @@ void main() {
         );
         await gesture.up();
         await tester.pumpAndSettle();
+      });
+
+      testWidgets(
+          'renders the × while held, the library press look'
+          '${dark ? ' – dark theme' : ''}', (tester) async {
+        await pumpChip(tester: tester, label: 'Tag', theme: theme);
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(CoreInputChip.removeButtonKey)),
+        );
+        await tester.pump(kPressTimeout);
+        // Held past the 200 ms a theme tint would take to fade in.
+        await tester.pump(const Duration(milliseconds: 300));
+
+        await expectLater(
+          find.byType(CoreInputChip),
+          matchesGoldenFile(
+              'goldens/core_input_chip_remove_pressed$suffix.png'),
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets(
+          'renders the × with keyboard focus, the library Highlight look'
+          '${dark ? ' – dark theme' : ''}', (tester) async {
+        await pumpChip(tester: tester, label: 'Tag', theme: theme);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        // Past the 200 ms a theme focus tint would take to fade in.
+        await tester.pump(const Duration(milliseconds: 300));
+
+        await expectLater(
+          find.byType(CoreInputChip),
+          matchesGoldenFile(
+              'goldens/core_input_chip_remove_focused$suffix.png'),
+        );
       });
     }
   });

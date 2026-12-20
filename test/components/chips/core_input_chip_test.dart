@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -83,6 +85,230 @@ void main() {
 
         expect(removed, isFalse);
       });
+    });
+
+    group('Press and focus', () {
+      Material fillOf(WidgetTester tester) =>
+          tester.widget<Material>(find.byKey(CoreInputChip.fillKey));
+      BorderSide sideOf(WidgetTester tester) =>
+          (fillOf(tester).shape! as RoundedRectangleBorder).side;
+
+      testWidgets(
+          'holding the × shows the library press look, and the chip is grey '
+          'again after release', (tester) async {
+        final colors = CoreTheme.light().coreColors;
+        var removed = 0;
+        await tester.pumpWidget(
+          buildTestApp(
+            CoreInputChip(
+              label: 'alice@example.com',
+              onRemove: () => removed++,
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+        expect(fillOf(tester).color, colors.chipGrey);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(CoreInputChip.removeButtonKey)),
+        );
+        await tester.pump(kPressTimeout);
+        expect(fillOf(tester).color, colors.pageBackground);
+        expect(
+          sideOf(tester),
+          BorderSide(color: colors.lineDarkOutline, width: 1),
+        );
+        expect(
+          find.byKey(CoreInputChip.fillKey),
+          paints..drrect(color: colors.lineDarkOutline),
+          reason: 'the outline is painted on the press frame, not faded in',
+        );
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(fillOf(tester).color, colors.chipGrey);
+        expect(sideOf(tester), BorderSide.none);
+        expect(removed, 1);
+      });
+
+      for (final wholeChip in [false, true]) {
+        testWidgets(
+            'Tab focus draws a 2 dp lineHighlight border and Enter removes'
+            '${wholeChip ? ', whole chip' : ', ×'}', (tester) async {
+          final colors = CoreTheme.light().coreColors;
+          var removed = 0;
+          await tester.pumpWidget(
+            buildTestApp(
+              CoreInputChip(
+                label: 'Jan 05, 2026',
+                onRemove: () => removed++,
+                removeOnChipTap: wholeChip,
+              ),
+              theme: CoreTheme.light(),
+            ),
+          );
+          expect(sideOf(tester), BorderSide.none);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(
+            sideOf(tester),
+            BorderSide(color: colors.lineHighlight, width: 2),
+          );
+          expect(fillOf(tester).color, colors.chipGrey);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+          expect(removed, 1);
+        });
+      }
+
+      testWidgets(
+          'draws its label without the fallback text style when no '
+          'Material is above it', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CoreTheme.light(),
+            home: Center(
+              child: CoreInputChip(label: 'alice@example.com', onRemove: () {}),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        final paragraph = tester
+            .renderObject<RenderParagraph>(find.text('alice@example.com'));
+        expect(
+          paragraph.text.style!.decorationStyle,
+          isNot(TextDecorationStyle.double),
+          reason: 'no yellow double underline',
+        );
+      });
+
+      // The InkWell that reports press and focus leaves the tree when the ×
+      // goes away or the mode switches, and it does not report the end of
+      // either on its way out, so the chip must drop both looks itself.
+      late StateSetter rebuild;
+      Future<void> pumpChip(
+        WidgetTester tester, {
+        required VoidCallback? Function() onRemove,
+        required bool Function() removeOnChipTap,
+      }) =>
+          tester.pumpWidget(
+            buildTestApp(
+              StatefulBuilder(builder: (context, setState) {
+                rebuild = setState;
+                return CoreInputChip(
+                  label: 'Jan 05, 2026',
+                  onRemove: onRemove(),
+                  removeOnChipTap: removeOnChipTap(),
+                );
+              }),
+              theme: CoreTheme.light(),
+            ),
+          );
+
+      for (final wholeChip in [false, true]) {
+        final mode = wholeChip ? 'whole chip' : '×';
+
+        testWidgets(
+            'a focused chip drops its focus border when onRemove becomes '
+            'null, $mode', (tester) async {
+          final colors = CoreTheme.light().coreColors;
+          VoidCallback? onRemove = () {};
+          await pumpChip(
+            tester,
+            onRemove: () => onRemove,
+            removeOnChipTap: () => wholeChip,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(
+            sideOf(tester),
+            BorderSide(color: colors.lineHighlight, width: 2),
+          );
+
+          rebuild(() => onRemove = null);
+          await tester.pump();
+
+          expect(sideOf(tester), BorderSide.none);
+          expect(fillOf(tester).color, colors.chipGrey);
+        });
+
+        testWidgets(
+            'a held chip goes back to grey when onRemove becomes null, '
+            '$mode', (tester) async {
+          final colors = CoreTheme.light().coreColors;
+          var removed = 0;
+          VoidCallback? onRemove = () => removed++;
+          await pumpChip(
+            tester,
+            onRemove: () => onRemove,
+            removeOnChipTap: () => wholeChip,
+          );
+          final gesture = await tester.startGesture(
+            tester.getCenter(find.byKey(CoreInputChip.removeButtonKey)),
+          );
+          await tester.pump(kPressTimeout);
+          expect(fillOf(tester).color, colors.pageBackground);
+
+          rebuild(() => onRemove = null);
+          await tester.pump();
+          await gesture.up();
+          await tester.pumpAndSettle();
+
+          expect(fillOf(tester).color, colors.chipGrey);
+          expect(sideOf(tester), BorderSide.none);
+          expect(removed, 0);
+        });
+
+        testWidgets(
+            'a focused chip keeps its focus border when only the onRemove '
+            'callback changes, $mode', (tester) async {
+          final colors = CoreTheme.light().coreColors;
+          VoidCallback? onRemove = () {};
+          await pumpChip(
+            tester,
+            onRemove: () => onRemove,
+            removeOnChipTap: () => wholeChip,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+
+          rebuild(() => onRemove = () {});
+          await tester.pump();
+
+          expect(
+            sideOf(tester),
+            BorderSide(color: colors.lineHighlight, width: 2),
+            reason: 'the same tap target still has focus',
+          );
+        });
+
+        testWidgets(
+            'switching removeOnChipTap from $wholeChip to ${!wholeChip} '
+            'drops the focus border', (tester) async {
+          final colors = CoreTheme.light().coreColors;
+          var removeOnChipTap = wholeChip;
+          await pumpChip(
+            tester,
+            onRemove: () => () {},
+            removeOnChipTap: () => removeOnChipTap,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(
+            sideOf(tester),
+            BorderSide(color: colors.lineHighlight, width: 2),
+          );
+
+          rebuild(() => removeOnChipTap = !wholeChip);
+          await tester.pump();
+
+          expect(sideOf(tester), BorderSide.none);
+          expect(fillOf(tester).color, colors.chipGrey);
+        });
+      }
     });
 
     group('Whole-chip tap-to-remove', () {
