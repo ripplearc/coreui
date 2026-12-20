@@ -150,7 +150,11 @@ class _CoreInputChipState extends State<CoreInputChip> {
         minWidth: CoreSpacing.space12,
         minHeight: CoreSpacing.space12,
       ),
+      // Width and height factor 1: a plain Center would grow to a parent
+      // with room to spare, and the chip with it.
       child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
         child: CoreIconWidget(
           icon: CoreIcons.close,
           color: colors.iconGrayMid,

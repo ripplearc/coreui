@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -310,6 +312,36 @@ void main() {
         });
       }
     });
+
+    // The × sits in a 48 dp minimum box. A parent with room to grow, such as
+    // the Center of buildTestApp in a 600 dp tall view, must not stretch the
+    // chip to its own height.
+    for (final wholeChip in [false, true]) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets(
+            'keeps its own height under a parent with room to grow, '
+            '${wholeChip ? 'whole chip' : '×'}, text size $scale',
+            (tester) async {
+          await tester.pumpWidget(
+            buildTestApp(
+              MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: CoreInputChip(
+                  label: 'Jan 05, 2026',
+                  onRemove: () {},
+                  removeOnChipTap: wholeChip,
+                ),
+              ),
+              theme: CoreTheme.light(),
+            ),
+          );
+
+          final chip = tester.getSize(find.byType(CoreInputChip));
+          final label = tester.getSize(find.text('Jan 05, 2026'));
+          expect(chip.height, math.max(48.0, label.height));
+        });
+      }
+    }
 
     group('Whole-chip tap-to-remove', () {
       testWidgets('calls onRemove when any part of the chip is tapped', (
