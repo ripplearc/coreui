@@ -302,7 +302,7 @@ class _CoreKeyboardState extends State<CoreKeyboard>
     final accent = widget.groupAccentColors[widget.currentGroup] ??
         colors.keyboardFunctions;
 
-    return Container(
+    final keyboard = Container(
       decoration: BoxDecoration(
           color: colors.pageBackground,
           borderRadius: const BorderRadius.vertical(
@@ -428,6 +428,10 @@ class _CoreKeyboardState extends State<CoreKeyboard>
         ),
       ),
     );
+
+    // Its own Material, so the labels keep their text style when nothing
+    // above the keyboard is a Material.
+    return Material(type: MaterialType.transparency, child: keyboard);
   }
 
   Widget _buildColumnLayout(
