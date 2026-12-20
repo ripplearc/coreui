@@ -14,6 +14,10 @@ ThemeData _withRoboto(ThemeData base) {
 /// sweep, standing still with less motion, right to left, and in its real
 /// place, under a sheet search box above the rows kept from the last search.
 void main() {
+  // A quarter into the 1.5 s sweep, where the running bar's segment has
+  // come partly in over the start.
+  const quarterSweep = Duration(milliseconds: 375);
+
   setUpAll(() async {
     await loadFonts();
   });
@@ -91,7 +95,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 375));
+    await tester.pump(quarterSweep);
   }
 
   testWidgets('CoreProgressBar running, still, RTL and over kept rows - Light',

@@ -6,13 +6,15 @@ import '../../painted_pixels.dart';
 
 /// The moving segment of CoreProgressBar (CA-1482) is painted in
 /// buttonSurface on a lineLight track and meets 3:1 on both the track and
-/// the page in both themes (WCAG 1.4.11).
+/// the page in both themes (WCAG 1.4.11). The ratios are the ones
+/// `core_progress_bar.md` quotes, to two decimals.
 void main() {
   const paintedBarKey = Key('painted_bar');
+  const twoDecimals = 0.005;
 
-  for (final (name, theme) in [
-    ('light', CoreTheme.light()),
-    ('dark', CoreTheme.dark()),
+  for (final (name, theme, segmentOnTrack, segmentOnPage, trackOnPage) in [
+    ('light', CoreTheme.light(), 6.37, 7.53, 1.18),
+    ('dark', CoreTheme.dark(), 4.05, 6.87, 1.70),
   ]) {
     testWidgets(
         'in the $name theme the moving part meets 3:1 on the track and the '
@@ -42,10 +44,14 @@ void main() {
       final pixels = await paintedPixels(tester, paintedBarKey);
       expect(pixels, contains(opaque(colors.buttonSurface)));
       expect(pixels, contains(opaque(colors.lineLight)));
-      expect(contrast(colors.buttonSurface, colors.lineLight),
-          greaterThanOrEqualTo(3));
-      expect(contrast(colors.buttonSurface, colors.pageBackground),
-          greaterThanOrEqualTo(3));
+      final onTrack = contrast(colors.buttonSurface, colors.lineLight);
+      final onPage = contrast(colors.buttonSurface, colors.pageBackground);
+      expect(onTrack, greaterThanOrEqualTo(3));
+      expect(onPage, greaterThanOrEqualTo(3));
+      expect(onTrack, closeTo(segmentOnTrack, twoDecimals));
+      expect(onPage, closeTo(segmentOnPage, twoDecimals));
+      expect(contrast(colors.lineLight, colors.pageBackground),
+          closeTo(trackOnPage, twoDecimals));
     });
   }
 }

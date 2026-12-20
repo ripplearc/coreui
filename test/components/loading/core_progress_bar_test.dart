@@ -14,6 +14,18 @@ void main() {
   const barWidth = 320.0;
   const sweep = Duration(milliseconds: 1500);
   const quarterSweep = Duration(milliseconds: 375);
+  // Pumping the last millisecond of a sweep crosses from its end into the
+  // start of the next sweep.
+  const lastMillisecondOfSweep = Duration(milliseconds: 1);
+  const segmentWidth = barWidth * 0.4;
+
+  /// Where the segment's left edge is, left to right, at [fraction] of a
+  /// sweep: one segment width before the bar at 0, just past its end at 1,
+  /// eased in and out on the way.
+  double leftAt(double fraction) =>
+      -segmentWidth +
+      (barWidth + segmentWidth) * Curves.easeInOut.transform(fraction);
+
   // One instance per theme: a new ThemeData on each pump starts the
   // MaterialApp's theme animation, which would count as a running animation.
   final light = CoreTheme.light();
@@ -173,11 +185,11 @@ void main() {
         reason: 'half way through an eased sweep the segment is centred');
     expect(middle.right, closeTo(barWidth * 0.7, 0.001));
 
-    await tester.pump(sweep ~/ 2 - const Duration(milliseconds: 1));
-    expect(segment(tester).left, closeTo(barWidth, 1),
+    await tester.pump(sweep ~/ 2 - lastMillisecondOfSweep);
+    expect(segment(tester).left, closeTo(leftAt(1499 / 1500), 0.001),
         reason: 'a sweep ends with the segment just past the end');
 
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(lastMillisecondOfSweep);
     expect(segment(tester).right, closeTo(0, 0.001),
         reason: 'the next sweep starts again at the start');
     expect(tester.hasRunningAnimations, isTrue);
@@ -299,18 +311,20 @@ void main() {
       (tester) async {
     await tester.pumpWidget(buildTestApp(bar(), theme: light));
     await tester.pump(quarterSweep);
+    final quarterLeft = leftAt(0.25);
     final ltr = segment(tester);
-    expect(ltr.left, lessThan(0));
-    expect(ltr.right, lessThan(barWidth / 2));
+    expect(ltr.left, closeTo(quarterLeft, 0.001),
+        reason: 'left to right, the segment comes in over the left edge');
+    expect(ltr.right, closeTo(quarterLeft + segmentWidth, 0.001));
 
     await tester.pumpWidget(buildTestApp(
       bar(direction: TextDirection.rtl),
       theme: light,
     ));
     final rtl = segment(tester);
-    expect(rtl.right, greaterThan(barWidth));
-    expect(rtl.left, greaterThan(barWidth / 2));
-    expect(rtl.left, closeTo(barWidth - ltr.right, 0.001));
+    expect(rtl.right, closeTo(barWidth - quarterLeft, 0.001),
+        reason: 'right to left, it comes in over the right edge');
+    expect(rtl.left, closeTo(barWidth - quarterLeft - segmentWidth, 0.001));
   });
 
   testWidgets(
@@ -337,9 +351,10 @@ void main() {
 
     await tester.pumpWidget(buildTestApp(bar(), theme: light));
     expect(tester.hasRunningAnimations, isTrue);
-    final before = segment(tester);
+    expect(segment(tester).left, closeTo(leftAt(0.25), 0.001),
+        reason: 'the sweep goes on from where less motion stopped it');
     await tester.pump(sweep ~/ 5);
-    expect(segment(tester), isNot(before));
+    expect(segment(tester).left, closeTo(leftAt(0.45), 0.001));
   });
 
   testWidgets('with less motion from the start, RTL stands still at the right',
@@ -365,12 +380,15 @@ void main() {
 
     await tester.pumpWidget(withTickers(enabled: false));
     final paused = segment(tester);
+    expect(paused.left, closeTo(leftAt(0.25), 0.001));
     await tester.pump(quarterSweep);
     expect(segment(tester), paused);
 
     await tester.pumpWidget(withTickers(enabled: true));
     await tester.pump(quarterSweep);
-    expect(segment(tester), isNot(paused));
+    expect(segment(tester).left, closeTo(leftAt(0.75), 0.001),
+        reason: 'a muted ticker keeps its clock: after a quarter off and a '
+            'quarter on, the sweep is three quarters in, not half way');
   });
 
   testWidgets('removing the bar while it runs leaks no ticker', (tester) async {

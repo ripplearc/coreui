@@ -58,9 +58,10 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets(
-      'meets the tap target, label and contrast guidelines in both '
-      'themes', (tester) async {
+  testWidgets('meets the shared tap target and label guidelines in both themes',
+      (tester) async {
+    // The shared text contrast check finds no text in the bar, so it cannot
+    // fail here; core_progress_bar_contrast_test.dart measures the segment.
     await setupA11yTest(tester);
     await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
       tester,
