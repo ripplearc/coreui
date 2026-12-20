@@ -169,8 +169,9 @@ void main() {
 
     await tester.pump(sweep ~/ 2);
     final middle = segment(tester);
-    expect(middle.left, greaterThan(0));
-    expect(middle.right, lessThan(barWidth));
+    expect(middle.left, closeTo(barWidth * 0.3, 0.001),
+        reason: 'half way through an eased sweep the segment is centred');
+    expect(middle.right, closeTo(barWidth * 0.7, 0.001));
 
     await tester.pump(sweep ~/ 2 - const Duration(milliseconds: 1));
     expect(segment(tester).left, closeTo(barWidth, 1),
@@ -190,9 +191,10 @@ void main() {
 
     await tester.pump(quarterSweep);
 
-    final quarterOfTheWay = (barWidth + barWidth * 0.4) / 4;
-    expect(segment(tester).left - start, greaterThan(0));
-    expect(segment(tester).left - start, lessThan(quarterOfTheWay));
+    final travel = barWidth + barWidth * 0.4;
+    final moved = segment(tester).left - start;
+    expect(moved, lessThan(travel / 4));
+    expect(moved, closeTo(travel * Curves.easeInOut.transform(0.25), 0.001));
   });
 
   testWidgets(
@@ -401,7 +403,7 @@ void main() {
     await tester.pump(quarterSweep);
     await tester.pumpWidget(buildTestApp(const SizedBox(), theme: light));
 
-    expect(created, isNotEmpty, reason: 'the bar curves its sweep');
+    expect(created, hasLength(1), reason: 'the bar curves its sweep once');
     expect(created.difference(disposed), isEmpty);
   });
 
@@ -436,7 +438,7 @@ void main() {
     await tester.pump(quarterSweep);
 
     await tester.pumpWidget(buildTestApp(bar(), theme: darkTheme));
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(kThemeAnimationDuration);
 
     final dark = darkTheme.coreColors;
     final [(_, trackPaint), (_, segmentPaint)] = paintedRRects(tester);
