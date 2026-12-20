@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -283,6 +284,41 @@ void main() {
         }
       }
     }
+
+    testWidgets(
+        'draws its text without the fallback style when no Material is above '
+        'it', (tester) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = const Size(750, 1600);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Center(
+            child: CoreDatePicker(
+              selectedDate: DateTime(2025, 8, 17),
+              today: DateTime(2025, 8, 5),
+              onDateChanged: (_) {},
+              onCancel: () {},
+              onConfirm: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      for (final text in ['Select date', '17']) {
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text(text))
+              .text
+              .style!
+              .decorationStyle,
+          isNot(TextDecorationStyle.double),
+          reason: '$text: no yellow double underline',
+        );
+      }
+    });
 
     testWidgets('next month arrow advances the displayed month',
         (tester) async {

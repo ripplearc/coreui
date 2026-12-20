@@ -274,7 +274,7 @@ class _CoreDatePickerState extends State<CoreDatePicker> {
     final monthLabelBuilder = widget.monthLabelBuilder ?? _defaultMonthLabel;
     final weekdayLabels = widget.weekdayLabels ?? _defaultWeekdayLabels;
 
-    return Column(
+    final picker = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _DatePickerHeader(
@@ -322,5 +322,9 @@ class _CoreDatePickerState extends State<CoreDatePicker> {
         ),
       ],
     );
+
+    // Its own Material, so the picker's text keeps its style when nothing
+    // above it is a Material (show() puts it in a Dialog, which is one).
+    return Material(type: MaterialType.transparency, child: picker);
   }
 }
