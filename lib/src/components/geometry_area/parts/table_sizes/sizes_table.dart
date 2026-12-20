@@ -38,6 +38,7 @@ class _SizesTableState extends State<_SizesTable> {
     required _TableLayout layout,
     required bool isReorderable,
     required bool isHighlighted,
+    VoidCallback? onTap,
   }) {
     final table = widget.table;
     return _SizeCard(
@@ -54,6 +55,7 @@ class _SizesTableState extends State<_SizesTable> {
       onEdit: _editRow(row, index),
       onDelete:
           table.onDeleted == null ? null : () => table.onDeleted?.call(row.id),
+      onTap: onTap,
     );
   }
 
@@ -192,15 +194,13 @@ class _SizesTableState extends State<_SizesTable> {
             ),
           ),
           onDismissed: (_) => table.onDeleted?.call(row.id),
-          child: GestureDetector(
+          child: _card(
+            row: row,
+            index: index,
+            layout: layout,
+            isReorderable: isReorderable,
+            isHighlighted: index == _recentlyDroppedIndex,
             onTap: _editRow(row, index),
-            child: _card(
-              row: row,
-              index: index,
-              layout: layout,
-              isReorderable: isReorderable,
-              isHighlighted: index == _recentlyDroppedIndex,
-            ),
           ),
         ),
       );
