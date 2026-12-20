@@ -61,3 +61,5 @@ A static helper that presents `CoreDatePicker` inside a rounded dialog and manag
 ## Accessibility
 
 Each day cell exposes a `Semantics(button: true, selected: ...)` node with a full date label (via `MaterialLocalizations.formatFullDate`) and a tap action, so a screen reader can pick the day, and the previous/next month controls expose their own semantic labels via `previousMonthSemanticLabel`/`nextMonthSemanticLabel`.
+
+The day numbers and weekday letters grow with the text size up to 1.3x and stay there above it: a day's 24 dp line would no longer fit its circle, which is 33 dp in the dialog on a 360 dp screen. The header and the buttons keep the full text size, and the dialog from `show()` scrolls when the picker is taller than the screen, so OK and Cancel can always be reached.

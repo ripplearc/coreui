@@ -123,17 +123,21 @@ class CoreDatePicker extends StatefulWidget {
                 borderRadius: BorderRadius.circular(CoreSpacing.space3),
                 child: ColoredBox(
                   color: colors.pageBackground,
-                  child: CoreDatePicker(
-                    selectedDate: selected,
-                    firstDate: firstDate,
-                    lastDate: lastDate,
-                    label: label,
-                    cancelLabel: cancelLabel,
-                    confirmLabel: confirmLabel,
-                    onDateChanged: (date) => setState(() => selected = date),
-                    onCancel: () => Navigator.of(dialogContext).pop(),
-                    onConfirm: () =>
-                        Navigator.of(dialogContext).pop(selected),
+                  // With large text the picker can be taller than the screen;
+                  // it scrolls so the buttons can still be reached.
+                  child: SingleChildScrollView(
+                    child: CoreDatePicker(
+                      selectedDate: selected,
+                      firstDate: firstDate,
+                      lastDate: lastDate,
+                      label: label,
+                      cancelLabel: cancelLabel,
+                      confirmLabel: confirmLabel,
+                      onDateChanged: (date) => setState(() => selected = date),
+                      onCancel: () => Navigator.of(dialogContext).pop(),
+                      onConfirm: () =>
+                          Navigator.of(dialogContext).pop(selected),
+                    ),
                   ),
                 ),
               );

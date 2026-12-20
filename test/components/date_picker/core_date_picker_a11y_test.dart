@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -13,6 +15,15 @@ Future<void> setTestViewport(WidgetTester tester) async {
 }
 
 void main() {
+  // CoreTheme asks for the package's Roboto; without it the test draws
+  // square glyphs, and the day and header widths would not be a phone's.
+  setUpAll(() async {
+    await (FontLoader('packages/ripplearc_coreui/Roboto')
+          ..addFont(rootBundle.load('test/assets/fonts/Roboto-Regular.ttf'))
+          ..addFont(rootBundle.load('test/assets/fonts/Roboto-Medium.ttf')))
+        .load();
+  });
+
   group('CoreDatePicker – accessibility', () {
     testWidgets('meets basic accessibility guidelines',
         (WidgetTester tester) async {
@@ -59,6 +70,62 @@ void main() {
         );
       });
     }
+
+    testWidgets(
+        'at text size 2.0 in the dialog on a 360 dp screen every day number '
+        'fits its circle, the header keeps the full size, and OK can be reached',
+        (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = const ui.Size(720, 1334);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const Scaffold(),
+        ),
+      );
+      unawaited(CoreDatePicker.show(
+        context: tester.element(find.byType(Scaffold)),
+        initialDate: DateTime(2025, 8, 17),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      for (var day = 1; day <= 31; day++) {
+        final number = tester.renderObject<RenderParagraph>(find.descendant(
+          of: find.byKey(CoreDatePicker.dayInkLayerKey(day)),
+          matching: find.text('$day'),
+        ));
+        expect(number.textScaler, const TextScaler.linear(1.3), reason: '$day');
+        expect(
+          number.getMaxIntrinsicHeight(double.infinity),
+          lessThanOrEqualTo(number.size.height),
+          reason: 'day $day is not cut in height',
+        );
+        expect(
+          number.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(number.size.width),
+          reason: 'day $day is not cut in width',
+        );
+      }
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text('Select date'))
+            .textScaler,
+        const TextScaler.linear(2),
+      );
+
+      await tester.ensureVisible(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CoreDatePicker), findsNothing);
+    });
 
     testWidgets('day cells expose selected and full-date semantics',
         (WidgetTester tester) async {
