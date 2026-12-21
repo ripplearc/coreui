@@ -10,8 +10,11 @@ import '../../../theme/spacing.dart';
 /// `trailing` sits at the end, at its own width but at most half of the
 /// width, so a full-width button gets a bounded width and the total keeps at
 /// least half. `total` fills the rest, 16 dp away from it. Both are centred
-/// on each other. It answers intrinsic and dry layout questions with the same
-/// sizes it lays out at, so it works inside [IntrinsicHeight] too.
+/// on each other. When `trailing` needs more than half of the width, for
+/// example a button at a large text size, it moves under `total`, 12 dp below,
+/// at its own width at the end, and `total` takes the full width. It answers
+/// intrinsic and dry layout questions with the same sizes it lays out at, so
+/// it works inside [IntrinsicHeight] too.
 class TotalWithTrailingLayout extends MultiChildRenderObjectWidget {
   /// Creates the layout.
   TotalWithTrailingLayout({
@@ -41,6 +44,7 @@ class _RenderTotalWithTrailing extends RenderBox
   _RenderTotalWithTrailing(this._textDirection);
 
   static const double _gap = CoreSpacing.space4;
+  static const double _stackedGap = CoreSpacing.space3;
 
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
@@ -59,23 +63,32 @@ class _RenderTotalWithTrailing extends RenderBox
     }
   }
 
-  double _trailingWidthFor(double width) =>
-      _trailing.getDryLayout(BoxConstraints(maxWidth: width / 2)).width;
+  double get _trailingNaturalWidth =>
+      _trailing.getMaxIntrinsicWidth(double.infinity);
 
-  double _totalWidthFor(double width, double trailingWidth) =>
-      math.max(0, width - _gap - trailingWidth);
+  bool _stacksAt(double width) => _trailingNaturalWidth > width / 2;
+
+  BoxConstraints _trailingConstraints(double width, bool stacked) =>
+      BoxConstraints(maxWidth: stacked ? width : width / 2);
+
+  double _totalWidthFor(double width, double trailingWidth, bool stacked) =>
+      stacked ? width : math.max(0, width - _gap - trailingWidth);
 
   @override
-  double computeMinIntrinsicWidth(double height) =>
-      _total.getMinIntrinsicWidth(height) +
-      _gap +
-      _trailing.getMinIntrinsicWidth(height);
+  double computeMinIntrinsicWidth(double height) {
+    final stackedWidth = math.max(
+      _total.getMinIntrinsicWidth(height),
+      _trailing.getMinIntrinsicWidth(height),
+    );
+    if (_stacksAt(stackedWidth)) return stackedWidth;
+    return _total.getMinIntrinsicWidth(height) + _gap + _trailingNaturalWidth;
+  }
 
   @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _total.getMaxIntrinsicWidth(height) +
-      _gap +
-      _trailing.getMaxIntrinsicWidth(height);
+  double computeMaxIntrinsicWidth(double height) => math.max(
+        _total.getMaxIntrinsicWidth(height) + _gap + _trailingNaturalWidth,
+        2 * _trailingNaturalWidth,
+      );
 
   @override
   double computeMinIntrinsicHeight(double width) => _heightFor(
@@ -90,11 +103,15 @@ class _RenderTotalWithTrailing extends RenderBox
       );
 
   double _heightFor(double width, double Function(RenderBox, double) height) {
-    final trailingWidth = _trailingWidthFor(width);
-    return math.max(
-      height(_total, _totalWidthFor(width, trailingWidth)),
-      height(_trailing, trailingWidth),
-    );
+    final stacked = _stacksAt(width);
+    final trailingWidth =
+        _trailing.getDryLayout(_trailingConstraints(width, stacked)).width;
+    final totalHeight =
+        height(_total, _totalWidthFor(width, trailingWidth, stacked));
+    final trailingHeight = height(_trailing, trailingWidth);
+    return stacked
+        ? totalHeight + _stackedGap + trailingHeight
+        : math.max(totalHeight, trailingHeight);
   }
 
   @override
@@ -107,38 +124,46 @@ class _RenderTotalWithTrailing extends RenderBox
 
   @override
   void performLayout() {
-    final (:size, :totalSize, :trailingSize) =
+    final (:size, :totalSize, :trailingSize, :stacked) =
         _layout(constraints, ChildLayoutHelper.layoutChild);
     this.size = size;
     final isRtl = _textDirection == TextDirection.rtl;
     final totalX = isRtl ? size.width - totalSize.width : 0.0;
     final trailingX = isRtl ? 0.0 : size.width - trailingSize.width;
-    (_total.parentData as _TotalWithTrailingParentData).offset =
-        Offset(totalX, (size.height - totalSize.height) / 2);
-    (_trailing.parentData as _TotalWithTrailingParentData).offset =
-        Offset(trailingX, (size.height - trailingSize.height) / 2);
+    (_total.parentData as _TotalWithTrailingParentData).offset = Offset(
+      totalX,
+      stacked ? 0 : (size.height - totalSize.height) / 2,
+    );
+    (_trailing.parentData as _TotalWithTrailingParentData).offset = Offset(
+      trailingX,
+      stacked
+          ? totalSize.height + _stackedGap
+          : (size.height - trailingSize.height) / 2,
+    );
   }
 
-  ({Size size, Size totalSize, Size trailingSize}) _layout(
+  ({Size size, Size totalSize, Size trailingSize, bool stacked}) _layout(
     BoxConstraints constraints,
     ChildLayouter layoutChild,
   ) {
     final width = constraints.maxWidth;
-    final trailingSize = layoutChild(
-      _trailing,
-      BoxConstraints(maxWidth: width / 2),
-    );
+    final stacked = _stacksAt(width);
+    final trailingSize =
+        layoutChild(_trailing, _trailingConstraints(width, stacked));
     final totalSize = layoutChild(
       _total,
       BoxConstraints.tightFor(
-        width: _totalWidthFor(width, trailingSize.width),
+        width: _totalWidthFor(width, trailingSize.width, stacked),
       ),
     );
-    final height = math.max(totalSize.height, trailingSize.height);
+    final height = stacked
+        ? totalSize.height + _stackedGap + trailingSize.height
+        : math.max(totalSize.height, trailingSize.height);
     return (
       size: constraints.constrain(Size(width, height)),
       totalSize: totalSize,
       trailingSize: trailingSize,
+      stacked: stacked,
     );
   }
 

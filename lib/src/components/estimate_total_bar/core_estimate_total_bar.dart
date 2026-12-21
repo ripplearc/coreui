@@ -45,7 +45,9 @@ class CoreEstimateTotalBar extends StatelessWidget {
 
   /// Shown to the right of the total and centred on it, e.g. one Preview
   /// button. It takes its own width, up to half of the row; a full-width
-  /// [CoreButton] fills that half. In right-to-left text it sits on the left.
+  /// [CoreButton] fills that half. When it needs more than half, for example
+  /// at a large text size, it moves under the total, 12 dp below, at the end.
+  /// In right-to-left text it sits on the left.
   final Widget? trailing;
 
   final bool _isDocumentPreview;

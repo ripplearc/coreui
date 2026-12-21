@@ -410,6 +410,10 @@ void main() {
           'a full-width button',
           const CoreButton(key: _previewKey, label: 'Preview', onPressed: null)
         ),
+        (
+          'a box wider than half the row, under the total',
+          const SizedBox(key: _previewKey, width: 250, height: 48)
+        ),
       ]) {
         testWidgets(
             'has the same height in IntrinsicHeight and dry layout with '
@@ -459,9 +463,22 @@ void main() {
         });
       }
 
+      double minWidthOf(WidgetTester tester, Finder finder) => tester
+          .renderObject<RenderBox>(finder)
+          .getMinIntrinsicWidth(double.infinity);
+      double maxWidthOf(WidgetTester tester, Finder finder) => tester
+          .renderObject<RenderBox>(finder)
+          .getMaxIntrinsicWidth(double.infinity);
+      double widestText(WidgetTester tester, {required bool max}) =>
+          ['Total', _total, _note]
+              .map((text) => max
+                  ? maxWidthOf(tester, find.text(text))
+                  : minWidthOf(tester, find.text(text)))
+              .reduce((a, b) => a > b ? a : b);
+
       testWidgets(
-          'is as wide as the padding, the widest text, the 16 dp gap and '
-          'the button', (tester) async {
+          'is as wide as the padding and the widest of text and button when '
+          'it stacks', (tester) async {
         await pumpBar(
           tester,
           const CoreEstimateTotalBar(
@@ -472,33 +489,147 @@ void main() {
             trailing: preview,
           ),
         );
-        final box =
-            tester.renderObject<RenderBox>(find.byKey(const Key('bar')));
-        double widthOf(String text, {required bool max}) {
-          final paragraph =
-              tester.renderObject<RenderParagraph>(find.text(text));
-          return max
-              ? paragraph.getMaxIntrinsicWidth(double.infinity)
-              : paragraph.getMinIntrinsicWidth(double.infinity);
-        }
+        final bar = find.byKey(const Key('bar'));
+        final buttonMax = maxWidthOf(tester, find.byKey(_previewKey));
+        final buttonMin = minWidthOf(tester, find.byKey(_previewKey));
+        final textMin = widestText(tester, max: false);
+        final stackedWidth = textMin > buttonMin ? textMin : buttonMin;
+        expect(buttonMax, greaterThan(stackedWidth / 2));
 
-        final button = tester.renderObject<RenderBox>(find.byKey(_previewKey));
-        for (final max in [true, false]) {
-          final widestText = [
-            widthOf('Total', max: max),
-            widthOf(_total, max: max),
-            widthOf(_note, max: max),
-          ].reduce((a, b) => a > b ? a : b);
-          final buttonWidth = max
-              ? button.getMaxIntrinsicWidth(double.infinity)
-              : button.getMinIntrinsicWidth(double.infinity);
-          expect(
-            max
-                ? box.getMaxIntrinsicWidth(double.infinity)
-                : box.getMinIntrinsicWidth(double.infinity),
-            moreOrLessEquals(16 + widestText + 16 + buttonWidth + 16),
-            reason: max ? 'max' : 'min',
+        expect(
+          maxWidthOf(tester, bar),
+          moreOrLessEquals(
+              16 + widestText(tester, max: true) + 16 + buttonMax + 16),
+        );
+        expect(
+            minWidthOf(tester, bar), moreOrLessEquals(16 + stackedWidth + 16));
+      });
+
+      testWidgets(
+          'is as wide as text, gap and a small trailing box side by side',
+          (tester) async {
+        await pumpBar(
+          tester,
+          const CoreEstimateTotalBar(
+            key: Key('bar'),
+            label: 'Total',
+            amount: _total,
+            note: _note,
+            trailing: SizedBox(key: _previewKey, width: 20, height: 20),
+          ),
+        );
+        final bar = find.byKey(const Key('bar'));
+
+        expect(
+          minWidthOf(tester, bar),
+          moreOrLessEquals(16 + widestText(tester, max: false) + 16 + 20 + 16),
+        );
+        expect(
+          maxWidthOf(tester, bar),
+          moreOrLessEquals(16 + widestText(tester, max: true) + 16 + 20 + 16),
+        );
+      });
+
+      testWidgets(
+          'is twice as wide as a trailing box wider than the total, so the '
+          'box stays beside it in IntrinsicWidth', (tester) async {
+        const boxWidth = 150.0;
+        await pumpBar(
+          tester,
+          const Center(
+            child: IntrinsicWidth(
+              child: CoreEstimateTotalBar(
+                key: Key('bar'),
+                label: 'T',
+                amount: r'$1',
+                trailing:
+                    SizedBox(key: _previewKey, width: boxWidth, height: 40),
+              ),
+            ),
+          ),
+          inDocument: true,
+        );
+        final bar = rectOf(tester, find.byKey(const Key('bar')));
+        final box = rectOf(tester, find.byKey(_previewKey));
+
+        expect(bar.width, 16 + 2 * boxWidth + 16);
+        expect(box.width, boxWidth);
+        expect(bar.right - box.right, 16);
+        expect(box.top, lessThan(amountRect(tester).bottom));
+      });
+
+      for (final direction in TextDirection.values) {
+        testWidgets(
+            'trailing moves under the total when it needs more than half '
+            'the row (${direction.name})', (tester) async {
+          await pumpBar(
+            tester,
+            Directionality(
+              textDirection: direction,
+              child: const CoreEstimateTotalBar(
+                label: 'Total',
+                amount: _total,
+                trailing: preview,
+              ),
+            ),
+            size: const Size(320, 640),
+            textScale: 2,
           );
+          final bar = barRect(tester);
+          final button = rectOf(tester, find.byKey(_previewKey));
+          final buttonLabel = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.byKey(_previewKey),
+              matching: find.text('Preview'),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(buttonLabel.didExceedMaxLines, isFalse);
+          expect(button.top - amountRect(tester).bottom, 12);
+          expect(button.width, lessThan(bar.width - 32));
+          if (direction == TextDirection.ltr) {
+            expect(bar.right - button.right, 16);
+            expect(amountRect(tester).left - bar.left, 16);
+          } else {
+            expect(button.left - bar.left, 16);
+            expect(bar.right - amountRect(tester).right, 16);
+          }
+          expect(
+            tester
+                .renderObject<RenderBox>(find.byType(TotalWithTrailingLayout))
+                .size
+                .width,
+            bar.width - 32,
+          );
+        });
+      }
+
+      testWidgets(
+          'a trailing box of exactly half the row stays beside the total, '
+          '1 dp more moves under', (tester) async {
+        const half = (412 - 32) / 2;
+        for (final (width, beside) in [(half, true), (half + 1, false)]) {
+          await pumpBar(
+            tester,
+            CoreEstimateTotalBar(
+              label: 'Total',
+              amount: _total,
+              trailing: SizedBox(key: _previewKey, width: width, height: 40),
+            ),
+          );
+          final bar = barRect(tester);
+          final box = rectOf(tester, find.byKey(_previewKey));
+
+          expect(bar.right - box.right, 16, reason: '$width');
+          expect(box.width, width, reason: '$width');
+          if (beside) {
+            expect(box.top - bar.top,
+                lessThan(amountRect(tester).bottom - bar.top),
+                reason: '$width');
+          } else {
+            expect(box.top - amountRect(tester).bottom, 12, reason: '$width');
+          }
         }
       });
 

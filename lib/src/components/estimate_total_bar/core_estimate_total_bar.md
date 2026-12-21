@@ -47,7 +47,7 @@ CoreEstimateTotalBar.documentPreview(label: l10n.estimateTotalLabel, amount: for
 | `amount` | `String` | Yes | The amount, already formatted. |
 | `note` | `String?` | No | The small line under the amount, already localised. Null, empty or only spaces draws no line. Not on `documentPreview`. |
 | `actions` | `Widget?` | No | Under the total, across the full width, 12 dp below it. Not on `documentPreview`. |
-| `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. In right-to-left text it sits on the left. Not on `documentPreview`. |
+| `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. When it needs more than half (for example a button at a large text size), it moves under the total, 12 dp below, at its own width at the end, and the total gets the full row. In right-to-left text it sits on the left. Not on `documentPreview`. |
 
 Keys for widget tests: `CoreEstimateTotalBar.barKey` (the fill), `amountKey` and `noteKey`.
 
@@ -68,4 +68,4 @@ Figma's Layout=Note draws "Total cost" with a note to the right ("No markup yet 
 
 ## Accessibility
 
-The label, the amount and the note are read as one node, for example "Total, $4,209.58, Cost $3,658.62 · Markup $550.96". The buttons in the slots keep their own labels and their Tab order. All text holds 4.5:1 on the fill in both themes.
+The label, the amount and the note are read as one node, in that order: "Total", then "$4,209.58", then "Cost $3,658.62 · Markup $550.96". The buttons in the slots keep their own labels and their Tab order. All text holds 4.5:1 on the fill in both themes.
