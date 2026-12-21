@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+
+import '../../../ripplearc_coreui.dart';
+import 'parts/total_with_trailing_layout.dart';
+
+/// The total of an estimate: a small label such as "Total", the amount under
+/// it, and an optional small note line under the amount, such as
+/// "Cost $3,658.62 · Markup $550.96" (Figma Estimate Total Bar).
+///
+/// The default bar sits fixed at the bottom of an estimate screen. It has the
+/// sticky shadow, keeps clear of the bottom safe area, and holds two optional
+/// slots: [trailing] to the right of the total (Layout=One row, for example
+/// one Preview button) and [actions] under it (Layout=Two rows, for example
+/// "+ Add cost" and "Preview" side by side). The bar lays out the slots and
+/// adds no tap area of its own.
+///
+/// [CoreEstimateTotalBar.documentPreview] is the total at the end of the
+/// document preview: a 1 dp line on top, no shadow, no note and no slots
+/// (Layout=Document Preview).
+///
+/// The amount keeps the same size with or without the note, and the label,
+/// amount and note wrap instead of being cut. Label, amount and note are read as one node.
+///
+/// ```dart
+/// CoreEstimateTotalBar(
+///   label: l10n.estimateTotalLabel,
+///   amount: '\$4,209.58',
+///   note: l10n.estimateCostAndMarkupNote('\$3,658.62', '\$550.96'),
+///   actions: Row(children: [...]),
+/// )
+/// ```
+class CoreEstimateTotalBar extends StatelessWidget {
+  /// The small label above the amount, already localised, e.g. "Total".
+  final String label;
+
+  /// The amount, already formatted, e.g. "$4,209.58".
+  final String amount;
+
+  /// The small line under the amount, already localised. Null, empty or only
+  /// spaces draws no line.
+  final String? note;
+
+  /// Shown under the total across the full width, e.g. a row of buttons.
+  final Widget? actions;
+
+  /// Shown to the right of the total and centred on it, e.g. one Preview
+  /// button. It takes its own width, up to half of the row; a full-width
+  /// [CoreButton] fills that half. In right-to-left text it sits on the left.
+  final Widget? trailing;
+
+  final bool _isDocumentPreview;
+
+  /// Key of the bar's fill, for widget-test finders.
+  static const Key barKey = Key('core_estimate_total_bar');
+
+  /// Key of the amount text, for widget-test finders.
+  static const Key amountKey = Key('core_estimate_total_bar_amount');
+
+  /// Key of the note text, for widget-test finders.
+  static const Key noteKey = Key('core_estimate_total_bar_note');
+
+  /// Creates the bar at the bottom of an estimate screen.
+  const CoreEstimateTotalBar({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.note,
+    this.actions,
+    this.trailing,
+  }) : _isDocumentPreview = false;
+
+  /// Creates the total at the end of the document preview.
+  const CoreEstimateTotalBar.documentPreview({
+    super.key,
+    required this.label,
+    required this.amount,
+  })  : note = null,
+        actions = null,
+        trailing = null,
+        _isDocumentPreview = true;
+
+  String? get _shownNote {
+    final value = note;
+    return value == null || value.trim().isEmpty ? null : value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorsExtension.of(context);
+    final typography = AppTypographyExtension.of(context);
+    final shownNote = _shownNote;
+
+    final total = MergeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: typography.bodyMediumRegular.copyWith(
+              color: colors.textBody,
+            ),
+          ),
+          Text(
+            amount,
+            key: amountKey,
+            style: typography.headlineMediumSemiBold.copyWith(
+              color: colors.textHeadline,
+            ),
+          ),
+          if (shownNote != null)
+            Text(
+              shownNote,
+              key: noteKey,
+              style: typography.bodySmallRegular.copyWith(
+                color: colors.textBody,
+              ),
+            ),
+        ],
+      ),
+    );
+
+    if (_isDocumentPreview) {
+      return DecoratedBox(
+        key: barKey,
+        decoration: BoxDecoration(
+          color: colors.pageBackground,
+          border: Border(top: BorderSide(color: colors.lineLight)),
+        ),
+        // The storyboard's .total-row padding (CUJ 7 sub-flow C).
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            CoreSpacing.space5,
+            CoreSpacing.space3,
+            CoreSpacing.space5,
+            CoreSpacing.space2,
+          ),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: total,
+          ),
+        ),
+      );
+    }
+
+    final trailingSlot = trailing;
+    final actionsSlot = actions;
+    return DecoratedBox(
+      key: barKey,
+      decoration: BoxDecoration(
+        color: colors.pageBackground,
+        boxShadow: CoreShadows.sticky,
+      ),
+      child: SafeArea(
+        top: false,
+        // Measured on storyboard CUJ 7 frames 1 and 2d: 12 dp above the
+        // label, 16 dp at the sides, 8 dp under the total.
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            CoreSpacing.space4,
+            CoreSpacing.space3,
+            CoreSpacing.space4,
+            CoreSpacing.space2,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CoreSpacing.space3,
+            children: [
+              if (trailingSlot == null)
+                total
+              else
+                TotalWithTrailingLayout(
+                  total: total,
+                  trailing: trailingSlot,
+                ),
+              if (actionsSlot != null) actionsSlot,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

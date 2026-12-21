@@ -13,6 +13,7 @@ import 'package:example/screens/display_area_showcase_screen.dart';
 import 'package:example/screens/divider_showcase_screen.dart';
 import 'package:example/screens/document_row_showcase_screen.dart';
 import 'package:example/screens/estimate_summary_card_showcase_screen.dart';
+import 'package:example/screens/estimate_total_bar_showcase_screen.dart';
 import 'package:example/screens/geometry_area_showcase_screen.dart';
 import 'package:example/screens/inline_error_row_showcase_screen.dart';
 import 'package:example/screens/keyboard_showcase_screen.dart';
@@ -284,6 +285,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'Estimate Summary Card Component',
                 const EstimateSummaryCardShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Estimate Total Bar Component',
+                const EstimateTotalBarShowcaseScreen(),
               ),
               const SizedBox(height: CoreSpacing.space4),
               _buildShowcaseButton(
