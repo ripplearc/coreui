@@ -4,6 +4,8 @@ import 'package:ripplearc_coreui/src/theme/app_typography_extension.dart';
 import 'color_tokens.dart';
 import 'theme_extensions.dart';
 
+/// Builds the app's light and dark [ThemeData], with the coreui color and
+/// typography tokens as theme extensions.
 class CoreTheme {
   /// The light-mode token mapping, exposed publicly so
   /// [AppColorsExtension.create] can delegate to it instead of keeping its
@@ -236,8 +238,12 @@ class CoreTheme {
     );
   }
 
+  /// The light theme: [lightAppColors] and [AppTypographyExtension.create], on
+  /// a white page. Pass it to `MaterialApp.theme`.
   static ThemeData light() => _buildTheme(isDark: false);
 
+  /// The dark theme: [darkAppColors] and [AppTypographyExtension.createDark],
+  /// on a near-black page. Pass it to `MaterialApp.darkTheme`.
   static ThemeData dark() => _buildTheme(isDark: true);
 
   static ThemeData _buildTheme({required bool isDark}) {

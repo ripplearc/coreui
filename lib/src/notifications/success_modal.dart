@@ -21,6 +21,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// );
 /// ```
 class SuccessModal {
+  /// Opens the success sheet with [message] and a button labelled [buttonLabel]
+  /// that calls [onPressed]. The sheet can't be dismissed or dragged unless
+  /// [isDismissible] or [enableDrag] is true.
   static void show(
     BuildContext context, {
     String? message,
