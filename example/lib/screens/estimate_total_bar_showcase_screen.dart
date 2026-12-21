@@ -42,38 +42,43 @@ class EstimateTotalBarShowcaseScreen extends StatelessWidget {
         title: Text('Estimate Total Bar', style: typography.bodyLargeSemiBold),
       ),
       body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            heading('No markup'),
-            CoreEstimateTotalBar(
-              label: 'Total',
-              amount: r'$3,658.62',
-              actions: buttons(),
-            ),
-            heading('With a markup'),
-            CoreEstimateTotalBar(
-              label: 'Total',
-              amount: r'$4,209.58',
-              note: r'Cost $3,658.62 · Markup $550.96',
-              actions: buttons(),
-            ),
-            heading('Empty estimate'),
-            CoreEstimateTotalBar(
-              label: 'Total',
-              amount: r'$0.00',
-              trailing: const CoreButton(
-                label: 'Preview',
-                fullWidth: false,
-                onPressed: null,
+        // The bars sit in the page here, not at the bottom of the screen, so
+        // the page takes the bottom inset and the bars get none.
+        child: SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading('No markup'),
+              CoreEstimateTotalBar(
+                label: 'Total',
+                amount: r'$3,658.62',
+                actions: buttons(),
               ),
-            ),
-            heading('Document preview'),
-            const CoreEstimateTotalBar.documentPreview(
-              label: 'Total',
-              amount: r'$4,209.58',
-            ),
-          ],
+              heading('With a markup'),
+              CoreEstimateTotalBar(
+                label: 'Total',
+                amount: r'$4,209.58',
+                note: r'Cost $3,658.62 · Markup $550.96',
+                actions: buttons(),
+              ),
+              heading('Empty estimate'),
+              CoreEstimateTotalBar(
+                label: 'Total',
+                amount: r'$0.00',
+                trailing: const CoreButton(
+                  label: 'Preview',
+                  fullWidth: false,
+                  onPressed: null,
+                ),
+              ),
+              heading('Document preview'),
+              const CoreEstimateTotalBar.documentPreview(
+                label: 'Total',
+                amount: r'$4,209.58',
+              ),
+            ],
+          ),
         ),
       ),
     );
