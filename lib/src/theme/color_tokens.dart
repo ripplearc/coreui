@@ -413,7 +413,7 @@ class CoreAlertColors {
 /// in each name is the opacity in percent. [CoreShadows] builds its shadows
 /// from them.
 class CoreShadowColors {
-  /// 3% opacity, for the soft layer of [CoreShadows.large] and
+  /// 3% opacity, for the faint layer of [CoreShadows.large] and
   /// [CoreShadows.extraLarge].
   static final Color shadowGrey3 =
       _CoreColorPalette.gray900.withAlpha((0.03 * 255).toInt());
@@ -436,7 +436,8 @@ class CoreShadowColors {
   static final Color shadowGrey8 =
       _CoreColorPalette.gray900.withAlpha((0.08 * 255).toInt());
 
-  /// 10% opacity, for [CoreShadows.medium] and the app bar's shadow.
+  /// 10% opacity, for [CoreShadows.medium] and the shadows of the app bar,
+  /// the bottom nav bar and the sizes table.
   static final Color shadowGrey10 =
       _CoreColorPalette.gray900.withAlpha((0.10 * 255).toInt());
 
@@ -450,7 +451,8 @@ class CoreShadowColors {
       _CoreColorPalette.gray900.withAlpha((0.28 * 255).toInt());
 }
 
-/// The brand color of the app.
+/// Brand colors that sit outside the light and dark token classes. It holds
+/// [orient], the color [CoreTheme] uses as [ThemeData.primaryColor].
 class CoreBrandColors {
   /// Deepest brand teal. [CoreTheme] sets it as [ThemeData.primaryColor] in
   /// both modes.
@@ -664,7 +666,8 @@ class CoreDarkKeyboardColors {
   /// Dark-mode [CoreKeyboardColors.main]: the teal Delete and result keys.
   static const Color main = _CoreColorPalette.orient400;
 
-  /// No fill. The dark theme uses it as [AppColorsExtension.transparent].
+  /// Dark-mode [CoreKeyboardColors.transparent]: no fill. The dark theme uses
+  /// it as [AppColorsExtension.transparent].
   static const Color transparent = _CoreColorPalette.transparent;
 
   /// The flash drawn over a key while it is pressed.
