@@ -91,8 +91,8 @@ class CoreShadows {
     ),
   ];
 
-  /// Floating shadow: lifts a dark surface off the page, such as
-  /// [Toast.acknowledgement].
+  /// Floating shadow: one layer 8 px down with a 24 px blur. It lifts a dark
+  /// surface off the page, such as [Toast.acknowledgement].
   static List<BoxShadow> floating = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey28,
@@ -101,8 +101,8 @@ class CoreShadows {
     ),
   ];
 
-  /// Upward shadow for a bar pinned to the bottom of the screen, such as the
-  /// calculator keyboard.
+  /// Sticky shadow: two layers 2 and 4 px up, for a bar pinned to the bottom
+  /// of the screen, such as the calculator keyboard.
   static List<BoxShadow> sticky = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey6,
