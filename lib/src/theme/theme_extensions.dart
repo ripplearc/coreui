@@ -356,7 +356,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color keyboardActions;
 
   /// Fill of the Delete key and of the result key
-  /// ([CoreKeyboardColors.CoreResultButton]).
+  /// ([CoreResultButton]).
   /// Light: [CoreKeyboardColors.main]. Dark: [CoreDarkKeyboardColors.main].
   final Color keyboardMain;
 
@@ -387,7 +387,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color transparent;
 
   // Shadow Colors
-  /// Shadow color at 3% opacity, for the soft layer of [CoreShadows.large] and
+  /// Shadow color at 3% opacity, for the faint layer of [CoreShadows.large] and
   /// [CoreShadows.extraLarge].
   /// Both modes: [CoreShadowColors.shadowGrey3].
   final Color shadowGrey3;
@@ -411,8 +411,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// Both modes: [CoreShadowColors.shadowGrey8].
   final Color shadowGrey8;
 
-  /// Shadow color at 10% opacity, for [CoreShadows.medium] and the app bar's
-  /// shadow.
+  /// Shadow color at 10% opacity, for [CoreShadows.medium] and the shadows of
+  /// the app bar, the bottom nav bar and the sizes table.
   /// Both modes: [CoreShadowColors.shadowGrey10].
   final Color shadowGrey10;
 
