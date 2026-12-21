@@ -1,6 +1,7 @@
 /// Core letter avatar PNG paths
 class CoreLetterAvatarPaths {
   static const String _basePath = 'assets/letter_avatars';
+
   /// File extension of the letter avatar images (`webp`).
   static const String imageExtension = 'webp';
 

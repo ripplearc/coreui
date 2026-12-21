@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 class CoreIconData {
   /// The Material icon to draw, or null for an SVG icon.
   final IconData? materialIcon;
+
   /// The asset path of the SVG to draw, or null for a Material icon.
   final String? svgPath;
 

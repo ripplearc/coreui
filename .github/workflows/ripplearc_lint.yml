@@ -6,7 +6,7 @@ on:
 
 jobs:
   lint:
-    name: Run ripplearc_linter on changed files
+    name: Run flutter analyze, and ripplearc_linter on changed files
     runs-on: ubuntu-24.04
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
