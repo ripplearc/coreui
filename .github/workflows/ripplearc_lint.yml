@@ -51,6 +51,12 @@ jobs:
             exit 1
           fi
 
+      - name: Run flutter analyze
+        # Runs on every PR, also one with no Dart change, because the rules
+        # are package-wide. public_member_api_docs is a warning, so a public
+        # member without a doc fails this step (CA-1386).
+        run: flutter analyze --no-fatal-infos
+
       - name: Collect changed Dart files
         id: changed
         run: |
