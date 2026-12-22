@@ -197,11 +197,9 @@ class _DisplayAreaShowcaseScreenState extends State<DisplayAreaShowcaseScreen> {
                           hasError: false,
                           isTyping: state.isTyping,
                           onClose: () => bloc.add(const ResetRequested()),
-                          onStageChanged: (stage) {
-                            if (_currentStage != stage) {
-                              setState(() => _currentStage = stage);
-                            }
-                          },
+                          stage: _currentStage,
+                          onStageChanged: (stage) =>
+                              setState(() => _currentStage = stage),
                           dependentKeys: state.dependentKeys,
                           chipsList: chips,
                           onPreviousSessionTapped: (id) =>

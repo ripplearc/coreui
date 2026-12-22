@@ -62,6 +62,15 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// Use [onStageChanged] to react to stage transitions — for example to
 /// animate a keyboard component out of view.
 ///
+/// ## Who owns the stage
+///
+/// Without [stage] the area keeps its own stage: a swipe moves it and
+/// [onStageChanged] reports the move. With [stage] the consumer owns it: the
+/// area always shows the stage it is given, a swipe only reports the stage
+/// it asks for, and the area moves once the consumer passes that stage back.
+/// A change of [stage] animates as a swipe does, so a control outside the
+/// area, such as View on a "Saved to history" card, can open the history.
+///
 /// ## Large text
 ///
 /// The collapsed area is 228 dp tall at the default text size and at any
@@ -116,6 +125,7 @@ class CoreDisplayArea extends StatefulWidget {
     @Deprecated('Use dependentKeys. The single-pill adapter is removed in the '
         'next minor release.')
     this.onPressedDependentKey,
+    this.stage,
     this.onStageChanged,
     this.onPreviousSessionTapped,
     this.restoreSemanticsLabel,
@@ -338,7 +348,29 @@ class CoreDisplayArea extends StatefulWidget {
   /// ```
   final String? restoreSemanticsLabel;
 
-  /// Called whenever the expansion stage changes.
+  /// The stage to show, owned by the consumer. Defaults to `null`, which
+  /// leaves the stage to the area and its swipes.
+  ///
+  /// The area shows exactly this stage and animates to a new one as it does
+  /// after a swipe, with no haptic feedback and no [onStageChanged] call, as
+  /// the consumer asked for the move itself. Pass the stage [onStageChanged]
+  /// reports back in, or the swipes do nothing.
+  ///
+  /// A stage the consumer sets is shown even when [previousSessions] is
+  /// empty, though a swipe never opens [DisplayAreaStage.expandedPrevious]
+  /// or [DisplayAreaStage.fullScreen] over an empty history. When the last
+  /// session goes while one of those two is shown, the area asks for the
+  /// stage under them through [onStageChanged].
+  /// ```dart
+  /// stage: state.historyStage,
+  /// onStageChanged: (stage) => bloc.add(HistoryStageChanged(stage)),
+  /// ```
+  final DisplayAreaStage? stage;
+
+  /// Called whenever the expansion stage changes, or, when [stage] is set,
+  /// whenever the area asks for another one: after a swipe, after the close
+  /// icon is tapped in [DisplayAreaStage.expandedCurrent], and when the last
+  /// of [previousSessions] goes while they are shown.
   ///
   /// Use this to drive external animations — for example sliding a keyboard
   /// component downward as the display area expands:
@@ -352,26 +384,46 @@ class CoreDisplayArea extends StatefulWidget {
 }
 
 class _CoreDisplayAreaState extends State<CoreDisplayArea> {
-  DisplayAreaStage _stage = DisplayAreaStage.collapsed;
+  DisplayAreaStage _ownStage = DisplayAreaStage.collapsed;
+
+  DisplayAreaStage get _stage => widget.stage ?? _ownStage;
+
+  bool get _exceedsTwoRows =>
+      widget.chipsList.length > CoreDisplayArea._twoRowChipThreshold;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownStage = _stage;
+  }
 
   void _updateStage(DisplayAreaStage next) {
     if (next == _stage) return;
     if (next.index > _stage.index) HapticFeedback.mediumImpact();
     if (next.index < _stage.index) HapticFeedback.lightImpact();
-    setState(() => _stage = next);
+    if (widget.stage == null) setState(() => _ownStage = next);
     widget.onStageChanged?.call(next);
   }
 
   @override
   void didUpdateWidget(CoreDisplayArea oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final consumerMovedTheStage = widget.stage != oldWidget.stage;
+    _ownStage = _stage;
     if (widget.previousSessions.isEmpty &&
         oldWidget.previousSessions.isNotEmpty &&
-        (_stage == DisplayAreaStage.expandedPrevious ||
-            _stage == DisplayAreaStage.fullScreen)) {
-      final exceedsTwoRows =
-          widget.chipsList.length > CoreDisplayArea._twoRowChipThreshold;
-      _updateStage(exceedsTwoRows
+        !consumerMovedTheStage) {
+      // onStageChanged may rebuild the app, which a build must not do.
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _leaveAnEmptiedHistory());
+    }
+  }
+
+  void _leaveAnEmptiedHistory() {
+    if (!mounted || widget.previousSessions.isNotEmpty) return;
+    if (_stage == DisplayAreaStage.expandedPrevious ||
+        _stage == DisplayAreaStage.fullScreen) {
+      _updateStage(_exceedsTwoRows
           ? DisplayAreaStage.expandedCurrent
           : DisplayAreaStage.collapsed);
     }
@@ -476,13 +528,11 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
       behavior: HitTestBehavior.opaque,
       onVerticalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0;
-        final exceedsTwoRows =
-            widget.chipsList.length > CoreDisplayArea._twoRowChipThreshold;
 
         if (velocity > _kSwipeVelocityThreshold) {
           final nextStage = logic.DisplayAreaStageController.next(
             _stage,
-            exceedsTwoRows: exceedsTwoRows,
+            exceedsTwoRows: _exceedsTwoRows,
           );
           if (widget.previousSessions.isEmpty &&
               (nextStage == DisplayAreaStage.expandedPrevious ||
@@ -493,7 +543,8 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
         } else if (velocity < -_kSwipeVelocityThreshold) {
           final nextStage = logic.DisplayAreaStageController.previous(
             _stage,
-            exceedsTwoRows: exceedsTwoRows,
+            exceedsTwoRows: _exceedsTwoRows,
+            hasPreviousSessions: widget.previousSessions.isNotEmpty,
           );
           _updateStage(nextStage);
         }
