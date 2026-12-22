@@ -438,6 +438,53 @@ void main() {
         );
       });
     }
+
+    for (final (name, card) in [
+      (
+        'totals card',
+        totalsCard(
+          extraCharge: const CoreEstimateSummaryCharge(
+            label: 'incl. 10% waste',
+            amount: r'+$15.60',
+          ),
+        ),
+      ),
+      ('empty card', emptyCard),
+    ]) {
+      testWidgets(
+          'with no Material above it, every text on the $name draws as it '
+          'does on a Scaffold, not in the fallback style', (tester) async {
+        final theme = CoreTheme.light();
+        Map<String, TextStyle> drawnStyles() => {
+              for (final text in tester.widgetList<RichText>(
+                find.descendant(
+                  of: find.byKey(cardKey),
+                  matching: find.byType(RichText),
+                ),
+              ))
+                text.text.toPlainText(): text.text.style!,
+            };
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Center(child: SizedBox(width: 372, child: card)),
+          ),
+        );
+        final withoutMaterial = drawnStyles();
+        await tester.pumpWidget(
+          buildTestApp(SizedBox(width: 372, child: card), theme: theme),
+        );
+        final onScaffold = drawnStyles();
+
+        expect(withoutMaterial, isNotEmpty);
+        expect(
+          withoutMaterial.values.map((style) => style.decorationStyle),
+          everyElement(isNot(TextDecorationStyle.double)),
+        );
+        expect(withoutMaterial, onScaffold);
+      });
+    }
   });
 
   group('CoreEstimateSummaryCard – large text', () {
