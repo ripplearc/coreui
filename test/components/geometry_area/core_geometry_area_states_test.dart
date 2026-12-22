@@ -11,7 +11,12 @@ import '../../utils/press_pixels.dart';
 
 const _shotKey = Key('geometry_area_states_shot');
 
-CoreSizesTableData _table({VoidCallback? onEdit}) => CoreSizesTableData(
+CoreSizesTableData _table({
+  VoidCallback? onEdit,
+  String Function(CoreSizeCardData row)? editLabelOf,
+  String Function(CoreSizeCardData row)? deleteLabelOf,
+}) =>
+    CoreSizesTableData(
       id: 'table',
       title: 'Table title',
       columns: const [CoreSizesColumn(title: 'Col A')],
@@ -25,8 +30,10 @@ CoreSizesTableData _table({VoidCallback? onEdit}) => CoreSizesTableData(
       keyboardSemantics: CoreKeyboardSemantics.english,
       keyboardLabels: CoreKeyboardLabels.english,
       dragHandleLabel: 'Reorder',
-      editRowSemanticsLabelBuilder: (row) => 'Edit ${row.values.first}',
-      deleteRowSemanticsLabelBuilder: (row) => 'Delete ${row.values.first}',
+      editRowSemanticsLabelBuilder:
+          editLabelOf ?? (row) => 'Edit ${row.values.first}',
+      deleteRowSemanticsLabelBuilder:
+          deleteLabelOf ?? (row) => 'Delete ${row.values.first}',
       addLabel: 'Add size',
       editLabel: 'Edit size',
       onAdd: () {},
@@ -81,6 +88,33 @@ bool _hasFocusInside(Finder control) {
 }
 
 void main() {
+  group('CoreGeometryArea – the row buttons need a label', () {
+    for (final name in ['edit', 'delete']) {
+      for (final text in ['', '   ']) {
+        testWidgets(
+            'a blank $name label from its builder fails an assert '
+            '(${text.isEmpty ? 'empty' : 'spaces'})', (tester) async {
+          await _pump(
+            tester,
+            CoreGeometryArea(
+              dimensions: const [
+                CoreDimensionData(label: 'Length', value: '2 m'),
+              ],
+              tables: [
+                _table(
+                  editLabelOf: name == 'edit' ? (_) => text : null,
+                  deleteLabelOf: name == 'delete' ? (_) => text : null,
+                ),
+              ],
+            ),
+          );
+
+          expect(tester.takeException(), isA<AssertionError>());
+        });
+      }
+    }
+  });
+
   group('CoreGeometryArea – every tap shows a press and takes Tab focus', () {
     testWidgets(
         'the Expand toggle is a 48 dp tap box with its edge 1 dp inside',

@@ -54,6 +54,11 @@ class _SizeCard extends StatelessWidget {
     required String? semanticLabel,
     required VoidCallback onTap,
   }) {
+    assert(
+      semanticLabel?.trim().isNotEmpty ?? true,
+      'A size row button label is empty or only whitespace, so a screen '
+      'reader would read the button as nothing',
+    );
     return Semantics(
       key: key,
       container: true,

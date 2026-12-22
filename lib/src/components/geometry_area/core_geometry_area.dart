@@ -231,13 +231,15 @@ class CoreSizesTableData {
   /// A builder rather than a fixed string so the label can name the row it acts
   /// on — `'Edit ${row.values.first}'` reads far better than ten identical
   /// `'Edit'`s. Required whenever [onSaved] or [onEdit] is provided, since
-  /// either is what renders the button.
+  /// either is what renders the button. A label that is empty or only
+  /// whitespace fails an assert, because the button would be read as nothing.
   final String Function(CoreSizeCardData row)? editRowSemanticsLabelBuilder;
 
   /// Builds the semantic label for a row's delete button, from that row.
   ///
   /// Required whenever [onDeleted] is provided. See
-  /// [editRowSemanticsLabelBuilder] for why this is a builder.
+  /// [editRowSemanticsLabelBuilder] for why this is a builder. A label that
+  /// is empty or only whitespace fails an assert.
   final String Function(CoreSizeCardData row)? deleteRowSemanticsLabelBuilder;
 
   /// Invoked when the user taps this table's add action, taking ownership of
