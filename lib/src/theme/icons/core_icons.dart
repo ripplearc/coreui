@@ -326,6 +326,10 @@ class CoreIcons {
   /// Plain tick (✓). Used by [Toast] and the option rows, for the chosen item.
   static const checkMark = CoreMaterialIcons.checkMark;
 
+  /// The check drawn for 12 dp (`Ic_Check_12x12`): one filled shape. From
+  /// 20 dp up use [checkMark].
+  static const check12 = CoreIconData.svg(CoreSvgIcons.check12);
+
   /// Hash sign (#).
   static const tag = CoreIconData.svg(CoreSvgIcons.tag);
 

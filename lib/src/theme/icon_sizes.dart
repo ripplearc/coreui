@@ -4,6 +4,9 @@
 class CoreIconSize {
   CoreIconSize._();
 
+  /// 12×12 dp — the check on the unit an answer is shown in (0.75rem).
+  static const double size12 = 12.0;
+
   /// 14×14 dp — extra extra small icons (0.875rem).
   static const double size14 = 14.0;
 

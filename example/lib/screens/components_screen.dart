@@ -40,6 +40,7 @@ import 'package:example/screens/text_link_showcase_screen.dart';
 import 'package:example/screens/toast_showcase_screen.dart';
 import 'package:example/screens/tooltip_showcase_screen.dart';
 import 'package:example/screens/underline_text_field_showcase_screen.dart';
+import 'package:example/screens/unit_switch_showcase_screen.dart';
 import 'package:example/screens/value_editor_sheet_showcase_screen.dart';
 import 'package:example/screens/writing_dots_showcase_screen.dart';
 import 'package:flutter/material.dart';
@@ -327,6 +328,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'Text Link Component',
                 const TextLinkShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Unit Switch Component',
+                const UnitSwitchShowcaseScreen(),
               ),
               // Add more component showcases here as they become available
             ],
