@@ -20,7 +20,9 @@ class CoreTextLink extends StatefulWidget {
   /// Called on tap, Enter or Space. Null disables the link.
   final VoidCallback? onPressed;
 
-  /// Screen-reader label; null reads [label].
+  /// Screen-reader label; null reads [label]. Like [label], it must not be
+  /// empty or only whitespace, or it fails an assert: a screen reader would
+  /// read the link as nothing.
   final String? semanticsLabel;
 
   /// Key of the focus ring, for widget-test finders.
@@ -70,6 +72,10 @@ class _CoreTextLinkState extends State<CoreTextLink> {
     assert(
       widget.label.trim().isNotEmpty,
       'CoreTextLink.label is empty or only whitespace',
+    );
+    assert(
+      widget.semanticsLabel?.trim().isNotEmpty ?? true,
+      'CoreTextLink.semanticsLabel is empty or only whitespace',
     );
     final theme = Theme.of(context);
     final colors = theme.coreColors;

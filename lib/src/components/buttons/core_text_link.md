@@ -19,7 +19,7 @@ CoreTextLink(
 |---|---|---|---|
 | `label` | `String` | Yes | The visible text, already localised. Also the screen-reader label unless `semanticsLabel` is set. Must not be empty or only whitespace (an assert fails). |
 | `onPressed` | `VoidCallback?` | Yes | Called on tap, Enter or Space. Null disables the link. |
-| `semanticsLabel` | `String?` | No | Screen-reader label in place of `label`, e.g. one that names the price. |
+| `semanticsLabel` | `String?` | No | Screen-reader label in place of `label`, e.g. one that names the price. Must not be empty or only whitespace (an assert fails). |
 
 `CoreTextLink.focusRingKey` is the key of the focus ring, for widget tests.
 

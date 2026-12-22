@@ -204,6 +204,22 @@ void main() {
 
         expect(tester.takeException(), isA<AssertionError>());
       });
+
+      testWidgets('$name semanticsLabel fails an assert', (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            CoreTextLink(
+              key: linkKey,
+              label: label,
+              semanticsLabel: text,
+              onPressed: () {},
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+
+        expect(tester.takeException(), isA<AssertionError>());
+      });
     }
 
     testWidgets('semanticsLabel replaces the label for a screen reader',
