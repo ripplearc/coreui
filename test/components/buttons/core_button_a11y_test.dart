@@ -201,7 +201,49 @@ void main() {
           throwsAssertionError,
         );
       });
+
+      testWidgets(
+          'when its label is only whitespace and it has no '
+          'semanticsLabel', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CoreTheme.light(),
+            home: Scaffold(
+              body: CoreButton(
+                label: '   ',
+                onPressed: () {},
+                child: const Icon(Icons.star),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isA<AssertionError>());
+      });
     });
+
+    for (final (name, text) in [
+      ('an empty', ''),
+      ('a whitespace-only', '   '),
+    ]) {
+      testWidgets('$name semanticsLabel fails an assert, also with a label',
+          (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CoreTheme.light(),
+            home: Scaffold(
+              body: CoreButton(
+                label: 'Save',
+                semanticsLabel: text,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isA<AssertionError>());
+      });
+    }
 
     testWidgets('a custom child button with only a semanticsLabel reads it',
         (tester) async {

@@ -100,7 +100,9 @@ class CoreButton extends StatefulWidget {
   /// Screen-reader label. When null the reader announces [label]. The
   /// reader never reads [child], so a button with a [child] needs a
   /// non-empty [label] or this; without either, the constructor fails an
-  /// assert in debug builds.
+  /// assert in debug builds. A [semanticsLabel] that is empty or only
+  /// whitespace also fails an assert, with or without a [child]: the reader
+  /// would announce nothing.
   final String? semanticsLabel;
 
   /// Screen-reader hint announced after the label — what a tap does
@@ -385,6 +387,18 @@ class _CoreButtonState extends State<CoreButton> {
 
   @override
   Widget build(BuildContext context) {
+    // Here, not in the constructor: a const constructor's assert can't call
+    // trim().
+    assert(
+      widget.semanticsLabel?.trim().isNotEmpty ?? true,
+      'CoreButton.semanticsLabel is empty or only whitespace',
+    );
+    assert(
+      widget.child == null ||
+          (widget.semanticsLabel ?? widget.label ?? '').trim().isNotEmpty,
+      'A CoreButton with a child needs a label or a semanticsLabel that is '
+      'not only whitespace, because a screen reader does not read the child',
+    );
     if (widget.variant == CoreButtonVariant.social &&
         widget.size != CoreButtonSize.large) {
       throw ArgumentError('Social button variant must be large size');
