@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../drawn_text_style.dart';
+
 /// An extra charge already counted in the line total, shown under it as
 /// "incl. delivery  +$85.00".
 class CoreEstimateSummaryCharge {
@@ -327,15 +329,8 @@ class _TotalsRowState extends State<_TotalsRow> {
   }
 
   double _fullSizeWidth(BuildContext context, String text, TextStyle style) {
-    // The style is built the way Text builds its own (default style, bold
-    // text, spacing overrides), so the width is the width that gets drawn.
-    final drawn = DefaultTextStyle.of(context).style.merge(style).copyWith(
-          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
-          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
-          wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
-        );
     return TextPainter.computeMaxIntrinsicWidth(
-      text: TextSpan(text: text, style: drawn),
+      text: TextSpan(text: text, style: context.drawnTextStyle(style)),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       locale: Localizations.maybeLocaleOf(context),
