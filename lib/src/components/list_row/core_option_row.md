@@ -29,7 +29,7 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 | `selected` | `bool` | Yes | Whether this row is the current pick. |
 | `onSelected` | `VoidCallback` | Yes | Called on a tap, Enter or Space, also when the row is already selected. |
 | `enabled` | `bool` | No (default `true`) | A disabled row ignores taps and Tab skips it. |
-| `semanticLabel` | `String?` | No | Screen-reader label. Defaults to "label, description" (`gal, Gallon`), or the label alone. |
+| `semanticLabel` | `String?` | No | Screen-reader label. Defaults to "label, description" (`gal, Gallon`), or the label alone. Must not be empty or only whitespace (an assert fails). |
 
 ## Sizes and states
 

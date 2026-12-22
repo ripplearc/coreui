@@ -47,7 +47,9 @@ class CoreOptionRow extends StatelessWidget {
   final bool enabled;
 
   /// Accessibility label. Defaults to "label, description", or [label] alone
-  /// when there is no [description].
+  /// when there is no [description]. It must not be empty or only
+  /// whitespace, or it fails an assert: a screen reader would read the row as
+  /// nothing.
   final String? semanticLabel;
 
   /// Creates an Option row.
@@ -131,6 +133,12 @@ class CoreOptionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Here, not in the constructor: a const constructor's assert can't call
+    // trim().
+    assert(
+      semanticLabel?.trim().isNotEmpty ?? true,
+      'CoreOptionRow.semanticLabel is empty or only whitespace',
+    );
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
     final onActivate = enabled ? onSelected : null;

@@ -693,5 +693,16 @@ void main() {
       expect(tester.getSemantics(rowFinder).label, 'Gallon, gal');
       handle.dispose();
     });
+
+    for (final (name, text) in [
+      ('an empty', ''),
+      ('a whitespace-only', '   '),
+    ]) {
+      testWidgets('$name semanticLabel fails an assert', (tester) async {
+        await pumpRow(tester, optionRow(semanticLabel: text));
+
+        expect(tester.takeException(), isA<AssertionError>());
+      });
+    }
   });
 }
