@@ -580,6 +580,9 @@ void main() {
       required double scale,
       required List<BottomNavTab> tabs,
       required int selectedIndex,
+      bool boldText = false,
+      double? letterSpacingOverride,
+      double? wordSpacingOverride,
     }) async {
       tester.view.physicalSize = const Size(360, 640) * 3;
       tester.view.devicePixelRatio = 3;
@@ -589,6 +592,9 @@ void main() {
           data: MediaQueryData(
             size: const Size(360, 640),
             textScaler: TextScaler.linear(scale),
+            boldText: boldText,
+            letterSpacingOverride: letterSpacingOverride,
+            wordSpacingOverride: wordSpacingOverride,
           ),
           child: _Harness(
             child: CoreBottomNavBar(
@@ -605,29 +611,115 @@ void main() {
     RenderParagraph labelOf(WidgetTester tester, String label) =>
         tester.renderObject<RenderParagraph>(find.text(label));
 
-    for (final scale in [1.5, 2.0]) {
-      for (final tabs in [_tabs2, _tabs.take(3).toList(), _tabs]) {
-        testWidgets(
-            "the active tab's label is never cut, at text size $scale with "
-            '${tabs.length} tabs', (tester) async {
-          for (var index = 0; index < tabs.length; index++) {
-            await mountAt(
-              tester,
-              scale: scale,
-              tabs: tabs,
-              selectedIndex: index,
-            );
-            final paragraph = labelOf(tester, tabs[index].label);
-            expect(
-              paragraph.getMaxIntrinsicWidth(double.infinity),
-              lessThanOrEqualTo(paragraph.size.width + 0.5),
-              reason: '"${tabs[index].label}" fits its tab',
-            );
-            expect(tester.takeException(), isNull);
-          }
-        });
+    for (final boldText in [false, true]) {
+      for (final scale in [1.5, 2.0]) {
+        for (final tabs in [_tabs2, _tabs.take(3).toList(), _tabs]) {
+          testWidgets(
+              "the active tab's label is never cut"
+              '${boldText ? ' with bold text' : ''}, at text size $scale '
+              'with ${tabs.length} tabs', (tester) async {
+            for (var index = 0; index < tabs.length; index++) {
+              await mountAt(
+                tester,
+                scale: scale,
+                tabs: tabs,
+                selectedIndex: index,
+                boldText: boldText,
+              );
+              final paragraph = labelOf(tester, tabs[index].label);
+              expect(
+                paragraph.getMaxIntrinsicWidth(double.infinity),
+                lessThanOrEqualTo(paragraph.size.width + 0.5),
+                reason: '"${tabs[index].label}" fits its tab',
+              );
+              expect(tester.takeException(), isNull);
+            }
+          });
+        }
       }
     }
+
+    const tabsWithSpaces = <BottomNavTab>[
+      BottomNavTab(icon: CoreIcons.home, label: 'Home'),
+      BottomNavTab(icon: CoreIcons.calculation, label: 'Saved calculations'),
+      BottomNavTab(icon: CoreIcons.cost, label: 'Cost book'),
+    ];
+    for (final tabs in [
+      _tabs2,
+      _tabs.take(3).toList(),
+      _tabs,
+      tabsWithSpaces,
+    ]) {
+      testWidgets(
+          "the active tab's label is never cut with the system's letter and "
+          'word spacing, at text size 2.0 with ${tabs.length} tabs '
+          '(${tabs.map((tab) => tab.label).join(', ')})', (tester) async {
+        for (var index = 0; index < tabs.length; index++) {
+          await mountAt(
+            tester,
+            scale: 2.0,
+            tabs: tabs,
+            selectedIndex: index,
+            letterSpacingOverride: 2,
+            wordSpacingOverride: 4,
+          );
+          final paragraph = labelOf(tester, tabs[index].label);
+          expect(
+            paragraph.getMaxIntrinsicWidth(double.infinity),
+            lessThanOrEqualTo(paragraph.size.width + 0.5),
+            reason: '"${tabs[index].label}" fits its tab',
+          );
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+
+    testWidgets(
+        'when the letter spacing alone is wider than the tab, the label keeps '
+        'the text size', (tester) async {
+      await mountAt(
+        tester,
+        scale: 2.0,
+        tabs: _tabs,
+        selectedIndex: 1,
+        letterSpacingOverride: 20,
+      );
+      expect(
+        labelOf(tester, 'Calculations').textScaler,
+        const TextScaler.linear(2.0),
+        reason: 'no font size fits, so it is not shrunk to nothing',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'a label too long for its tab at text size 1.0 is drawn smaller and '
+        'is not cut', (tester) async {
+      const longLabel = 'Calculations history';
+      const tabs = <BottomNavTab>[
+        BottomNavTab(icon: CoreIcons.home, label: 'Home'),
+        BottomNavTab(icon: CoreIcons.calculate, label: longLabel),
+        BottomNavTab(icon: CoreIcons.cost, label: 'Estimation'),
+        BottomNavTab(icon: CoreIcons.members, label: 'Members'),
+      ];
+      await mountAt(tester, scale: 1.0, tabs: tabs, selectedIndex: 1);
+      final paragraph = labelOf(tester, longLabel);
+      expect(
+        paragraph.getMaxIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(paragraph.size.width + 0.5),
+        reason: 'the whole label shows',
+      );
+      expect(
+        paragraph.textScaler.scale(14),
+        lessThan(14),
+        reason: 'it does not fit at its own size, so it is drawn smaller',
+      );
+      expect(
+        paragraph.getMaxIntrinsicWidth(double.infinity),
+        greaterThan(paragraph.constraints.maxWidth - 1),
+        reason: 'it is drawn at the largest size that fits: it fills its tab',
+      );
+    });
 
     testWidgets('at text size 1.0 the label keeps its size', (tester) async {
       await mountAt(tester, scale: 1.0, tabs: _tabs, selectedIndex: 1);

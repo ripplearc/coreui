@@ -77,8 +77,9 @@ class BottomNavTab {
 /// takes the touch, and its press is drawn at the pill's height on every tab.
 ///
 /// ### Accessibility
-/// - Labels are text and respect text scaling. The active label grows with the
-///   text size until it fills its tab, then stops growing, so it is never cut.
+/// - Labels are text and respect text scaling. The active label takes the
+///   text size while it fits its tab; past that it is drawn at the largest
+///   size that fits, so it is never cut. This holds with bold text too.
 /// - Use concise, descriptive [BottomNavTab.label]s.
 /// - Pass [actionButtonSemanticLabel] to announce the trailing action button to screen readers.
 /// - A screen reader double tap selects a tab or presses the action button.
@@ -373,7 +374,7 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
     );
   }
 
-  static const _labelFitAttempts = 4;
+  static const _labelFitSteps = 12;
 
   TextScaler _labelTextScaler(
       String label, TextStyle style, _NavLayout layout) {
@@ -382,26 +383,47 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
         layout.iconSize -
         layout.iconLabelGap;
     final fontSize = style.fontSize ?? layout.labelFontSize;
+    // The style is built the way Text builds its own (default style, bold
+    // text, spacing overrides), so the width is the width that gets drawn.
+    final drawn = DefaultTextStyle.of(context).style.merge(style).copyWith(
+          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+          wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
+        );
     final painter = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: DefaultTextStyle.of(context).style.merge(style),
-      ),
+      text: TextSpan(text: label, style: drawn),
       textDirection: Directionality.of(context),
+      locale: Localizations.maybeLocaleOf(context),
       maxLines: 1,
     );
-    var textScaler = MediaQuery.textScalerOf(context);
-    for (var attempt = 0; attempt < _labelFitAttempts; attempt++) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    painter
+      ..textScaler = textScaler
+      ..layout();
+    if (painter.width <= room || room <= 0) {
+      painter.dispose();
+      return textScaler;
+    }
+    // Letter and word spacing do not grow with the font, so the width is not
+    // in proportion to the font size: halve the gap between a size that fits
+    // and one that is too wide instead.
+    var fitting = 0.0;
+    var tooWide = textScaler.scale(fontSize);
+    for (var step = 0; step < _labelFitSteps; step++) {
+      final size = (fitting + tooWide) / 2;
       painter
-        ..textScaler = textScaler
+        ..textScaler = TextScaler.linear(size / fontSize)
         ..layout();
-      if (painter.width <= room || room <= 0) break;
-      textScaler = TextScaler.linear(
-        textScaler.scale(fontSize) * room / painter.width / fontSize,
-      );
+      if (painter.width <= room) {
+        fitting = size;
+      } else {
+        tooWide = size;
+      }
     }
     painter.dispose();
-    return textScaler;
+    // No size fits when the spacing alone is wider than the tab; the label
+    // then keeps the text size and its end fades, as it did before.
+    return fitting > 0 ? TextScaler.linear(fitting / fontSize) : textScaler;
   }
 
   Widget _buildTab(AppColorsExtension colors, _NavLayout layout, int index) {
@@ -475,10 +497,10 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
                                 overflow: TextOverflow.fade,
                                 softWrap: false,
                                 style: labelStyle,
-                                // The label grows with the text size until it
-                                // fills the active tab, then stops there, so
-                                // it is never cut; the fade is only seen while
-                                // the tab widens.
+                                // The label takes the text size while it fits
+                                // the active tab, and past that the largest
+                                // size that fits, so it is never cut; the
+                                // fade is only seen while the tab widens.
                                 textScaler: _labelTextScaler(
                                   widget.tabs[index].label,
                                   labelStyle,
