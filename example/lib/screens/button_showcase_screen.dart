@@ -154,6 +154,12 @@ class _ButtonShowcaseScreenState extends State<ButtonShowcaseScreen> {
               onTap: () {},
             ),
             const SizedBox(height: CoreSpacing.space4),
+            CoreStandardIconButton(
+              icon: CoreIcons.history,
+              semanticLabel: 'History',
+              onTap: _isDisabled ? null : () {},
+            ),
+            const SizedBox(height: CoreSpacing.space4),
             Switch(
                 value: _isDisabled,
                 onChanged: (state) {

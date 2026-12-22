@@ -13,6 +13,7 @@ A robust, self-contained, and gesture-driven multi-stage display area component 
 - **Haptic Feedback Integration**: Provides subtle physical cues (`HapticFeedback.lightImpact`/`mediumImpact`) as the user crosses different expansion thresholds.
 - **Stage Callback Hooks**: Exposes `onStageChanged` to seamlessly synchronize and drive external spatial animations.
 - **Stage Input**: `stage` hands the stage to the consumer, so a control outside the area can open the history.
+- **Top Row End**: `topRowTrailing` is a fixed place for the calculator's History button, on the close icon's line at every stage.
 
 ---
 
@@ -118,9 +119,38 @@ onView: () => bloc.add(const HistoryStageChanged(DisplayAreaStage.fullScreen)),
 - A stage the consumer sets is shown even when `previousSessions` is empty. A swipe still never opens `expandedPrevious` or `fullScreen` over an empty history, and a swipe up from such a `fullScreen` skips the empty peek.
 - When the last session goes while `expandedPrevious` or `fullScreen` is shown, the area asks for the stage under it (`expandedCurrent` for more than 5 chips, `collapsed` otherwise) after that frame, unless the same build also sets a new `stage`.
 
+### The top row's end
+
+`topRowTrailing` holds one 48 dp control at the end of the top row, for example the calculator's History button. It never moves:
+
+- Its 48 dp square starts 8 dp below the top of the area and ends 12 dp from the area's edge, at every stage and whatever is on the tape. The close icon is centred on the same line in `collapsed` and `expandedCurrent`.
+- The row beside it gives up 44 dp: the chips wrap before it, and the placeholder and `emptyTapeTrailing` end before it. The units pill leaves when the tape gets a chip; this control stays. In `expandedPrevious` the first date wraps before it.
+- In `fullScreen` it shares its row with `historyTitle`, and the list scrolls under that row.
+- The widget keeps its element, and so its focus, from stage to stage.
+- Without it every row is laid out as before.
+
+```dart
+CoreDisplayArea(
+  stage: state.historyStage,
+  onStageChanged: (stage) => bloc.add(HistoryStageChanged(stage)),
+  topRowTrailing: CoreStandardIconButton(
+    icon: CoreIcons.history,
+    semanticLabel: l10n.historyButton,
+    focusNode: historyButtonFocus,
+    onTap: () => bloc.add(const HistoryOpened()),
+  ),
+  historyTitle: l10n.historyButton,
+  historyTitleFocusNode: historyTitleFocus,
+  historyEmptyState: Text(l10n.historyEmpty),
+  // ...
+)
+```
+
+The area moves no focus itself. An app that opens the list from the button moves the focus to `historyTitleFocusNode`, and back to the button's node when the list closes.
+
 ### Large text
 
-The collapsed area is 228 dp tall at the default text size and at any smaller one. At a larger text size it grows with what it shows, up to 228 dp times the scale of the text, so the value stays visible: at 200% a chip, a two-line label and the value need about 240 dp, and the area is that tall. Past that limit the area still cuts what does not fit. The scale is read from the chips' value text (`bodyMediumSemiBold`, 14 dp), because small text grows the most. A widget in `labelTrailing` moves the limit up by what it adds to a one-line title row, 22 dp at the default text size: two rows of chips, the value and a row of pills under it then need 240 dp. Each of the two chip rows the collapsed tape shows is as tall as a chip's 48 dp box, or as the chip's visible pill once the text makes that taller, from about 190% text up. The close icon of the collapsed area is centred on the first row at every text size and stays beside that row when the chips wrap onto more rows. In `expandedCurrent` the icon is not centred on the chips, which have 12 dp of padding above them there: it stays at the top of the row, where it is at the default text size, at every text size.
+The collapsed area is 228 dp tall at the default text size and at any smaller one. At a larger text size it grows with what it shows, up to 228 dp times the scale of the text, so the value stays visible: at 200% a chip, a two-line label and the value need about 240 dp, and the area is that tall. Past that limit the area still cuts what does not fit. The scale is read from the chips' value text (`bodyMediumSemiBold`, 14 dp), because small text grows the most. A widget in `labelTrailing` moves the limit up by what it adds to a one-line title row, 22 dp at the default text size: two rows of chips, the value and a row of pills under it then need 240 dp. Each of the two chip rows the collapsed tape shows is as tall as a chip's 48 dp box, or as the chip's visible pill once the text makes that taller, from about 190% text up. The close icon of the collapsed area is centred on the first row at every text size and stays beside that row when the chips wrap onto more rows. In `expandedCurrent` the icon is not centred on the chips, which have 12 dp of padding above them there: it stays at the top of the row, where it is at the default text size, at every text size. With `topRowTrailing` the icon is centred on that widget's square in both stages, so the two stay on one line.
 
 ---
 
@@ -166,6 +196,7 @@ TweenAnimationBuilder<double>(
 | `value` | `String` | `''` | Main value text shown prominently in the value section.                                                                                                                       |
 | `historyPlaceholder` | `String` | **required** | Text displayed in the history panel when `chipsList` is empty. Has no default — pass a localized string from your app's localization layer. |
 | `emptyTapeTrailing` | `Widget?` | `null` | A widget at the end of the row that shows `historyPlaceholder` while `chipsList` is empty — the calculator's System of units pill. The placeholder takes the width that is left and wraps, so the two never overlap. Left out once the tape has a chip, and in `expandedPrevious` and `fullScreen`, where the close row is hidden. With a widget in the slot the row is at least 48 dp tall, 8 dp more than the 40 dp close icon alone. A small `CoreButton` already meets the 48 dp tap target (its 36 dp body sits in its own 48 dp hit area), so it needs no second one. The close icon and the widget stay at the top of the row, and a widget taller than 48 dp starts at the row top: a placeholder that wraps past them at a large text size grows the row downward and moves neither. |
+| `topRowTrailing` | `Widget?` | `null` | A control at the end of the top row that stays in every stage and never moves — the calculator's History button. Laid out in a 48 dp square. See [The top row's end](#the-top-rows-end). |
 | `labelTrailing` | `Widget?` | `null` | A widget at the end of the title row, right of `label`: a `CoreUnitSwitch` with the answer in its other units. The label keeps its width first and leaves at least 48 dp; the widget gets the rest, less a 16 dp gap, and sits at the end of it, so it must take less than its own width when there is not enough, as `CoreUnitSwitch` does by scrolling. With a widget in the slot the row is at least 48 dp tall, where the label alone is 26 dp. It shows in every stage, also with no `label`. Pass `null` for a display that never shows other units. When some answers have other units and some have none, such as a cost, pass an empty box (`const SizedBox.shrink()`) for those that have none. The row then stays 48 dp high, and the value does not move. |
 | `workedFirstBand` | `CoreWorkedFirstBand?` | `null` | The chips of `chipsList` a grey band is drawn behind: the part of the chain that is worked first, `2` and `+3` in `2 + 3 × 4` (UX Design Doc rule 4.6). `start` and `end` are chip indexes, inclusive. The band is drawn behind the chips, so no chip moves and the gaps do not change. It reaches 6 dp past the chips at each side and 4 dp above and below, with 12 dp corners and a 1 px edge; chips on one run share a box and a span that wraps gets a box per run. A span that runs past the last chip stops at the last chip, and one that starts past it draws nothing, so the band is never behind the error chip. It fades in over 150 ms when the span arrives and out the same way when it goes, while the chips it was behind are still on the tape; when the tape is replaced or cut short, in the same build or later, while it fades, it goes at once. A screen reader hears `semanticsLabel` once, then each chip as its own stop. A session shows its own band through `CoreHistorySessionData.workedFirstBand`. |
 
@@ -182,6 +213,9 @@ TweenAnimationBuilder<double>(
 | :--- | :--- | :--- | :--- |
 | `chipsList` | `List<CoreCalculatorChip>` | `[]` | Ordered list of current-session chips displayed in the history panel. Controls the adaptive expansion threshold. |
 | `previousSessions` | `List<CoreHistorySessionData>` | `[]` | Past session data revealed natively in `expandedPrevious` and `fullScreen` stages. |
+| `historyTitle` | `String?` | `null` | The title over the list in `fullScreen`, a heading for screen readers. Empty shows none. |
+| `historyTitleFocusNode` | `FocusNode?` | `null` | Focus node for `historyTitle`, for an app that moves the focus to the list when it opens it. The title is never a stop for the Tab key. |
+| `historyEmptyState` | `Widget?` | `null` | Shown in `fullScreen` in place of the list while `previousSessions` is empty. With it the area also stays in `fullScreen` when the last session goes there. |
 
 #### `CoreHistorySessionData`
 | Field | Type | Description |

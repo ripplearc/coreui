@@ -2,6 +2,7 @@ part of '../core_display_area.dart';
 
 class _ValueSection extends StatelessWidget {
   const _ValueSection({
+    super.key,
     required this.value,
     required this.hasError,
     required this.errorTitle,

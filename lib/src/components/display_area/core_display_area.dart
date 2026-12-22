@@ -71,6 +71,15 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// A change of [stage] animates as a swipe does, so a control outside the
 /// area, such as View on a "Saved to history" card, can open the history.
 ///
+/// ## The top row's end
+///
+/// [topRowTrailing] is a fixed place for one 48 dp control, the calculator's
+/// History button, at the end of the top row. It is on the centre line of
+/// the close icon and stays put at every stage, whatever is on the tape, so
+/// the chips, the placeholder and [emptyTapeTrailing] leave it 44 dp. In
+/// [DisplayAreaStage.fullScreen] it shares its row with [historyTitle], and
+/// the list scrolls under that row.
+///
 /// ## Large text
 ///
 /// The collapsed area is 228 dp tall at the default text size and at any
@@ -90,7 +99,8 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// chips wrap onto more rows. In [DisplayAreaStage.expandedCurrent] the icon
 /// is not centred on the chips, which have 12 dp of padding above them there:
 /// it stays at the top of the row, where it is at the default text size, at
-/// every text size.
+/// every text size. With [topRowTrailing] the icon is centred on that
+/// widget's square in both stages, so the two stay on one line.
 class CoreDisplayArea extends StatefulWidget {
   /// Chip-count threshold. More than this value activates the three-stage path.
   static const int _twoRowChipThreshold = 5;
@@ -130,6 +140,10 @@ class CoreDisplayArea extends StatefulWidget {
     this.onPreviousSessionTapped,
     this.restoreSemanticsLabel,
     this.emptyTapeTrailing,
+    this.topRowTrailing,
+    this.historyTitle,
+    this.historyTitleFocusNode,
+    this.historyEmptyState,
     this.workedFirstBand,
   }) : assert(
           onPreviousSessionTapped == null || restoreSemanticsLabel != null,
@@ -206,6 +220,42 @@ class CoreDisplayArea extends StatefulWidget {
   /// ),
   /// ```
   final Widget? emptyTapeTrailing;
+
+  /// A control at the end of the top row that stays in every stage and never
+  /// moves: the calculator's History button. Defaults to `null`, which leaves
+  /// every row as it was.
+  ///
+  /// The widget is laid out in a 48 dp square whose centre is on the centre
+  /// line of the close icon, 8 dp below the top of the area. The square ends
+  /// 12 dp from the area's edge, so it takes 44 dp from the row beside it,
+  /// and [emptyTapeTrailing] sits before it. It keeps its focus from stage to
+  /// stage.
+  /// ```dart
+  /// topRowTrailing: CoreStandardIconButton(
+  ///   icon: CoreIcons.history,
+  ///   semanticLabel: l10n.historyButton,
+  ///   focusNode: historyButtonFocus,
+  ///   onTap: () => bloc.add(const HistoryOpened()),
+  /// ),
+  /// ```
+  final Widget? topRowTrailing;
+
+  /// The title over the list in [DisplayAreaStage.fullScreen], a heading for
+  /// screen readers. Defaults to `null`; null or empty shows no title.
+  final String? historyTitle;
+
+  /// Focus node for [historyTitle], for an app that moves the focus to the
+  /// list when it opens it. The title is never a stop of its own for the Tab
+  /// key. Unused without a title.
+  final FocusNode? historyTitleFocusNode;
+
+  /// Shown in [DisplayAreaStage.fullScreen] in place of the list while
+  /// [previousSessions] is empty, centred in the list's room. Defaults to
+  /// `null`, which leaves the room blank.
+  ///
+  /// With it the area also stays in [DisplayAreaStage.fullScreen] when the
+  /// last session goes there.
+  final Widget? historyEmptyState;
 
   /// The chips of [chipsList] a grey band is drawn behind: the part of the
   /// chain that is worked first, `2` and `+3` in `2 + 3 × 4` (UX Design Doc
@@ -360,7 +410,8 @@ class CoreDisplayArea extends StatefulWidget {
   /// empty, though a swipe never opens [DisplayAreaStage.expandedPrevious]
   /// or [DisplayAreaStage.fullScreen] over an empty history. When the last
   /// session goes while one of those two is shown, the area asks for the
-  /// stage under them through [onStageChanged].
+  /// stage under them through [onStageChanged], except in a full screen that
+  /// has a [historyEmptyState] to show.
   /// ```dart
   /// stage: state.historyStage,
   /// onStageChanged: (stage) => bloc.add(HistoryStageChanged(stage)),
@@ -384,6 +435,8 @@ class CoreDisplayArea extends StatefulWidget {
 }
 
 class _CoreDisplayAreaState extends State<CoreDisplayArea> {
+  final GlobalKey _contentKey = GlobalKey();
+
   DisplayAreaStage _ownStage = DisplayAreaStage.collapsed;
 
   DisplayAreaStage get _stage => widget.stage ?? _ownStage;
@@ -423,12 +476,15 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
   void _leaveAnEmptiedHistory() {
     if (!mounted || widget.previousSessions.isNotEmpty) return;
     if (_stage == DisplayAreaStage.expandedPrevious ||
-        _stage == DisplayAreaStage.fullScreen) {
-      _updateStage(_exceedsTwoRows
-          ? DisplayAreaStage.expandedCurrent
-          : DisplayAreaStage.collapsed);
+        (_stage == DisplayAreaStage.fullScreen &&
+            widget.historyEmptyState == null)) {
+      _updateStage(_wholeTapeStage);
     }
   }
+
+  DisplayAreaStage get _wholeTapeStage => _exceedsTwoRows
+      ? DisplayAreaStage.expandedCurrent
+      : DisplayAreaStage.collapsed;
 
   void _handleCollapse() {
     _updateStage(DisplayAreaStage.collapsed);
@@ -461,6 +517,10 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
           onPreviousSessionTapped: widget.onPreviousSessionTapped,
           restoreSemanticsLabel: widget.restoreSemanticsLabel,
           emptyTapeTrailing: widget.emptyTapeTrailing,
+          topRowTrailing: widget.topRowTrailing,
+          historyTitle: widget.historyTitle,
+          historyTitleFocusNode: widget.historyTitleFocusNode,
+          historyEmptyState: widget.historyEmptyState,
           workedFirstBand: widget.workedFirstBand,
         ),
       ),
@@ -502,6 +562,7 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
                   widget.hasError ||
                   dependentKeys.isNotEmpty)
                 _ValueSection(
+                  key: const Key('display_area_value_section'),
                   value: widget.value,
                   hasError: widget.hasError,
                   errorTitle: widget.errorTitle,
@@ -518,6 +579,9 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
     ];
 
     final innerColumn = Column(
+      // The column leaves the scroll view at full screen; the key keeps the
+      // focus of its buttons.
+      key: _contentKey,
       mainAxisSize: _stage == DisplayAreaStage.fullScreen
           ? MainAxisSize.max
           : MainAxisSize.min,
