@@ -175,20 +175,17 @@ class CoreEstimateSummaryCard extends StatelessWidget {
                   // The storyboard's charge row has no minimum height: its text
                   // starts 3 dp under the amount (this 2 dp and the 1 dp gap),
                   // so at text size 1.0 the card is 144 dp with the divider
-                  // 99 dp from its top.
+                  // 99 dp from its top. A long label wraps onto more lines,
+                  // with the amount on the first: `.dw` has no ellipsis and
+                  // lines its two texts up by baseline.
                   Padding(
                     padding: const EdgeInsets.only(top: _chargeTopPadding),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Flexible(
-                          child: Text(
-                            charge.label,
-                            style: small,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
+                        Flexible(child: Text(charge.label, style: small)),
                         const SizedBox(width: CoreSpacing.space2),
                         Text(charge.amount, style: small),
                       ],

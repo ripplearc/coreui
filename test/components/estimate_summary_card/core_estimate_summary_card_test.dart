@@ -174,8 +174,72 @@ void main() {
           chargeRect.height,
           tester
               .renderObject<RenderParagraph>(find.text('incl. delivery'))
-              .getMaxIntrinsicHeight(double.infinity),
+              .getMaxIntrinsicHeight(chargeRect.width),
         );
+      });
+    }
+
+    testWidgets(
+        'a long charge label wraps onto a second line, with its amount on the '
+        'first, as in the storyboard Verify card', (tester) async {
+      const label =
+          'incl. delivery to the north site, a crane for two hours and a skip';
+      await pump(
+        tester,
+        totalsCard(
+          extraCharge: const CoreEstimateSummaryCharge(
+            label: label,
+            amount: r'+$85.00',
+          ),
+        ),
+        theme: CoreTheme.light(),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      final labelRect = tester.getRect(find.text(label));
+      final amountRect = tester.getRect(find.text(r'+$85.00'));
+      // So the test needs a wrap: on one line the label is wider than its room.
+      expect(
+        paragraph.getMaxIntrinsicWidth(double.infinity),
+        greaterThan(labelRect.width),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(labelRect.height, greaterThanOrEqualTo(2 * 16));
+      expect(amountRect.top, labelRect.top);
+      expect(tester.getTopRight(find.byKey(cardKey)).dx - amountRect.right, 15);
+    });
+
+    for (final textScale in [1.5, 2.0]) {
+      testWidgets(
+          'at text size $textScale "incl. 10% waste" wraps instead of being '
+          'cut, with its amount on the first line', (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+              child: SizedBox(
+                width: 372,
+                child: totalsCard(
+                  extraCharge: const CoreEstimateSummaryCharge(
+                    label: 'incl. 10% waste',
+                    amount: r'+$15.60',
+                  ),
+                ),
+              ),
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+
+        final labelRect = tester.getRect(find.text('incl. 10% waste'));
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text('incl. 10% waste'))
+              .didExceedMaxLines,
+          isFalse,
+        );
+        expect(labelRect.height, greaterThanOrEqualTo(2 * 16 * textScale));
+        expect(tester.getTopLeft(find.text(r'+$15.60')).dy, labelRect.top);
       });
     }
 
