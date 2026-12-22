@@ -299,6 +299,50 @@ void main() {
         );
       });
     }
+
+    for (final (name, card) in [
+      (
+        'totals card',
+        totalsCard(
+          extraCharge: const CoreEstimateSummaryCharge(
+            label: 'incl. 10% waste',
+            amount: r'+$15.60',
+          ),
+        ),
+      ),
+      ('empty card', emptyCard),
+    ]) {
+      testWidgets(
+          'with no Material above it, every text on the $name draws as it '
+          'does on a Scaffold, not in the fallback style', (tester) async {
+        Map<String, TextStyle> drawnStyles() => {
+              for (final text in tester.widgetList<RichText>(
+                find.descendant(
+                  of: find.byKey(cardKey),
+                  matching: find.byType(RichText),
+                ),
+              ))
+                text.text.toPlainText(): text.text.style!,
+            };
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _withRoboto(CoreTheme.light()),
+            home: Center(child: SizedBox(width: 372, child: card)),
+          ),
+        );
+        final withoutMaterial = drawnStyles();
+        await pump(tester, card, theme: CoreTheme.light());
+        final onScaffold = drawnStyles();
+
+        expect(withoutMaterial, isNotEmpty);
+        expect(
+          withoutMaterial.values.map((style) => style.decorationStyle),
+          everyElement(isNot(TextDecorationStyle.double)),
+        );
+        expect(withoutMaterial, onScaffold);
+      });
+    }
   });
 
   group('CoreEstimateSummaryCard – large text', () {
@@ -762,7 +806,7 @@ void main() {
 
     testWidgets(
         'the title and the note wrap whole under an ancestor DefaultTextStyle '
-        'with maxLines 1 or softWrap false', (tester) async {
+        'with maxLines 1, softWrap false or an ellipsis', (tester) async {
       const title = 'Adds to this estimate before tax and delivery';
       const note = 'Needs a duration before it can total';
       int lineCount(RenderParagraph paragraph) => paragraph
@@ -776,9 +820,10 @@ void main() {
           .toSet()
           .length;
 
-      for (final (setting, maxLines, softWrap) in [
-        ('maxLines 1', 1, null),
-        ('softWrap false', null, false),
+      for (final (setting, maxLines, softWrap, overflow) in [
+        ('maxLines 1', 1, null, null),
+        ('softWrap false', null, false, null),
+        ('an ellipsis', null, null, TextOverflow.ellipsis),
       ]) {
         tester.view.physicalSize = const Size(640, 1800);
         tester.view.devicePixelRatio = 2;
@@ -790,6 +835,7 @@ void main() {
             DefaultTextStyle.merge(
               maxLines: maxLines,
               softWrap: softWrap,
+              overflow: overflow,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: CoreSpacing.space5),
                 child: CoreEstimateSummaryCard.empty(
