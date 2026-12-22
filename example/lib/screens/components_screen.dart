@@ -11,6 +11,7 @@ import 'package:example/screens/date_range_sheet_showcase_screen.dart';
 import 'package:example/screens/details_row_showcase_screen.dart';
 import 'package:example/screens/display_area_showcase_screen.dart';
 import 'package:example/screens/divider_showcase_screen.dart';
+import 'package:example/screens/document_row_showcase_screen.dart';
 import 'package:example/screens/estimate_summary_card_showcase_screen.dart';
 import 'package:example/screens/geometry_area_showcase_screen.dart';
 import 'package:example/screens/inline_error_row_showcase_screen.dart';
@@ -271,6 +272,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'Divider Component',
                 const DividerShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Document Row Component',
+                const DocumentRowShowcaseScreen(),
               ),
               const SizedBox(height: CoreSpacing.space4),
               _buildShowcaseButton(
