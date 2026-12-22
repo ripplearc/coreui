@@ -199,27 +199,34 @@ void main() {
     });
 
     testWidgets(
-        'markup rates sit 4 dp under the label and the amount is '
-        'centred on both', (tester) async {
+        'markup rates go on their own line under the whole row, 4 dp '
+        'below', (tester) async {
+      // Two short rates fit on one line, which runs on under the amount.
       await _pumpRow(
         tester,
         const CoreDocumentRow.markup(
-          label: 'Markup · Per category',
+          label: 'Markup',
           amount: r'$553.80',
-          rates: ['Materials 20%', r'Labor +$199.98', 'Equipment 10%'],
+          rates: ['Materials 20%', 'Labor 10%'],
         ),
       );
 
       final row = _rowRect(tester);
       final label = _rectOf(tester, CoreDocumentRow.labelKey);
-      final rates = _rectOf(tester, CoreDocumentRow.ratesKey);
       final amount = _rectOf(tester, CoreDocumentRow.amountKey);
-      expect(label.top - row.top, 16);
-      expect(rates.top - label.bottom, 4);
-      expect(rates.left, label.left);
+      final rates = _rectOf(tester, CoreDocumentRow.ratesKey);
+      expect(row.height, 16 + 24 + 4 + 16 + 16);
+      expect(amount.top - row.top, 16);
+      expect(label.center.dy, amount.center.dy);
+      expect(rates.top - amount.bottom, 4);
+      expect(rates.height, 16);
+      expect(rates.left - row.left, 20);
+      expect(row.right - rates.right, 20);
       expect(row.bottom - rates.bottom, 16);
-      expect(amount.center.dy, (label.top + rates.bottom) / 2);
-      expect(rates.right, lessThanOrEqualTo(amount.left - 16));
+      expect(
+        tester.getRect(find.text('Labor 10%')).right,
+        greaterThan(amount.left),
+      );
     });
   });
 
@@ -517,6 +524,59 @@ void main() {
         amountBefore,
       );
     });
+
+    testWidgets(
+        'removing the rates on rebuild drops their line and the row goes '
+        'back to 56 dp', (tester) async {
+      await _pumpRow(
+        tester,
+        const CoreDocumentRow.markup(
+          label: 'Markup',
+          amount: r'$553.80',
+          rates: ['Materials 20%'],
+        ),
+      );
+      var row = _rowRect(tester);
+      final amountBefore =
+          _rectOf(tester, CoreDocumentRow.amountKey).topRight - row.topRight;
+      expect(row.height, 16 + 24 + 4 + 16 + 16);
+
+      await _pumpRow(
+        tester,
+        const CoreDocumentRow.markup(label: 'Markup', amount: r'$553.80'),
+      );
+
+      row = _rowRect(tester);
+      expect(find.byKey(CoreDocumentRow.ratesKey), findsNothing);
+      expect(row.height, 56);
+      expect(
+        _rectOf(tester, CoreDocumentRow.amountKey).topRight - row.topRight,
+        amountBefore,
+      );
+    });
+
+    for (final (name, text) in [
+      ('an empty', ''),
+      ('a whitespace-only', '   '),
+    ]) {
+      testWidgets('$name label fails an assert', (tester) async {
+        for (final row in [
+          CoreDocumentRow.category(label: text),
+          CoreDocumentRow.line(label: text, amount: r'$27.00'),
+        ]) {
+          await _pumpRow(tester, row);
+
+          expect(
+            tester.takeException(),
+            isA<AssertionError>().having(
+              (error) => error.message,
+              'message',
+              'CoreDocumentRow.label is empty or only whitespace',
+            ),
+          );
+        }
+      });
+    }
   });
 
   group('CoreDocumentRow – long text', () {
@@ -638,41 +698,61 @@ void main() {
       expect(detail.height, 40);
     });
 
-    testWidgets('a rate never breaks inside itself', (tester) async {
+    testWidgets('each rate stays whole and the rates wrap only between rates',
+        (tester) async {
       final semantics = tester.ensureSemantics();
-      const row = CoreDocumentRow.markup(
-        label: 'Markup',
-        amount: r'$553.80',
-        rates: ['Materials 20%', r'Labor +$199.98', 'Equipment 10%'],
-      );
-      // The test font draws each glyph 1 em wide, plus the styles' letter
-      // spacing: "Labor +$199.98 · " is 208.25 dp. At 388 dp, 218.25 dp are
-      // left beside the amount.
-      await _pumpRow(tester, row);
-
-      final rates = _rectOf(tester, CoreDocumentRow.ratesKey);
-      var amount = _rectOf(tester, CoreDocumentRow.amountKey);
-      expect(amount.left - rates.right, greaterThanOrEqualTo(16));
-      expect(rates.height, 3 * 16);
-      for (final rate in ['Materials 20% · ', r'Labor +$199.98 · ']) {
-        expect(tester.getSize(find.text(rate)).height, 16);
-      }
-      expect(tester.getSize(find.text('Equipment 10%')).height, 16);
-      expect(
-        tester.getSemantics(find.byType(CoreDocumentRow)),
-        matchesSemantics(
-          label: 'Markup\nMaterials 20% · Labor +\$199.98 · Equipment 10%'
-              '\n\$553.80',
+      // In the test font no two of these rates fit on one line at 388 dp.
+      await _pumpRow(
+        tester,
+        const CoreDocumentRow.markup(
+          label: 'Markup',
+          amount: r'$553.80',
+          rates: ['Materials 20%', r'Labor +$199.98', 'Equipment 10%'],
         ),
       );
 
-      // At 368 dp only 198.25 dp are left: the whole rate does not fit.
-      await _pumpRow(tester, row, width: 368);
-      amount = _rectOf(tester, CoreDocumentRow.amountKey);
-      expect(amount.top, _rectOf(tester, CoreDocumentRow.ratesKey).bottom);
-      expect(tester.getSize(find.text(r'Labor +$199.98 · ')).height, 16);
+      for (final rate in [
+        'Materials 20% · ',
+        r'Labor +$199.98 · ',
+        'Equipment 10%',
+      ]) {
+        expect(tester.getSize(find.text(rate)).height, 16);
+      }
+      expect(_rectOf(tester, CoreDocumentRow.ratesKey).height, 3 * 16);
+      expect(
+        _rectOf(tester, CoreDocumentRow.amountKey).top - _rowRect(tester).top,
+        16,
+      );
+      expect(
+        tester.getSemantics(find.byType(CoreDocumentRow)),
+        matchesSemantics(
+          label: 'Markup\n\$553.80\nMaterials 20% · Labor +\$199.98 · '
+              'Equipment 10%',
+        ),
+      );
 
       semantics.dispose();
+    });
+
+    testWidgets(
+        'a rate wider than the whole row wraps inside itself and nothing is '
+        'cut', (tester) async {
+      await _pumpRow(
+        tester,
+        const CoreDocumentRow.markup(
+          label: 'Markup',
+          amount: r'$553.80',
+          rates: [r'Labor +$199.98'],
+        ),
+        width: 200,
+      );
+
+      expect(tester.takeException(), isNull);
+      final rate =
+          tester.renderObject<RenderParagraph>(find.text(r'Labor +$199.98'));
+      expect(rate.size.width, lessThanOrEqualTo(200 - 40));
+      expect(rate.size.height, 2 * 16);
+      expect(_rectOf(tester, CoreDocumentRow.ratesKey).height, 2 * 16);
     });
 
     testWidgets(
@@ -828,7 +908,6 @@ void main() {
         (tester) async {
       final label = find.byKey(CoreDocumentRow.labelKey);
       final amount = find.byKey(CoreDocumentRow.amountKey);
-      final rate = find.text(r'Labor +$199.98 · ');
       final cases = <(Widget, double Function())>[
         (
           const CoreDocumentRow.line(
@@ -841,14 +920,6 @@ void main() {
         (
           const CoreDocumentRow.summary(label: 'Tax', amount: r'$1,436.62'),
           () => maxWidthOf(tester, amount),
-        ),
-        (
-          const CoreDocumentRow.markup(
-            label: 'Markup',
-            amount: r'$5.00',
-            rates: [r'Labor +$199.98', 'Equipment 10%'],
-          ),
-          () => maxWidthOf(tester, rate),
         ),
       ];
       for (final (row, widestPart) in cases) {
@@ -896,6 +967,34 @@ void main() {
       expect(_rectOf(tester, CoreDocumentRow.amountKey).top,
           _rectOf(tester, CoreDocumentRow.labelKey).top);
     });
+
+    testWidgets(
+        'with rates it is as wide as its padding and its widest rate, and as '
+        'wide as all its rates on one line', (tester) async {
+      const row = CoreDocumentRow.markup(
+        label: 'Markup',
+        amount: r'$5.00',
+        rates: [r'Labor +$199.98', 'Equipment 10%'],
+      );
+      final first = find.text(r'Labor +$199.98 · ');
+      final second = find.text('Equipment 10%');
+      await _pumpRow(tester, row);
+      final minWidth = rowBox(tester).getMinIntrinsicWidth(double.infinity);
+      final maxWidth = rowBox(tester).getMaxIntrinsicWidth(double.infinity);
+      expect(minWidth, 20 + maxWidthOf(tester, first) + 20);
+      expect(
+        maxWidth,
+        20 + maxWidthOf(tester, first) + maxWidthOf(tester, second) + 20,
+      );
+
+      await _pumpRow(tester, row, width: minWidth);
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(first).height, 16);
+      expect(tester.getSize(second).height, 16);
+
+      await _pumpRow(tester, row, width: maxWidth);
+      expect(_rectOf(tester, CoreDocumentRow.ratesKey).height, 16);
+    });
   });
 
   group('CoreDocumentRow – parents', () {
@@ -920,6 +1019,37 @@ void main() {
         final style = tester.renderObject<RenderParagraph>(find.byKey(key));
         expect(style.text.style!.decoration, isNot(TextDecoration.underline));
       }
+    });
+
+    testWidgets(
+        'a row with no amount fills the width in a column that does not '
+        'stretch', (tester) async {
+      const heading = Key('document_row_test_heading');
+      const summary = Key('document_row_test_summary');
+      await _pumpRow(
+        tester,
+        const Column(
+          children: [
+            CoreDocumentRow.category(key: heading, label: 'Equipment'),
+            CoreDocumentRow.summary(key: summary, label: 'Labor', amount: ''),
+          ],
+        ),
+      );
+
+      for (final key in [heading, summary]) {
+        final row = tester.getRect(find.byKey(key));
+        final label = tester.getRect(find.descendant(
+          of: find.byKey(key),
+          matching: find.byKey(CoreDocumentRow.labelKey),
+        ));
+        expect(row.width, 388);
+        expect(label.left - row.left, 20);
+      }
+      final line = tester.getRect(find.descendant(
+        of: find.byKey(summary),
+        matching: find.byKey(CoreDocumentRow.lineKey),
+      ));
+      expect(line.width, 388);
     });
   });
 
@@ -955,7 +1085,7 @@ void main() {
             amount: r'$553.80',
             rates: ['Materials 20%'],
           ),
-          'Markup · Per category\nMaterials 20%\n\$553.80',
+          'Markup · Per category\n\$553.80\nMaterials 20%',
         ),
       ];
 
@@ -1074,6 +1204,23 @@ void main() {
       amount = _rectOf(tester, CoreDocumentRow.amountKey);
       expect(amount.top, label.bottom);
       expect(amount.left - row.left, 20);
+    });
+
+    testWidgets('in right-to-left text the rates line starts on the right',
+        (tester) async {
+      await _pumpRow(
+        tester,
+        const CoreDocumentRow.markup(
+          label: 'Markup',
+          amount: r'$553.80',
+          rates: ['Materials 20%'],
+        ),
+        direction: TextDirection.rtl,
+      );
+
+      final row = _rowRect(tester);
+      expect(row.right - tester.getRect(find.text('Materials 20%')).right, 20);
+      expect(_rectOf(tester, CoreDocumentRow.amountKey).left - row.left, 20);
     });
   });
 }

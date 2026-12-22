@@ -18,15 +18,16 @@ enum _DocumentRowType { summary, line, category, subtotal, markup }
 ///   [detail] under the name, e.g. "16 h at $52.00/h".
 /// - [CoreDocumentRow.subtotal]: the Subtotal, with a 1 dp line above it.
 /// - [CoreDocumentRow.markup]: the markup line, with optional per-category
-///   [rates] under the label.
+///   [rates] on their own line under the row.
 ///
-/// No row has a fill. The label wraps onto more lines, between words. The
-/// amount is always one line and is never cut: when it needs more than half
-/// of the row, or the longest word of the label or detail, or a whole rate,
-/// does not fit beside it, it moves under the label, at the end, and shrinks
-/// if it is still wider than the row. A parent that measures the row first,
-/// such as [IntrinsicHeight], gets the size it lays out at. Each row is read
-/// as one node, and the category heading is read as a heading.
+/// No row has a fill, and every row fills the width it is given. The label
+/// wraps onto more lines, between words. The amount is always one line and
+/// is never cut: when it needs more than half of the row, or the longest word
+/// of the label or detail does not fit beside it, it moves under the label,
+/// at the end, and shrinks if it is still wider than the row. A parent that
+/// measures the row first, such as [IntrinsicHeight], gets the size it lays
+/// out at. Each row is read as one node, and the category heading is read as
+/// a heading.
 ///
 /// ```dart
 /// Column(
@@ -45,7 +46,7 @@ enum _DocumentRowType { summary, line, category, subtotal, markup }
 /// ```
 class CoreDocumentRow extends StatelessWidget {
   /// The label at the start, already localised, e.g. "Materials" or the name
-  /// of a line.
+  /// of a line. An empty label, or one of only spaces, fails an assert.
   final String label;
 
   /// The amount at the end, already formatted, e.g. "$1,436.62". Only
@@ -58,11 +59,12 @@ class CoreDocumentRow extends StatelessWidget {
   /// line.
   final String? detail;
 
-  /// The per-category rates under the label of a [CoreDocumentRow.markup],
-  /// each already formatted, e.g. `['Materials 20%', 'Labor +$199.98']`.
-  /// They are joined with " · " and wrap only between rates: a rate never
-  /// breaks inside itself. Empty entries and entries of only spaces are left
-  /// out; with none left, no line is drawn.
+  /// The per-category rates of a [CoreDocumentRow.markup], each already
+  /// formatted, e.g. `['Materials 20%', 'Labor +$199.98']`. They go on their
+  /// own line under the row, 4 dp below the label and the amount, joined with
+  /// " · ". The line wraps between rates: a rate breaks inside itself only
+  /// when it alone is wider than the row. Empty entries and entries of only
+  /// spaces are left out; with none left, no line is drawn.
   final List<String> rates;
 
   final _DocumentRowType _type;
@@ -122,8 +124,8 @@ class CoreDocumentRow extends StatelessWidget {
         rates = const [],
         _type = _DocumentRowType.subtotal;
 
-  /// Creates the markup row, with optional per-category [rates] under the
-  /// label.
+  /// Creates the markup row, with optional per-category [rates] on their own
+  /// line under it.
   const CoreDocumentRow.markup({
     super.key,
     required this.label,
@@ -137,6 +139,10 @@ class CoreDocumentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      label.trim().isNotEmpty,
+      'CoreDocumentRow.label is empty or only whitespace',
+    );
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
     // Sizes, colours and padding of the storyboard's .sum-row, .line-row,
@@ -214,7 +220,25 @@ class CoreDocumentRow extends StatelessWidget {
           ),
         ],
       );
-    } else if (shownRates.isNotEmpty) {
+    }
+
+    // Like a row with an amount, a row without one fills its width, so its
+    // label stays at the start in a parent that does not stretch it.
+    Widget body = shownAmount == null
+        ? Align(
+            alignment: AlignmentDirectional.topStart,
+            heightFactor: 1,
+            child: labelBlock,
+          )
+        : LabelAndAmountLayout(
+            centered: _type == _DocumentRowType.markup,
+            label: labelBlock,
+            amount: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(shownAmount, key: amountKey, style: amountStyle),
+            ),
+          );
+    if (shownRates.isNotEmpty) {
       final ratesStyle = typography.bodySmallRegular.copyWith(
         color: colors.textBody,
       );
@@ -222,16 +246,15 @@ class CoreDocumentRow extends StatelessWidget {
         for (final (index, rate) in shownRates.indexed)
           index < shownRates.length - 1 ? '$rate · ' : rate,
       ];
-      labelBlock = Column(
+      body = Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CoreSpacing.space1,
         children: [
-          labelBlock,
-          // The storyboard's .rates .rt: a rate never breaks inside itself.
-          // IntrinsicWidth keeps each rate whole and makes the whole rate
-          // the narrowest the rates can get, so the amount moves under them
-          // when a rate does not fit beside it.
+          body,
+          // Frame cuj8-f7pc prints the rates on their own line under the
+          // whole Markup row. IntrinsicWidth keeps each rate whole and makes
+          // the widest rate the narrowest the row can get.
           Semantics(
             label: shownRates.join(' · '),
             excludeSemantics: true,
@@ -247,19 +270,7 @@ class CoreDocumentRow extends StatelessWidget {
       );
     }
 
-    Widget content = Padding(
-      padding: padding,
-      child: shownAmount == null
-          ? labelBlock
-          : LabelAndAmountLayout(
-              centered: _type == _DocumentRowType.markup,
-              label: labelBlock,
-              amount: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(shownAmount, key: amountKey, style: amountStyle),
-              ),
-            ),
-    );
+    Widget content = Padding(padding: padding, child: body);
 
     if (_type == _DocumentRowType.summary) {
       content = Stack(

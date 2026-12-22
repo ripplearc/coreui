@@ -8,7 +8,7 @@
 | `CoreDocumentRow.category` | Category | The small heading over a category's lines on the Detailed level, with the category's total. Without `amount` it heads a category on the Quantities level. |
 | `CoreDocumentRow.line` | Line | One line on the Detailed level, with an optional `detail` under the name, e.g. "410.67 ft²" or "16 h at $52.00/h". |
 | `CoreDocumentRow.subtotal` | Subtotal | The Subtotal, with a 1 dp line above it. |
-| `CoreDocumentRow.markup` | Markup | The markup line, e.g. "Markup 15%", with optional per-category `rates` under the label. |
+| `CoreDocumentRow.markup` | Markup | The markup line, e.g. "Markup 15%", with optional per-category `rates` on their own line under the row. |
 
 Design: the library's Document Row, Look=Client copy (Figma 66812:231760). The storyboard draws the types as `.sum-row`, `.cat-band`, `.line-row` with `.lsub`, `.sub-row` and `.markup-row` with `.rates` (CUJ 7 frames D2 and its foot), in the client copy colours (`.send-doc`).
 
@@ -45,10 +45,10 @@ CoreDocumentRow.category(label: l10n.costSectionEquipment)
 
 | Property | Type | Required | Description |
 |---|---|---|---|
-| `label` | `String` | Yes | The label at the start, already localised. It wraps onto more lines. |
+| `label` | `String` | Yes | The label at the start, already localised. It wraps onto more lines. An empty label, or one of only spaces, fails an assert. |
 | `amount` | `String` / `String?` | Yes, except on `category` | The amount at the end, already formatted. Null (only on `category`), empty or only spaces draws the label, and its detail or rates, alone. |
 | `detail` | `String?` | No, `line` only | The small line under the name, 2 dp below it. Null, empty or only spaces draws no line. |
-| `rates` | `List<String>` | No, `markup` only | The per-category rates under the label, 4 dp below it, each already formatted, e.g. `['Materials 20%', 'Labor +\$199.98']`. They are joined with " · " and wrap only between rates: a rate never breaks inside itself (storyboard `.rates .rt`). Empty entries and entries of only spaces are left out; with none left, no line is drawn. |
+| `rates` | `List<String>` | No, `markup` only | The per-category rates, each already formatted, e.g. `['Materials 20%', 'Labor +\$199.98']`. They go on their own line under the row, 4 dp below the label and the amount, at the full width (frame `cuj8-f7pc`), joined with " · ". The line wraps between rates: a rate breaks inside itself only when it alone is wider than the row. Empty entries and entries of only spaces are left out; with none left, no line is drawn. |
 
 Keys for widget tests: `CoreDocumentRow.labelKey`, `amountKey`, `detailKey`, `ratesKey` and `lineKey` (the 1 dp line of the summary and subtotal rows).
 
@@ -62,12 +62,12 @@ No row has a fill.
 | `line` | 8, 20, 8 | 40, or 62 with `detail` | `bodyLargeRegular`, `textDark` | `bodyLargeSemiBold`, `textHeadline` | `detail` in `bodyMediumRegular`, `textBody` |
 | `category` | 20, 20, 8 | 44 | `bodySmallSemiBold`, `textDark` | `bodySmallSemiBold`, `textBody` | none |
 | `subtotal` | 12, 20, 8, under the line | 41 | `bodyMediumRegular`, `textDark` | `bodyMediumSemiBold`, `textBody` | 1 dp `lineLight` line above it |
-| `markup` | 16, 20, 16 | 56 | `bodyMediumMedium`, `textDark` | `bodyLargeSemiBold`, `textDark` | `rates` in `bodySmallRegular`, `textBody`; the amount is centred on the label and rates |
+| `markup` | 16, 20, 16 | 56 | `bodyMediumMedium`, `textDark` | `bodyLargeSemiBold`, `textDark` | the amount is centred on the label; `rates` in `bodySmallRegular`, `textBody`, on their own line under both, 4 dp below (76 with one line of rates) |
 
-The amount is always one line, never cut and never broken inside itself (CUJ 7: "Money is never cut… A number never breaks inside itself."). It sits 16 dp from the label. The label and the detail wrap between words, and the rates between rates. When the amount needs more than half of the row, or the longest word of the label or detail, or a whole rate, does not fit beside it (for example at a large text size), the amount moves under the label, at the end, and the label gets the full row. If the amount is still wider than the row, it shrinks to fit. A parent that measures the row first, such as `IntrinsicHeight`, gets the same size the row lays out at. The row has its own transparent `Material`, so its text keeps the theme's default style even with no `Material` above it.
+The amount is always one line, never cut and never broken inside itself (CUJ 7: "Money is never cut… A number never breaks inside itself."). It sits 16 dp from the label. The label and the detail wrap between words, and the rates between rates. When the amount needs more than half of the row, or the longest word of the label or detail does not fit beside it (for example at a large text size), the amount moves under the label, at the end, and the label gets the full row. If the amount is still wider than the row, it shrinks to fit. Every row fills the width it is given, so a heading with no amount stays at the start in a parent that does not stretch it. A parent that measures the row first, such as `IntrinsicHeight`, gets the same size the row lays out at. The row has its own transparent `Material`, so its text keeps the theme's default style even with no `Material` above it.
 
-Figma's Client copy draws the Subtotal label in Body Medium/Medium and puts the rates under the whole Markup row. The storyboard, which is the source of truth, draws the Subtotal label in the regular weight and the rates under the label; this part follows the storyboard.
+Figma's Client copy draws the Subtotal label in Body Medium/Medium. The storyboard, which is the source of truth, draws it in the regular weight, and this part follows the storyboard. The rates go under the whole Markup row, as both the storyboard (frame `cuj8-f7pc`) and Figma draw them.
 
 ## Accessibility
 
-Each row is read as one node, in this order: the label, the detail or the rates (joined with " · "), then the amount, e.g. "Flooring — floor area", "410.67 ft²", "$1,026.68". The category heading is read as a heading. No row is tappable. All text holds 4.5:1 on the page in both themes.
+Each row is read as one node, in this order: the label, the detail, then the amount, e.g. "Flooring — floor area", "410.67 ft²", "$1,026.68". The markup row reads its rates last, joined with " · ". The category heading is read as a heading. No row is tappable. All text holds 4.5:1 on the page in both themes.
