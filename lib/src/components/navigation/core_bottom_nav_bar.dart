@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../drawn_text_style.dart';
+
 /// Describes a single bottom navigation tab.
 ///
 /// Each tab has an [icon] and a text [label]. The label is shown only for the
@@ -383,15 +385,8 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
         layout.iconSize -
         layout.iconLabelGap;
     final fontSize = style.fontSize ?? layout.labelFontSize;
-    // The style is built the way Text builds its own (default style, bold
-    // text, spacing overrides), so the width is the width that gets drawn.
-    final drawn = DefaultTextStyle.of(context).style.merge(style).copyWith(
-          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
-          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
-          wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
-        );
     final painter = TextPainter(
-      text: TextSpan(text: label, style: drawn),
+      text: TextSpan(text: label, style: context.drawnTextStyle(style)),
       textDirection: Directionality.of(context),
       locale: Localizations.maybeLocaleOf(context),
       maxLines: 1,
