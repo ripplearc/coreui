@@ -55,9 +55,10 @@ class CoreInputChip extends StatefulWidget {
 
   /// Semantic label for the remove button.
   ///
-  /// Callers should pass a localized string. When null or empty, defaults to
-  /// `'Remove $label'` in English — an empty string would otherwise produce a
-  /// silent screen-reader announcement for the remove button.
+  /// Callers should pass a localized string. When null, empty or only
+  /// whitespace, defaults to `'Remove $label'` in English — a blank string
+  /// would otherwise produce a silent screen-reader announcement for the
+  /// remove button.
   ///
   /// Include the chip's [label] in the string (e.g. via a parameterized
   /// translation such as `'Remove {label}'`); a generic label like 'Remove'
@@ -125,9 +126,10 @@ class _CoreInputChipState extends State<CoreInputChip> {
     final typography = AppTypographyExtension.of(context);
     final label = widget.label;
     final removeLabel = widget.removeSemanticLabel;
-    final effectiveRemoveLabel = removeLabel == null || removeLabel.isEmpty
-        ? 'Remove $label'
-        : removeLabel;
+    final effectiveRemoveLabel =
+        removeLabel == null || removeLabel.trim().isEmpty
+            ? 'Remove $label'
+            : removeLabel;
     final remove = widget.onRemove;
     final wholeChipRemoves = widget.removeOnChipTap && remove != null;
     final chipRadius = BorderRadius.circular(CoreSpacing.space6);
