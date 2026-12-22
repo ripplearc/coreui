@@ -255,8 +255,9 @@ class CoreDocumentRow extends StatelessWidget {
         children: [
           body,
           // Frame cuj8-f7pc prints the rates on their own line under the
-          // whole Markup row. IntrinsicWidth keeps each rate whole and makes
-          // the widest rate the narrowest the row can get.
+          // whole Markup row. The Wrap keeps a rate that fits on one line;
+          // IntrinsicWidth makes a whole rate the narrowest it can measure,
+          // so the narrowest the row can get still fits the widest rate.
           Semantics(
             label: shownRates.join(' · '),
             excludeSemantics: true,
