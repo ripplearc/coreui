@@ -121,6 +121,19 @@ class CoreEstimateSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The theme's text style, the one a Material gives its children, so the
+    // card's text looks the same with or without a Material above it: with
+    // none, the parent's style is Flutter's fallback, a yellow double
+    // underline. Theme.of gives text styles that don't inherit, so this one
+    // replaces the parent's style instead of merging into it. The parent's
+    // maxLines, softWrap and overflow still apply.
+    return DefaultTextStyle.merge(
+      style: Theme.of(context).textTheme.bodyMedium,
+      child: _buildCard(context),
+    );
+  }
+
+  Widget _buildCard(BuildContext context) {
     final colors = Theme.of(context).coreColors;
     final typography = Theme.of(context).coreTypography;
     final small = typography.bodySmallRegular.copyWith(color: colors.textBody);
