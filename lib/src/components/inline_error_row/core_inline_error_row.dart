@@ -91,15 +91,22 @@ class CoreInlineErrorRow extends StatelessWidget {
                   ),
                   const SizedBox(width: CoreSpacing.space2),
                   Expanded(
-                    child: title == null
-                        ? Text(message, style: messageStyle)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(title, style: titleStyle),
-                              Text(message, style: messageStyle),
-                            ],
-                          ),
+                    // Its own Material gives the text the theme's default
+                    // style, so the text does not fall back to Flutter's
+                    // error style (a yellow double underline) when no
+                    // Material is above the row.
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: title == null
+                          ? Text(message, style: messageStyle)
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(title, style: titleStyle),
+                                Text(message, style: messageStyle),
+                              ],
+                            ),
+                    ),
                   ),
                 ],
               ),

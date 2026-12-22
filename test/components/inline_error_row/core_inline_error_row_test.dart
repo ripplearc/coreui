@@ -1014,4 +1014,63 @@ void main() {
       );
     });
   });
+
+  group('text style', () {
+    for (final (name, row) in <(String, Widget)>[
+      ('a message', const CoreInlineErrorRow(message: messageText)),
+      (
+        'a title and a message',
+        const CoreInlineErrorRow(title: 'Size not added', message: messageText),
+      ),
+      (
+        'an action',
+        const CoreInlineErrorRow(
+          message: messageText,
+          actionLabel: actionText,
+          onAction: _doNothing,
+        ),
+      ),
+    ]) {
+      testWidgets(
+          'with no Material above it, the text of the row with $name draws '
+          'as it does on a Scaffold, not in the fallback style',
+          (tester) async {
+        final theme = CoreTheme.light();
+        Map<String, TextStyle?> drawnStyles() => {
+              for (final text in tester.widgetList<RichText>(
+                find.descendant(
+                  of: find.byType(CoreInlineErrorRow),
+                  matching: find.byType(RichText),
+                ),
+              ))
+                text.text.toPlainText(): text.text.style,
+            };
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Center(child: SizedBox(width: 360, child: row)),
+          ),
+        );
+        final withoutMaterial = drawnStyles();
+        await tester.pumpWidget(
+          buildTestApp(SizedBox(width: 360, child: row), theme: theme),
+        );
+        final onScaffold = drawnStyles();
+
+        expect(withoutMaterial, isNotEmpty);
+        expect(
+          withoutMaterial.values,
+          everyElement(
+            isA<TextStyle>().having(
+              (style) => style.decorationStyle,
+              'decorationStyle',
+              isNot(TextDecorationStyle.double),
+            ),
+          ),
+        );
+        expect(withoutMaterial, onScaffold);
+      });
+    }
+  });
 }

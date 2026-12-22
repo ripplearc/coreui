@@ -39,6 +39,8 @@ The action's tap zone is at least 48 dp square, as wide as the label, and 12 dp 
 
 The row measures its width with a `LayoutBuilder`, so it cannot be placed inside an intrinsic-size parent such as `IntrinsicHeight` or `IntrinsicWidth`: it throws there.
 
+The title and the message sit on the row's own transparent `Material`, and the action has its own, so with no `Material` above the row the text draws as it does on a `Scaffold`, not in Flutter's fallback style (a yellow double underline).
+
 ## Keyboard
 
 Tab reaches the action; Enter or Space calls `onAction`. Focus draws a 3 dp `outlineFocus` ring around the label, 12 dp wider at each side, so nothing moves. A touch tap draws no ring. A disabled action is skipped by Tab and ignores Enter and Space.
