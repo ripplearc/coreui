@@ -29,8 +29,106 @@ class _SizesTable extends StatefulWidget {
   State<_SizesTable> createState() => _SizesTableState();
 }
 
-class _SizesTableState extends State<_SizesTable> {
+class _SizesTableState extends State<_SizesTable>
+    with SingleTickerProviderStateMixin {
   int? _recentlyDroppedIndex;
+
+  static const _flashDuration = Duration(milliseconds: 1800);
+  static const _flashFade = Interval(0.4, 1, curve: Curves.easeOut);
+  static const _scrollToRowDuration = Duration(milliseconds: 300);
+  static const _scrollMargin = CoreSpacing.space3;
+
+  final Map<String, GlobalKey> _cardKeys = {};
+  CoreSizesRowChange? _changeToShow;
+  String? _flashingRowId;
+
+  late final AnimationController _flashController;
+  late final Animation<double> _flash;
+
+  @override
+  void initState() {
+    super.initState();
+    _flashController = AnimationController(
+      vsync: this,
+      duration: _flashDuration,
+      // The flash moves nothing, so it keeps its length where the platform's
+      // animations are turned off instead of being over in a blink.
+      animationBehavior: AnimationBehavior.preserve,
+    );
+    _flash = Tween<double>(begin: 1, end: 0)
+        .chain(CurveTween(curve: _flashFade))
+        .animate(_flashController);
+  }
+
+  @override
+  void didUpdateWidget(_SizesTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final table = widget.table;
+    final rowIds = {for (final row in table.rows) row.id};
+    if (table.changedRow != oldWidget.table.changedRow) {
+      _changeToShow = table.changedRow;
+    }
+    final change = _changeToShow;
+    if (change == null || !rowIds.contains(change.rowId)) return;
+    _changeToShow = null;
+    _flashingRowId = change.rowId;
+    _flashController.forward(from: 0);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToRow(change.rowId),
+    );
+  }
+
+  @override
+  void dispose() {
+    _flashController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToRow(String rowId) {
+    // A lazy list drops a table that is scrolled away in the same frame.
+    if (!mounted) return;
+    final row = _cardKeys[rowId]?.currentContext?.findRenderObject();
+    final scroll = Scrollable.maybeOf(context, axis: Axis.vertical);
+    // Not the row's nearest viewport, which is the table's own horizontal one.
+    // A page view may stand between the table and the vertical one too.
+    final content = _contentOf(scroll);
+    if (row == null || scroll == null || content == null) return;
+    final position = scroll.position;
+    final card = _SizeCard.margin.deflateRect(row.paintBounds);
+    final area = MatrixUtils.transformRect(
+      row.getTransformTo(content),
+      card.inflate(_scrollMargin),
+    );
+    final viewport = RenderAbstractViewport.of(content);
+    double offsetAt(double alignment) =>
+        viewport.getOffsetToReveal(content, alignment, rect: area).offset;
+    final atStart = offsetAt(0);
+    // The smaller of the two, so a row taller than the view shows its start.
+    final atEnd = math.min(offsetAt(1), atStart);
+    final offset = position.pixels.clamp(atEnd, atStart);
+    if (offset == position.pixels) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      position.jumpTo(offset);
+      return;
+    }
+    unawaited(
+      position.animateTo(
+        offset,
+        duration: _scrollToRowDuration,
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
+
+  RenderObject? _contentOf(ScrollableState? scroll) {
+    var content = context;
+    var nearest = Scrollable.maybeOf(content);
+    while (nearest != null && nearest != scroll) {
+      content = nearest.context;
+      nearest = Scrollable.maybeOf(content);
+    }
+    return content.findRenderObject();
+  }
 
   _SizeCard _card({
     required CoreSizeCardData row,
@@ -48,6 +146,8 @@ class _SizesTableState extends State<_SizesTable> {
       dragHandleLabel: table.dragHandleLabel,
       isReorderable: isReorderable,
       isHighlighted: isHighlighted,
+      flash: row.id == _flashingRowId ? _flash : null,
+      cardKey: CoreGeometryArea.rowCardKey(table.id, row.id),
       editButtonKey: CoreGeometryArea.editRowKey(table.id, row.id),
       deleteButtonKey: CoreGeometryArea.deleteRowKey(table.id, row.id),
       editSemanticsLabel: table.editRowSemanticsLabelBuilder?.call(row),
@@ -178,10 +278,7 @@ class _SizesTableState extends State<_SizesTable> {
               ? DismissDirection.none
               : DismissDirection.endToStart,
           background: Container(
-            margin: const EdgeInsets.symmetric(
-              horizontal: CoreSpacing.space3,
-              vertical: CoreSpacing.space1,
-            ),
+            margin: _SizeCard.margin,
             decoration: BoxDecoration(
               color: colors.statusError,
               borderRadius: BorderRadius.circular(CoreSpacing.space2),
@@ -194,13 +291,16 @@ class _SizesTableState extends State<_SizesTable> {
             ),
           ),
           onDismissed: (_) => table.onDeleted?.call(row.id),
-          child: _card(
-            row: row,
-            index: index,
-            layout: layout,
-            isReorderable: isReorderable,
-            isHighlighted: index == _recentlyDroppedIndex,
-            onTap: _editRow(row, index),
+          child: KeyedSubtree(
+            key: _cardKeys.putIfAbsent(row.id, GlobalKey.new),
+            child: _card(
+              row: row,
+              index: index,
+              layout: layout,
+              isReorderable: isReorderable,
+              isHighlighted: index == _recentlyDroppedIndex,
+              onTap: _editRow(row, index),
+            ),
           ),
         ),
       );

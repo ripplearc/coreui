@@ -50,9 +50,11 @@ class GeometryAreaBloc extends Bloc<GeometryAreaEvent, GeometryAreaState> {
 
   void _onSizeSaved(SizeSaved event, Emitter<GeometryAreaState> emit) {
     final updatedList = List<CoreSizeCardData>.from(state.sizesTableData);
+    String? changedRowId;
 
     if (event.result.intent == SizeOperationIntent.add) {
       final newId = 'row${_nextId++}';
+      changedRowId = newId;
       updatedList.add(CoreSizeCardData(id: newId, values: event.result.values));
     } else if (event.result.intent == SizeOperationIntent.edit) {
       final targetIndex = event.result.index;
@@ -62,10 +64,19 @@ class GeometryAreaBloc extends Bloc<GeometryAreaEvent, GeometryAreaState> {
           id: existingItem.id,
           values: event.result.values,
         );
+        changedRowId = existingItem.id;
       }
     }
 
-    emit(state.copyWith(sizesTableData: updatedList));
+    emit(state.copyWith(
+      sizesTableData: updatedList,
+      changedSizeRow: changedRowId == null
+          ? null
+          : CoreSizesRowChange(
+              rowId: changedRowId,
+              changeNumber: (state.changedSizeRow?.changeNumber ?? 0) + 1,
+            ),
+    ));
   }
 
   void _onSizeDeleted(SizeDeleted event, Emitter<GeometryAreaState> emit) {

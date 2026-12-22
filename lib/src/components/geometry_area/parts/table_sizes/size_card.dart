@@ -10,6 +10,7 @@ class _SizeCard extends StatelessWidget {
     required this.values,
     required this.dragHandleLabel,
     required this.isReorderable,
+    required this.cardKey,
     required this.editButtonKey,
     required this.deleteButtonKey,
     this.editSemanticsLabel,
@@ -18,6 +19,7 @@ class _SizeCard extends StatelessWidget {
     this.onDelete,
     this.onTap,
     this.isHighlighted = false,
+    this.flash,
   }) : assert(
           values.length == layout.columnWidths.length,
           '_SizeCard: values.length (${values.length}) must equal '
@@ -29,6 +31,7 @@ class _SizeCard extends StatelessWidget {
   final List<String> values;
   final String? dragHandleLabel;
   final bool isReorderable;
+  final Key cardKey;
   final Key editButtonKey;
   final Key deleteButtonKey;
   final String? editSemanticsLabel;
@@ -37,8 +40,14 @@ class _SizeCard extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onTap;
   final bool isHighlighted;
+  final Animation<double>? flash;
 
   static const _borderWidth = 1.5;
+  static const _flashRingWidth = 2.0;
+  static const margin = EdgeInsets.symmetric(
+    horizontal: CoreSpacing.space3,
+    vertical: CoreSpacing.space1,
+  );
 
   /// Minimum tap-target edge for the row's action buttons. The table reserves
   /// this per button in its layout, so both must read the same value.
@@ -105,36 +114,56 @@ class _SizeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The tree is the same with and without a flash, so a button in the card
+    // keeps the focus while the flash starts and ends.
+    final flash = this.flash ?? kAlwaysDismissedAnimation;
+    return AnimatedBuilder(
+      animation: flash,
+      builder: (context, _) => _buildCard(context, flash.value),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, double flashStrength) {
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
+    final restingColor = Theme.of(context).brightness == Brightness.dark
+        ? colors.backgroundGrayLight
+        : colors.buttonInverse;
     final cardRadius = BorderRadius.circular(CoreSpacing.space2);
     // The fill is Ink on the card's own Material, so a press on the row is
-    // drawn above it; the drop highlight's border is drawn above both.
+    // drawn above it; the drop highlight's border and the flash's ring are
+    // drawn above both, and the ring is outside the card, so no cell moves.
     return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: CoreSpacing.space3,
-        vertical: CoreSpacing.space1,
-      ),
+      key: cardKey,
+      margin: margin,
       decoration: BoxDecoration(
         borderRadius: cardRadius,
         boxShadow: CoreShadows.small,
       ),
-      foregroundDecoration: isHighlighted
-          ? BoxDecoration(
-              borderRadius: cardRadius,
-              border: Border.all(
-                color: colors.lineHighlight,
-                width: _borderWidth,
-              ),
-            )
-          : null,
+      foregroundDecoration: BoxDecoration(
+        borderRadius: cardRadius,
+        border: isHighlighted
+            ? Border.all(color: colors.lineHighlight, width: _borderWidth)
+            : flashStrength == 0
+                ? null
+                : Border.all(
+                    color:
+                        colors.lineHighlight.withValues(alpha: flashStrength),
+                    width: _flashRingWidth,
+                    strokeAlign: BorderSide.strokeAlignOutside,
+                  ),
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: Ink(
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? colors.backgroundGrayLight
-                : colors.buttonInverse,
+            color: flashStrength == 0
+                ? restingColor
+                : Color.lerp(
+                    restingColor,
+                    colors.backgroundBlueMid,
+                    flashStrength,
+                  ),
             borderRadius: cardRadius,
           ),
           child: InkWell(

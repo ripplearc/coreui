@@ -543,4 +543,68 @@ void main() {
       matchesGoldenFile('goldens/core_geometry_area_component_tables_dark.png'),
     );
   });
+
+  for (final (suffix, theme) in [
+    ('', CoreTheme.light()),
+    ('_dark', CoreTheme.dark()),
+  ]) {
+    testWidgets(
+        'CoreGeometryArea Component Visual Regression Test '
+        '(Changed row flashing)$suffix', (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+      await tester.binding.setSurfaceSize(const Size(412, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      Widget table({CoreSizesRowChange? changedRow}) => MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: _withRoboto(theme),
+            home: Scaffold(
+              body: CoreGeometryArea(
+                tables: [
+                  CoreSizesTableData(
+                    id: 'sheet-quantities',
+                    title: 'Sheet quantities for 180ft²',
+                    columns: const [
+                      CoreSizesColumn(title: 'Size'),
+                      CoreSizesColumn(title: 'Sheets'),
+                    ],
+                    rows: const [
+                      CoreSizeCardData(
+                        id: '48x96',
+                        values: ['48in x 96in', '5.63'],
+                      ),
+                      CoreSizeCardData(
+                        id: '48x100',
+                        values: ['48in x 100in', '5.40'],
+                      ),
+                    ],
+                    changedRow: changedRow,
+                    editRowSemanticsLabelBuilder: (row) =>
+                        'Edit ${row.values.first}',
+                    onEdit: (_, __) {},
+                  ),
+                ],
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(table());
+      await tester.pumpWidget(
+        table(
+          changedRow:
+              const CoreSizesRowChange(rowId: '48x100', changeNumber: 1),
+        ),
+      );
+      await tester.pump();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/core_geometry_area_component_changed_row$suffix.png',
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+  }
 }

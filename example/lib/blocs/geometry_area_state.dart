@@ -4,6 +4,9 @@ class GeometryAreaState extends Equatable {
   /// The list of saved size rows shown in the geometry table.
   final List<CoreSizeCardData> sizesTableData;
 
+  /// The row the last Add or Update changed, which the table shows.
+  final CoreSizesRowChange? changedSizeRow;
+
   /// The label of the input currently being entered, or `null` if idle.
   final String? activeInputLabel;
 
@@ -33,6 +36,7 @@ class GeometryAreaState extends Equatable {
 
   const GeometryAreaState({
     this.sizesTableData = const [],
+    this.changedSizeRow,
     this.activeInputLabel,
     this.currentInputValue = '',
     this.currentNumericValue = '',
@@ -46,6 +50,7 @@ class GeometryAreaState extends Equatable {
 
   GeometryAreaState copyWith({
     List<CoreSizeCardData>? sizesTableData,
+    CoreSizesRowChange? changedSizeRow,
     String? Function()? activeInputLabel,
     String? currentInputValue,
     String? currentNumericValue,
@@ -58,6 +63,7 @@ class GeometryAreaState extends Equatable {
   }) {
     return GeometryAreaState(
       sizesTableData: sizesTableData ?? this.sizesTableData,
+      changedSizeRow: changedSizeRow ?? this.changedSizeRow,
       activeInputLabel:
           activeInputLabel != null ? activeInputLabel() : this.activeInputLabel,
       currentInputValue: currentInputValue ?? this.currentInputValue,
@@ -75,6 +81,7 @@ class GeometryAreaState extends Equatable {
   @override
   List<Object?> get props => [
         sizesTableData,
+        changedSizeRow,
         activeInputLabel,
         currentInputValue,
         currentNumericValue,

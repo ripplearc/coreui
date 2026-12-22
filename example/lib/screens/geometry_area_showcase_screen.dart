@@ -219,6 +219,7 @@ class _GeometryAreaShowcaseScreenState
                                           CoreSizesColumn(title: 'Width'),
                                         ],
                                         rows: state.sizesTableData,
+                                        changedRow: state.changedSizeRow,
                                         onDeleted: (id) =>
                                             bloc.add(SizeDeleted(id)),
                                         onReordered: (oldIndex, newIndex) =>

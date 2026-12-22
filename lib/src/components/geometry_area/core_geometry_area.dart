@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -41,6 +42,35 @@ class CoreSizeCardData {
   int get hashCode => Object.hashAll(values);
 }
 
+/// A change the app just made to one row of a [CoreSizesTableData], a row it
+/// added or rewrote, for the table to show: the row is scrolled into view and
+/// flashes once.
+///
+/// Two changes are equal when both [rowId] and [changeNumber] are, and the
+/// table answers a change once, so rebuilding it with an equal one flashes
+/// nothing.
+class CoreSizesRowChange {
+  /// Creates the [changeNumber]-th change, made to the row called [rowId].
+  const CoreSizesRowChange({required this.rowId, required this.changeNumber});
+
+  /// The [CoreSizeCardData.id] of the row that changed.
+  final String rowId;
+
+  /// Tells one change of a row from the next one of the same row: count it up
+  /// with every change.
+  final int changeNumber;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CoreSizesRowChange &&
+          other.rowId == rowId &&
+          other.changeNumber == changeNumber;
+
+  @override
+  int get hashCode => Object.hash(rowId, changeNumber);
+}
+
 /// Describes a single column of a [CoreSizesTableData].
 ///
 /// A column is a header title. Every row supplies one value per column, and
@@ -78,6 +108,7 @@ class CoreSizesTableData {
     required this.title,
     required this.columns,
     required this.rows,
+    this.changedRow,
     this.addLabel,
     this.editLabel,
     this.addResultLabel,
@@ -177,6 +208,18 @@ class CoreSizesTableData {
   /// Identifiers must be unique within the table to support reliable
   /// reordering.
   final List<CoreSizeCardData> rows;
+
+  /// The row the app last added or rewrote, or `null` for none.
+  ///
+  /// When it differs from the one the table was last built with, the row is
+  /// scrolled into view inside the nearest vertical scroll view around the
+  /// table and flashes once, so the user sees what their Add or Update did.
+  /// The row need not be in [rows] yet: a change named before its row arrives
+  /// waits for it. A table first built with a change does not flash it, so
+  /// one taken off the screen and brought back shows no old change. With the
+  /// platform's animations turned off the table jumps to the row, and the row
+  /// flashes as before.
+  final CoreSizesRowChange? changedRow;
 
   /// The text displayed for this table's add action.
   ///
@@ -327,6 +370,11 @@ class CoreGeometryArea extends StatelessWidget {
   /// Key for a row's delete button. See [editRowKey].
   static ValueKey<String> deleteRowKey(String tableId, String rowId) =>
       ValueKey('core_geometry_area_delete_${tableId}_$rowId');
+
+  /// Key for the card a row is drawn on, the box that flashes for
+  /// [CoreSizesTableData.changedRow]. See [editRowKey].
+  static ValueKey<String> rowCardKey(String tableId, String rowId) =>
+      ValueKey('core_geometry_area_row_${tableId}_$rowId');
 
   /// The default text shown for the attachments section title.
   static const String defaultAttachmentsTitleLabel = 'Attachments';
