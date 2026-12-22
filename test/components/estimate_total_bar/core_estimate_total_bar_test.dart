@@ -6,6 +6,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import 'package:ripplearc_coreui/src/components/estimate_total_bar/parts/total_with_trailing_layout.dart';
 
 import '../../load_fonts.dart';
+import '../../utils/test_harness.dart';
 
 const _total = r'$4,209.58';
 const _note = r'Cost $3,658.62 · Markup $550.96';
@@ -800,5 +801,125 @@ void main() {
       // document.
       expect(bar.height, 72);
     });
+  });
+
+  group('CoreEstimateTotalBar wrong use', () {
+    final constructors = <(String, Widget Function(String, String), bool)>[
+      (
+        'bar',
+        (label, amount) => CoreEstimateTotalBar(label: label, amount: amount),
+        false,
+      ),
+      (
+        'documentPreview',
+        (label, amount) =>
+            CoreEstimateTotalBar.documentPreview(label: label, amount: amount),
+        true,
+      ),
+    ];
+
+    for (final (name, text) in [
+      ('an empty', ''),
+      ('a whitespace-only', '   ')
+    ]) {
+      for (final (constructor, build, inDocument) in constructors) {
+        testWidgets('$name label fails an assert ($constructor)',
+            (tester) async {
+          await pumpBar(tester, build(text, _total), inDocument: inDocument);
+
+          expect(
+            tester.takeException(),
+            isA<AssertionError>().having(
+              (error) => error.message,
+              'message',
+              'CoreEstimateTotalBar.label is empty or only whitespace',
+            ),
+          );
+        });
+
+        testWidgets('$name amount fails an assert ($constructor)',
+            (tester) async {
+          await pumpBar(tester, build('Total', text), inDocument: inDocument);
+
+          expect(
+            tester.takeException(),
+            isA<AssertionError>().having(
+              (error) => error.message,
+              'message',
+              'CoreEstimateTotalBar.amount is empty or only whitespace',
+            ),
+          );
+        });
+      }
+    }
+  });
+
+  group('CoreEstimateTotalBar text style', () {
+    for (final (name, bar) in <(String, Widget)>[
+      (
+        'bar with a note',
+        const CoreEstimateTotalBar(label: 'Total', amount: _total, note: _note),
+      ),
+      (
+        'bar with a trailing button',
+        CoreEstimateTotalBar(
+          label: 'Total',
+          amount: _total,
+          trailing: CoreButton(
+            key: _previewKey,
+            label: 'Preview',
+            fullWidth: false,
+            onPressed: () {},
+          ),
+        ),
+      ),
+      (
+        'document preview',
+        const CoreEstimateTotalBar.documentPreview(
+          label: 'Total',
+          amount: _total,
+        ),
+      ),
+    ]) {
+      testWidgets(
+          'with no Material above it, every text on the $name draws as it '
+          'does on a Scaffold, not in the fallback style', (tester) async {
+        final theme = CoreTheme.light();
+        Map<String, TextStyle?> drawnStyles() => {
+              for (final text in tester.widgetList<RichText>(
+                find.descendant(
+                  of: find.byKey(CoreEstimateTotalBar.barKey),
+                  matching: find.byType(RichText),
+                ),
+              ))
+                text.text.toPlainText(): text.text.style,
+            };
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Center(child: SizedBox(width: 412, child: bar)),
+          ),
+        );
+        final withoutMaterial = drawnStyles();
+        await tester.pumpWidget(
+          buildTestApp(SizedBox(width: 412, child: bar), theme: theme),
+        );
+        final onScaffold = drawnStyles();
+
+        expect(withoutMaterial, isNotEmpty);
+        expect(
+          withoutMaterial.values,
+          everyElement(
+            isA<TextStyle>().having(
+              (style) => style.decorationStyle,
+              'decorationStyle',
+              isNot(TextDecorationStyle.double),
+            ),
+          ),
+        );
+        expect(withoutMaterial, onScaffold);
+      });
+    }
   });
 }

@@ -31,9 +31,11 @@ import 'parts/total_with_trailing_layout.dart';
 /// ```
 class CoreEstimateTotalBar extends StatelessWidget {
   /// The small label above the amount, already localised, e.g. "Total".
+  /// Empty or only spaces fails an assert.
   final String label;
 
-  /// The amount, already formatted, e.g. "$4,209.58".
+  /// The amount, already formatted, e.g. "$4,209.58". Empty or only spaces
+  /// fails an assert.
   final String amount;
 
   /// The small line under the amount, already localised. Null, empty or only
@@ -88,6 +90,16 @@ class CoreEstimateTotalBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Here, not in the constructor: a const constructor's assert can't call
+    // trim().
+    assert(
+      label.trim().isNotEmpty,
+      'CoreEstimateTotalBar.label is empty or only whitespace',
+    );
+    assert(
+      amount.trim().isNotEmpty,
+      'CoreEstimateTotalBar.amount is empty or only whitespace',
+    );
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
     final shownNote = _shownNote;
@@ -121,6 +133,10 @@ class CoreEstimateTotalBar extends StatelessWidget {
         ],
       ),
     );
+    // Its own Material gives the text the theme's default style, so the text
+    // does not fall back to Flutter's error style (a yellow double underline)
+    // when no Material is above the bar.
+    final themedTotal = Material(type: MaterialType.transparency, child: total);
 
     if (_isDocumentPreview) {
       return DecoratedBox(
@@ -139,7 +155,7 @@ class CoreEstimateTotalBar extends StatelessWidget {
           ),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: total,
+            child: themedTotal,
           ),
         ),
       );
@@ -170,10 +186,10 @@ class CoreEstimateTotalBar extends StatelessWidget {
             spacing: CoreSpacing.space3,
             children: [
               if (trailingSlot == null)
-                total
+                themedTotal
               else
                 TotalWithTrailingLayout(
-                  total: total,
+                  total: themedTotal,
                   trailing: trailingSlot,
                 ),
               if (actionsSlot != null) actionsSlot,

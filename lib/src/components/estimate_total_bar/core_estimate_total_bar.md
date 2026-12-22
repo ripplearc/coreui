@@ -43,8 +43,8 @@ CoreEstimateTotalBar.documentPreview(label: l10n.estimateTotalLabel, amount: for
 
 | Property | Type | Required | Description |
 |---|---|---|---|
-| `label` | `String` | Yes | The small label above the amount, already localised. |
-| `amount` | `String` | Yes | The amount, already formatted. |
+| `label` | `String` | Yes | The small label above the amount, already localised. Empty or only spaces fails an assert. |
+| `amount` | `String` | Yes | The amount, already formatted. Empty or only spaces fails an assert. |
 | `note` | `String?` | No | The small line under the amount, already localised. Null, empty or only spaces draws no line. Not on `documentPreview`. |
 | `actions` | `Widget?` | No | Under the total, across the full width, 12 dp below it. Not on `documentPreview`. |
 | `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. When it needs more than half (for example a button at a large text size), it moves under the total, 12 dp below, at its own width at the end, and the total gets the full row. In right-to-left text it sits on the left. Not on `documentPreview`. |
@@ -63,6 +63,8 @@ Keys for widget tests: `CoreEstimateTotalBar.barKey` (the fill), `amountKey` and
 | Note | `bodySmallRegular` in `textBody` | none |
 
 The amount keeps the same size with or without the note (the storyboard's one size rule for money totals). The label, the amount and the note wrap onto more lines instead of being cut. The bar adds no tap area of its own; the buttons in the slots keep theirs. With `trailing`, the bar gives the same size when a parent measures it first, such as `IntrinsicHeight`, as when it lays it out.
+
+The label, the amount and the note sit on the bar's own transparent `Material`, so with no `Material` above the bar they draw as they do on a `Scaffold`, not in Flutter's fallback style (a yellow double underline).
 
 Figma's Layout=Note draws "Total cost" with a note to the right ("No markup yet — this is cost, not a price."). The storyboard, which is the source of truth, puts the note under the amount and keeps the label "Total"; this part follows the storyboard.
 
