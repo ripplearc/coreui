@@ -621,6 +621,28 @@ void main() {
     });
 
     testWidgets(
+        'a markup amount wider than half the row moves under the label at '
+        'the end', (tester) async {
+      // The markup row centres its label on the amount when the two sit side
+      // by side; moved under, the label starts at the top of the row.
+      await _pumpRow(
+        tester,
+        const CoreDocumentRow.markup(label: 'Markup 15%', amount: r'$550.96'),
+        width: 320,
+        textScale: 2,
+      );
+
+      final row = _rowRect(tester);
+      final label = _rectOf(tester, CoreDocumentRow.labelKey);
+      final amount = _rectOf(tester, CoreDocumentRow.amountKey);
+      expect(label.top - row.top, 16);
+      expect(amount.top, label.bottom);
+      expect(row.right - amount.right, 20);
+      expect(row.bottom - amount.bottom, 16);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
         'an amount of exactly half the row stays beside the label, '
         '1 dp more moves under', (tester) async {
       const row = CoreDocumentRow.line(label: 'Floor', amount: r'$1,026.68');
