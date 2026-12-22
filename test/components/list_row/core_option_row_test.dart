@@ -703,6 +703,26 @@ void main() {
 
         expect(tester.takeException(), isA<AssertionError>());
       });
+
+      testWidgets('$name label fails an assert, also with a semanticLabel',
+          (tester) async {
+        for (final semanticLabel in [null, 'Gallon']) {
+          await pumpRow(
+            tester,
+            optionRow(label: text, semanticLabel: semanticLabel),
+          );
+
+          expect(
+            tester.takeException(),
+            isA<AssertionError>().having(
+              (error) => error.message,
+              'message',
+              'CoreOptionRow.label is empty or only whitespace',
+            ),
+            reason: 'semanticLabel: $semanticLabel',
+          );
+        }
+      });
     }
   });
 }

@@ -28,7 +28,9 @@ import 'parts/row_focus.dart';
 /// The row is full width with 20 dp sides; it brings its own inset, so the
 /// list around it adds none. Sizes and states: `core_option_row.md`.
 class CoreOptionRow extends StatelessWidget {
-  /// The choice itself, e.g. a unit symbol such as `gal`.
+  /// The choice itself, e.g. a unit symbol such as `gal`. It must not be
+  /// empty or only whitespace, or it fails an assert: the row would show a
+  /// radio with no choice, and a screen reader would read nothing.
   final String label;
 
   /// Optional supporting text at the end of the row, e.g. `Gallon`.
@@ -135,6 +137,10 @@ class CoreOptionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     // Here, not in the constructor: a const constructor's assert can't call
     // trim().
+    assert(
+      label.trim().isNotEmpty,
+      'CoreOptionRow.label is empty or only whitespace',
+    );
     assert(
       semanticLabel?.trim().isNotEmpty ?? true,
       'CoreOptionRow.semanticLabel is empty or only whitespace',

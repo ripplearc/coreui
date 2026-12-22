@@ -24,7 +24,7 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 
 | Property | Type | Required | Description |
 |---|---|---|---|
-| `label` | `String` | Yes | The choice, e.g. `gal`. Wraps when long. |
+| `label` | `String` | Yes | The choice, e.g. `gal`. Wraps when long. Must not be empty or only whitespace (an assert fails). |
 | `description` | `String?` | No | Supporting text at the end of the row, e.g. `Gallon`. Null, empty or only spaces draws none. |
 | `selected` | `bool` | Yes | Whether this row is the current pick. |
 | `onSelected` | `VoidCallback` | Yes | Called on a tap, Enter or Space, also when the row is already selected. |
