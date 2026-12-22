@@ -118,20 +118,6 @@ class CoreEstimateSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Its own text style, the one a Material gives its children, so the card
-    // looks the same on any parent: with no Material above it, every text
-    // would take Flutter's fallback style. It also drops an ancestor's
-    // maxLines, softWrap and overflow, so the title, the note and the stacked
-    // line always wrap. A Material here would put a render box above the live
-    // region, and the card's own semantics node would no longer be its top.
-    return DefaultTextStyle(
-      style: Theme.of(context).textTheme.bodyMedium ??
-          DefaultTextStyle.of(context).style,
-      child: _buildCard(context),
-    );
-  }
-
-  Widget _buildCard(BuildContext context) {
     final colors = Theme.of(context).coreColors;
     final typography = Theme.of(context).coreTypography;
     final small = typography.bodySmallRegular.copyWith(color: colors.textBody);
@@ -158,7 +144,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: small),
+                _WrappingText(title, style: small),
                 _gap,
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: _amountHeight),
@@ -223,7 +209,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
                     ),
                   )
                 else if (note != null)
-                  Text(note, style: small),
+                  _WrappingText(note, style: small),
               ],
             ),
           ),
@@ -328,7 +314,7 @@ class _TotalsRowState extends State<_TotalsRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('$estimateName$totalBeforeSuffix', style: beforeStyle),
+        _WrappingText('$estimateName$totalBeforeSuffix', style: beforeStyle),
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: _ShrinkToFit(
@@ -368,6 +354,27 @@ class _ShrinkToFit extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: FittedBox(fit: BoxFit.scaleDown, child: child),
+    );
+  }
+}
+
+class _WrappingText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const _WrappingText(this.text, {required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    // A fresh DefaultTextStyle keeps the ambient style but drops an
+    // ancestor's maxLines, softWrap and overflow, so the text always wraps.
+    final ambient = DefaultTextStyle.of(context);
+    return DefaultTextStyle(
+      style: ambient.style,
+      textAlign: ambient.textAlign,
+      textWidthBasis: ambient.textWidthBasis,
+      textHeightBehavior: ambient.textHeightBehavior,
+      child: Text(text, style: style),
     );
   }
 }
