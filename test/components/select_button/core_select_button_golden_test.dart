@@ -151,4 +151,81 @@ void main() {
     );
     await gesture.cancel();
   });
+
+  Future<TestGesture> pumpFullWidth(
+    WidgetTester tester,
+    ThemeData base,
+  ) async {
+    tester.view.physicalSize = const Size(824, 544);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    final theme = base.copyWith(
+      textTheme: ThemeData.light().textTheme.apply(fontFamily: 'Roboto'),
+    );
+    Widget levelSwitch(String name) => CoreSelectButton(
+          key: ValueKey(name),
+          tabs: const ['Detailed', 'Summary', 'Quantities'],
+          selectedIndex: 0,
+          onChanged: (_) {},
+          fullWidth: true,
+        );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        home: Scaffold(
+          backgroundColor: theme.coreColors.pageBackground,
+          body: Padding(
+            padding: const EdgeInsets.all(CoreSpacing.space4),
+            child: Column(
+              spacing: CoreSpacing.space4,
+              children: [
+                levelSwitch('focused'),
+                levelSwitch('pressed'),
+                levelSwitch('rest'),
+                CoreSelectButton(
+                  tabs: const ['Overall', 'Per category'],
+                  selectedIndex: 0,
+                  onChanged: (_) {},
+                  fullWidth: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    final gesture = await tester.press(
+      find.descendant(
+        of: find.byKey(const ValueKey('pressed')),
+        matching: find.byKey(CoreSelectButton.tapTargetKey(1)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return gesture;
+  }
+
+  for (final (name, theme) in [
+    ('light', CoreTheme.light()),
+    ('dark', CoreTheme.dark()),
+  ]) {
+    testWidgets('CoreSelectButton - Golden Test, full width $name',
+        (tester) async {
+      debugDisableShadows = false;
+      addTearDown(() => debugDisableShadows = true);
+      final gesture = await pumpFullWidth(tester, theme);
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/core_select_button_full_width_$name.png',
+        ),
+      );
+      await gesture.cancel();
+      debugDisableShadows = true;
+    });
+  }
 }
