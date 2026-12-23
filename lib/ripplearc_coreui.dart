@@ -8,6 +8,7 @@ export 'src/components/buttons/core_outlined_icon_button.dart';
 export 'src/components/calculator_chips/core_calculator_chip.dart';
 export 'src/components/check_row_item/core_check_row_item.dart';
 export 'src/components/chips/core_chip.dart';
+export 'src/components/chips/core_choice_chip.dart';
 export 'src/components/chips/core_date_filter_chip.dart';
 export 'src/components/chips/core_filter_chip.dart';
 export 'src/components/chips/core_input_chip.dart';
