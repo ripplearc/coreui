@@ -231,9 +231,9 @@ class CoreDocumentRow extends StatelessWidget {
             child: labelBlock,
           )
         : LabelAndAmountLayout(
-            // Frame cuj8-f7b centres the Markup label on the amount; with
-            // rates, frame cuj8-f7pc lines the two up at the top.
-            centered: _type == _DocumentRowType.markup && shownRates.isEmpty,
+            // Frames cuj8-f7b and cuj8-f7pc centre the Markup label on the
+            // amount, with or without the rates line under them.
+            centered: _type == _DocumentRowType.markup,
             label: labelBlock,
             amount: FittedBox(
               fit: BoxFit.scaleDown,

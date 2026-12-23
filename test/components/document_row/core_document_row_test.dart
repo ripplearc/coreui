@@ -217,7 +217,7 @@ void main() {
       final rates = _rectOf(tester, CoreDocumentRow.ratesKey);
       expect(row.height, 16 + 24 + 4 + 16 + 16);
       expect(amount.top - row.top, 16);
-      expect(label.top, amount.top);
+      expect(label.center.dy, amount.center.dy);
       expect(rates.top - amount.bottom, 4);
       expect(rates.height, 16);
       expect(rates.left - row.left, 20);
