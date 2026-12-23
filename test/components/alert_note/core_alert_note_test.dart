@@ -5,6 +5,20 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../utils/test_harness.dart';
 
+class _Android14TextScalerAt200 extends TextScaler {
+  const _Android14TextScalerAt200();
+
+  @override
+  double scale(double fontSize) => switch (fontSize) {
+        14 => 26,
+        20 => 34,
+        _ => fontSize * 2,
+      };
+
+  @override
+  double get textScaleFactor => 2;
+}
+
 void main() {
   const message = 'Not your own rates. Anything you pick is tagged Sample '
       'rate until you save it as your default.';
@@ -332,6 +346,40 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(icon.size, const Size.square(CoreIconSize.size20));
       expect(icon.top, text.top);
+    });
+
+    testWidgets(
+        'centres the icon on the first line when big text grows less than '
+        'small text, as on Android 14', (tester) async {
+      // Android 14 at 200 %: 14 sp is 26 dp and 20 sp is 34 dp
+      // (FontScaleConverterFactory), so the line is 26 × 20/14 dp. A 760 dp
+      // box keeps the shortest note on one line in the test font.
+      await tester.pumpWidget(
+        buildTestApp(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const _Android14TextScalerAt200()),
+              child: const SizedBox(
+                width: 760,
+                child: CoreAlertNote(
+                  message: noMarkupNote,
+                  variant: CoreAlertNoteVariant.info,
+                ),
+              ),
+            ),
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final text = tester.getRect(find.text(noMarkupNote));
+      const firstLine = 26 * 20 / 14;
+
+      expect(text.height, moreOrLessEquals(firstLine, epsilon: 0.5));
+      expect(
+        iconRect(tester).center.dy,
+        moreOrLessEquals(text.top + firstLine / 2, epsilon: 0.5),
+      );
     });
 
     testWidgets('wraps and grows at 200 % text on 320 dp without overflow',
