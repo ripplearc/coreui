@@ -122,8 +122,9 @@ class CoreAlertNote extends StatelessWidget {
     // The icon is centred on the first line. At text size 1.0 the line and
     // the icon are both 20 dp, so both start 12 dp down, as in frame
     // cuj8-f6b. A line shorter than the icon keeps the icon at its top.
-    // The line is the scaled font size times the line height, as Flutter
-    // lays it out: Android 14 and later grow big text less than small text.
+    // The line is the scaled font size times the style's height factor
+    // (20/14), as Flutter lays it out: Android 14 and later grow big text
+    // less than small text.
     final firstLineHeight =
         MediaQuery.textScalerOf(context).scale(style.fontSize ?? 0) *
             (style.height ?? 1);
