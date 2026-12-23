@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../showcase_keyboard_semantics.dart';
@@ -52,6 +53,23 @@ class _ValueEditorSheetShowcaseScreenState
     _report('Size committed: ${result.values.join(' x ')}');
   }
 
+  Future<void> _openSizeSheetWithTheAppsOwnAlert() async {
+    final result = await CoreValueEditorSheet.show(
+      context: context,
+      titles: const ['Length', 'Width'],
+      addSizeTitle: 'Add size',
+      editSizeTitle: 'Edit size',
+      resultLabel: 'Add',
+      unitOptions: _unitOptions,
+      unitGroupLabel: _unitGroupLabel,
+      onSubmit: _appShowsTheRefusalOfAZeroSide,
+      keyboardSemantics: showcaseKeyboardSemantics,
+      keyboardLabels: showcaseKeyboardLabels,
+    );
+    if (result == null) return;
+    _report('Size committed: ${result.values.join(' x ')}');
+  }
+
   Future<void> _openRateSheet() async {
     final result = await CoreValueEditorSheet.showSingleValue(
       context: context,
@@ -78,6 +96,25 @@ class _ValueEditorSheetShowcaseScreenState
     return CoreValueEditorError(
       title: 'Size not added',
       message: 'This size was not added. Try again.',
+    );
+  }
+
+  Future<CoreValueEditorError?> _appShowsTheRefusalOfAZeroSide(
+    SizeEntryResult result,
+  ) async {
+    if (!result.values.any((value) => value.trim() == '0')) return null;
+    const title = 'Size not added';
+    const message = 'This size was not added. Try again.';
+    CoreToast.showError(context, message, 'Close', title: title);
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      '$title. $message',
+      Directionality.of(context),
+    );
+    return CoreValueEditorError(
+      title: title,
+      message: message,
+      showInline: false,
     );
   }
 
@@ -151,6 +188,11 @@ class _ValueEditorSheetShowcaseScreenState
             CoreButton(
               label: 'Multi-column size sheet (a side of 0 is refused)',
               onPressed: _openSizeSheet,
+            ),
+            const SizedBox(height: CoreSpacing.space4),
+            CoreButton(
+              label: 'Size sheet — the app shows the refusal of a 0 itself',
+              onPressed: _openSizeSheetWithTheAppsOwnAlert,
             ),
             const SizedBox(height: CoreSpacing.space4),
             CoreButton(
