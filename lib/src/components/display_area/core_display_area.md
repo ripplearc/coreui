@@ -14,6 +14,7 @@ A robust, self-contained, and gesture-driven multi-stage display area component 
 - **Stage Callback Hooks**: Exposes `onStageChanged` to seamlessly synchronize and drive external spatial animations.
 - **Stage Input**: `stage` hands the stage to the consumer, so a control outside the area can open the history.
 - **Top Row End**: `topRowTrailing` is a fixed place for the calculator's History button, on the close icon's line at every stage.
+- **Screen-Reader Actions**: `stageActions` offers the stages to a screen-reader user in place of the swipes.
 
 ---
 
@@ -283,6 +284,7 @@ Every pill carries a stable `Key`, so a Patrol journey or a widget test taps it 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `closeSemanticLabel` | `String` | **required** | The semantic label announced by screen readers for the close icon. Has no default — pass a localized string so screen readers announce it in the user's language. |
+| `stageActions` | `CoreDisplayStageActions?` | `null` | The words of the three screen-reader actions of the display. `null` adds no action. |
 | `restoreSemanticsLabel` | `String?` | `null` | The label announced for a tappable session card. Asserted non-null whenever `onPreviousSessionTapped` is given: a control a screen reader cannot announce is invisible to it. |
 
 A tappable session card is marked `button: true` and carries `restoreSemanticsLabel`. It is an `InkWell` whose splash is `NoSplash.splashFactory` and whose highlight and hover colours are cleared, as `CoreCalculatorChip`, `CoreSearchRowItem` and `CoreCheckRowItem` do: the design gives a card no pressed or hover state, so the ink is hidden rather than the `InkWell` dropped — a bare `GestureDetector` would announce a button that keyboard, D-pad and switch-access users cannot reach. The keyboard focus highlight is deliberately left in place, because it is what those users navigate by. The history goldens are untouched by the change.
@@ -302,6 +304,16 @@ Merging unions the merged nodes' flags, so the card states `enabled: true` for i
 Chips in a past session are not interactive by touch, by keyboard or to a screen reader.
 
 The value text is a **live region**: a screen reader announces the new value (or `errorTitle`) whenever it changes, so a result computed from the keyboard is heard without moving focus. Each dependent-key pill announces its label (or `CoreDependentKeyData.semanticsLabel`) followed by `CoreDependentKeyData.semanticsHint`.
+
+With `stageActions` the value, or the display itself while it is empty, also carries three **custom actions**, so a screen-reader user reaches every stage without the swipe:
+
+| Action (`CoreDisplayStageActions`) | Goes to | Offered |
+| :--- | :--- | :--- |
+| `showWholeTapeLabel` | `expandedCurrent` for more than 5 chips, `collapsed` otherwise, where the whole tape is already in view | always |
+| `showEarlierSessionLabel` | `expandedPrevious` | when there is a session |
+| `openHistoryLabel` | `fullScreen` | when there is a session or a `historyEmptyState` |
+
+Each action asks for its stage through `onStageChanged`, as a swipe does, then reads the new stage politely with its own announcement. An action with an empty name is left out, and an empty announcement is not read. The value keeps its place in the semantics tree at every stage, so the focus stays on it. While there is no value to read, and no `errorTitle` in its place, the display itself is that one stop, at every stage: it reads `label`, or `historyPlaceholder` without one, in place of the drawn text, and what is inside, such as the buttons and the sessions, keeps its own stops.
 
 ---
 *Architectural Note: `CoreDisplayArea` heavily utilizes `AnimatedSize` aligned to `Alignment.topCenter` for its fluid layout transitions and relies on a deliberately calibrated swipe velocity threshold (`80px/sec`) to ensure intention-driven gestures without accidental triggers.*
