@@ -21,9 +21,10 @@ enum _DocumentRowType { summary, line, category, subtotal, markup }
 ///   [rates] on their own line under the row.
 ///
 /// No row has a fill, and every row fills the width it is given. The label
-/// wraps onto more lines, between words. The amount is always one line and
-/// is never cut: when it needs more than half of the row, or the longest word
-/// of the label or detail does not fit beside it, it moves under the label,
+/// wraps onto more lines where the text allows a break, such as a space or
+/// after a slash. The amount is always one line and is never cut: when it
+/// needs more than half of the row, or the longest part of the label or
+/// detail that cannot wrap does not fit beside it, it moves under the label,
 /// at the end, and shrinks if it is still wider than the row. A parent that
 /// measures the row first, such as [IntrinsicHeight], gets the size it lays
 /// out at. Each row is read as one node, and the category heading is read as
