@@ -67,7 +67,8 @@ class CoreValueEditorResult {
 }
 
 /// Why a commit the sheet handed to the app was not taken, shown above the
-/// fields while the sheet stays open with every value as typed.
+/// fields while the sheet stays open with every value as typed, or shown by
+/// the app itself when [showInline] is false.
 ///
 /// The app returns it from [CoreValueEditorSheet.onSubmit] or
 /// [CoreValueEditorSheet.onSubmitValue] when its store refused the value —
@@ -76,8 +77,11 @@ class CoreValueEditorResult {
 class CoreValueEditorError {
   /// Creates the message the sheet shows for a refused commit. [message]
   /// must not be empty or only whitespace. Not `const`: the assert trims.
-  CoreValueEditorError({required this.message, this.title})
-      : assert(
+  CoreValueEditorError({
+    required this.message,
+    this.title,
+    this.showInline = true,
+  }) : assert(
           message.trim().isNotEmpty,
           'CoreValueEditorError: message is required.',
         );
@@ -88,6 +92,14 @@ class CoreValueEditorError {
   /// The short lead above [message] — "Size not added" — or `null` for a
   /// message on its own. An empty or whitespace-only string counts as null.
   final String? title;
+
+  /// Whether the sheet draws the error above its fields. When false the
+  /// sheet stays open just the same, with every value as typed and the commit
+  /// key ready, and draws and announces nothing. The app then shows [title]
+  /// and [message] itself, such as in a [Toast.error] above the sheet, and
+  /// announces them itself too: a [Toast] is not a live region, so a screen
+  /// reader says nothing when it appears.
+  final bool showInline;
 }
 
 /// What the app answers a size-row commit with: `null` to let the sheet close,
@@ -335,14 +347,15 @@ class CoreValueEditorSheet extends StatefulWidget {
   /// validator passed, before the sheet closes. While it runs the commit key
   /// is disabled and the fields hold: a second tap, and any key typed
   /// meanwhile, does nothing, so the result is what the fields show. `null`
-  /// closes the sheet with that result; a [CoreValueEditorError] keeps it
-  /// open with every field and the unit as typed, shows the error above the
-  /// fields until the next key, and the commit key answers again at once. A
-  /// callback or future that throws keeps the sheet open the same way, with
-  /// no message, and its error goes to [FlutterError.reportError]. A sheet
-  /// dismissed while the app answers takes no answer, though an error the
-  /// future throws later is still reported. Without it the sheet closes on
-  /// the commit as before.
+  /// closes the sheet with that result, also when a dialog or a page covers
+  /// it by then: that one stays open. A [CoreValueEditorError] keeps the
+  /// sheet open with every field and the unit as typed, shows the error above
+  /// the fields until the next key unless [CoreValueEditorError.showInline]
+  /// is false, and the commit key answers again at once. A callback or future
+  /// that throws keeps the sheet open the same way, with no message, and its
+  /// error goes to [FlutterError.reportError]. A sheet dismissed while the app
+  /// answers takes no answer, though an error the future throws later is still
+  /// reported. Without it the sheet closes on the commit as before.
   final CoreSizeEntrySubmit? onSubmit;
 
   /// Single-value mode: the same question for the [CoreValueEditorResult],
@@ -791,7 +804,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
       );
       if (!await _appTakes(widget.onSubmitValue, result) || !mounted) return;
       widget.onSaved?.call(result.value, result.unit);
-      Navigator.of(context).pop(result);
+      _close(result);
       return;
     }
 
@@ -804,7 +817,17 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
       name: _nameController?.text,
     );
     if (!await _appTakes(widget.onSubmit, result) || !mounted) return;
-    Navigator.of(context).pop(result);
+    _close(result);
+  }
+
+  void _close(Object result) {
+    // The app may have opened a dialog over the sheet while it answered: the
+    // sheet closes under it, and the dialog stays.
+    final route = ModalRoute.of(context);
+    if (route == null || route.isCurrent) {
+      return Navigator.of(context).pop(result);
+    }
+    Navigator.of(context).removeRoute(route, result);
   }
 
   Future<bool> _appTakes<T>(
@@ -833,7 +856,10 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
       _isSubmitting = false;
       _submitError = error;
     });
-    return !threw && error == null;
+    // A dismissed sheet is still mounted while it slides away, and takes no
+    // answer: no onSaved and no close.
+    final isDismissed = !(ModalRoute.of(context)?.isActive ?? true);
+    return !threw && error == null && !isDismissed;
   }
 
   void _reportAppError(Object exception, StackTrace stack, String during) {
@@ -1023,7 +1049,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
                         child: SingleChildScrollView(
                           child: Column(
                             children: [
-                              if (submitError != null)
+                              if (submitError != null && submitError.showInline)
                                 Padding(
                                   padding: const EdgeInsets.only(
                                     bottom: CoreSpacing.space4,

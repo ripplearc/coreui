@@ -209,5 +209,66 @@ void main() {
         expect(error.flagsCollection.isLiveRegion, isTrue);
       }
     });
+
+    testWidgets(
+      'a refused commit the app shows itself leaves a sheet that meets the '
+      'guidelines in both themes and has no live region',
+      (tester) async {
+        await setTestViewport(tester);
+        await setupA11yTest(tester);
+
+        for (final theme in kA11yTestThemes) {
+          var asked = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              key: ValueKey(theme),
+              theme: theme,
+              home: Scaffold(
+                body: CoreValueEditorSheet(
+                  titles: const ['Length', 'Width'],
+                  addSizeTitle: 'Add size',
+                  editSizeTitle: 'Edit size',
+                  resultLabel: 'Add',
+                  unitOptions: const ['m', 'cm', 'mm'],
+                  unitGroupLabel: 'Unit',
+                  initialData: const CoreSizeCardData(
+                    id: '1',
+                    values: ['48in', '96in'],
+                  ),
+                  onSubmit: (_) async {
+                    asked++;
+                    return CoreValueEditorError(
+                      title: 'Size not added',
+                      message: 'This size was not added. Try again.',
+                      showInline: false,
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Add'));
+          await tester.pumpAndSettle();
+          expect(asked, 1);
+
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            find.byType(CoreValueEditorSheet),
+            checkTapTargetSize: _checkTapTargetSizeInKeyboardTestOnly,
+          );
+          expect(
+            find.semantics
+                .byPredicate(
+                  (node) =>
+                      node.getSemanticsData().flagsCollection.isLiveRegion,
+                  describeMatch: (plurality) => 'a live region',
+                )
+                .evaluate(),
+            isEmpty,
+          );
+        }
+      },
+    );
   });
 }
