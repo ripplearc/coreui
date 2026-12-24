@@ -9,7 +9,7 @@ import '../../utils/press_pixels.dart';
 
 const _shotKey = Key('geometry_area_states_shot');
 
-CoreSizesTableData _table({VoidCallback? onEdit}) => CoreSizesTableData(
+CoreSizesTableData _table() => CoreSizesTableData(
       id: 'table',
       title: 'Table title',
       columns: const [CoreSizesColumn(title: 'Col A')],
@@ -28,31 +28,22 @@ CoreSizesTableData _table({VoidCallback? onEdit}) => CoreSizesTableData(
       addLabel: 'Add size',
       editLabel: 'Edit size',
       onAdd: () {},
-      onEdit: (row, index) => (onEdit ?? () {})(),
+      onEdit: (row, index) {},
       onDeleted: (_) {},
     );
 
-CoreGeometryArea _area({
-  VoidCallback? onViewAll,
-  VoidCallback? onEdit,
-  VoidCallback? onMedia,
-  VoidCallback? onDocument,
-  bool withMedia = true,
-  bool withDocument = true,
-}) =>
-    CoreGeometryArea(
+CoreGeometryArea _area({VoidCallback? onViewAll}) => CoreGeometryArea(
       dimensions: const [CoreDimensionData(label: 'Length', value: '2 m')],
-      tables: [_table(onEdit: onEdit)],
+      tables: [_table()],
       onViewAllAttachmentsPressed: onViewAll ?? () {},
-      onMediaButtonPressed: withMedia ? onMedia ?? () {} : null,
-      onDocumentButtonPressed: withDocument ? onDocument ?? () {} : null,
+      onMediaButtonPressed: () {},
+      onDocumentButtonPressed: () {},
     );
 
 Future<void> _pump(
   WidgetTester tester,
   Widget area, {
   ThemeData? theme,
-  double textScale = 1,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(750, 2000);
@@ -62,11 +53,6 @@ Future<void> _pump(
       key: _shotKey,
       child: MaterialApp(
         theme: theme ?? CoreTheme.light(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
-        ),
         home: Scaffold(body: SingleChildScrollView(child: area)),
       ),
     ),
@@ -127,12 +113,12 @@ void main() {
       expect(viewAll, 2, reason: 'a tap 2 dp above the box is not on it');
     });
 
-    testWidgets('the Expand and View all nodes carry tap and focus flags',
+    testWidgets('the three header nodes carry tap and focus flags',
         (tester) async {
       final semantics = tester.ensureSemantics();
       await _pump(tester, _area());
 
-      for (final label in ['Expand', 'View all']) {
+      for (final label in ['Expand', 'View all', 'Add size']) {
         expect(
           tester.getSemantics(find.bySemanticsLabel(label)),
           matchesSemantics(
