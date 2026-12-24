@@ -634,6 +634,21 @@ void main() {
     });
   }
 
+  testWidgets(
+      'the Media and Document row answers a parent that asks for its baseline '
+      'first', (tester) async {
+    await _pump(tester, _area());
+    final row = tester
+        .renderObject(find.widgetWithText(CoreButton, 'Media'))
+        .parent! as RenderBox;
+
+    expect(
+      row.getDryBaseline(row.constraints, TextBaseline.alphabetic),
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a long dimension value stays on one line inside its card',
       (tester) async {
     const value = '1250.50ft²';

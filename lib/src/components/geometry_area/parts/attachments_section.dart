@@ -228,6 +228,13 @@ class _RenderSideBySideOrStacked extends RenderBox
       _layout(constraints, dry: true);
 
   @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) =>
+      null;
+
+  @override
   void performLayout() {
     size = _layout(constraints, dry: false);
   }
