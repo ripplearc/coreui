@@ -695,6 +695,61 @@ void main() {
       }
     });
 
+    for (final (name, before, after) in [
+      (
+        'the room narrows',
+        fullWidthApp(width: 600, selectedIndex: 2),
+        fullWidthApp(width: 200, selectedIndex: 2),
+      ),
+      (
+        'the text grows',
+        fullWidthApp(width: 288, selectedIndex: 2),
+        fullWidthApp(width: 288, selectedIndex: 2, textScale: 2),
+      ),
+      (
+        'the labels change',
+        fullWidthApp(tabs: ['A', 'B', 'C'], width: 200, selectedIndex: 2),
+        fullWidthApp(width: 200, selectedIndex: 2),
+      ),
+      (
+        'the direction changes',
+        fullWidthApp(width: 288, selectedIndex: 2, textScale: 2),
+        fullWidthApp(
+          width: 288,
+          selectedIndex: 2,
+          textScale: 2,
+          textDirection: TextDirection.rtl,
+        ),
+      ),
+    ]) {
+      testWidgets('shows the chosen tab again when $name', (tester) async {
+        await tester.pumpWidget(before);
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(after);
+        await tester.pumpAndSettle();
+
+        expectWhollyVisible(tester, 2);
+      });
+    }
+
+    testWidgets(
+        'leaves a scrolled row alone when nothing that moves it changes',
+        (tester) async {
+      Widget app() => fullWidthApp(width: 200, selectedIndex: 2);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      final row =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      row.jumpTo(0);
+      await tester.pump();
+
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      expect(row.pixels, 0);
+    });
+
     testWidgets('does not scroll to the chosen tab without fullWidth',
         (tester) async {
       await tester.pumpWidget(

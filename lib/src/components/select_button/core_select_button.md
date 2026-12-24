@@ -87,7 +87,7 @@ storyboard CUJ 7 level switch. The label is centred in its tab, with 8px at the 
 - When a label does not fit its share, for example at a large text size, every tab takes the width of the longest one
   and the row scrolls sideways, so no label is cut or wrapped.
 - Where the width is unbounded (a `Row` without `Expanded`), every tab takes the width of the longest one.
-- When the row scrolls, it shows the chosen tab as the control first appears and when the choice changes.
+- When the row scrolls, it shows the chosen tab as the control first appears, and again when the choice, the width, the text size, the tab labels or the text direction change.
 - At very large text the pill and its track grow together.
 - It measures the width with a `LayoutBuilder`, so it cannot be placed inside an intrinsic-size parent such as
   `IntrinsicHeight`, `AlertDialog`, `SimpleDialog` or a `SliverFillRemaining` whose `hasScrollBody` is false.

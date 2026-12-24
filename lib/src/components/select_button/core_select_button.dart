@@ -40,8 +40,8 @@ class CoreSelectButton extends StatelessWidget {
   /// Whether the control takes the width it is given, with every tab as wide as
   /// the others. When a label does not fit its share, every tab takes the width
   /// of the longest one and the row scrolls sideways, showing the chosen tab
-  /// when the control first appears and when the choice changes. Defaults to
-  /// false.
+  /// when the control first appears, and again when the choice, the width, the
+  /// text size, the tab labels or the text direction change. Defaults to false.
   ///
   /// A full-width control measures with a [LayoutBuilder], so it cannot be
   /// placed inside an intrinsic-size parent such as [IntrinsicHeight],
@@ -91,30 +91,32 @@ class CoreSelectButton extends StatelessWidget {
     final colors = AppColorsExtension.of(context);
     const trackInset = (CoreSpacing.space12 - CoreSpacing.space10) / 2;
 
-    final row = Row(
-      children: List.generate(
-        tabs.isEmpty ? 0 : tabs.length * 2 - 1,
-        (index) {
-          if (index.isOdd) {
-            return const SizedBox(width: CoreSpacing.space1);
-          }
-          final tabIndex = index ~/ 2;
-          final segment = _Segment(
-            index: tabIndex,
-            label: tabs[tabIndex],
-            positionLabel: groupLabel == null ? null : _positionLabel(tabIndex),
-            selected: tabIndex == selectedIndex,
-            isExpanded: fullWidth,
-            onTap: () {
-              if (tabIndex != selectedIndex) {
-                onChanged?.call(tabIndex);
+    Row row(Object? layout) => Row(
+          children: List.generate(
+            tabs.isEmpty ? 0 : tabs.length * 2 - 1,
+            (index) {
+              if (index.isOdd) {
+                return const SizedBox(width: CoreSpacing.space1);
               }
+              final tabIndex = index ~/ 2;
+              final segment = _Segment(
+                index: tabIndex,
+                label: tabs[tabIndex],
+                positionLabel:
+                    groupLabel == null ? null : _positionLabel(tabIndex),
+                selected: tabIndex == selectedIndex,
+                isExpanded: fullWidth,
+                layout: layout,
+                onTap: () {
+                  if (tabIndex != selectedIndex) {
+                    onChanged?.call(tabIndex);
+                  }
+                },
+              );
+              return fullWidth ? Expanded(child: segment) : segment;
             },
-          );
-          return fullWidth ? Expanded(child: segment) : segment;
-        },
-      ),
-    );
+          ),
+        );
 
     final control = Stack(
       children: [
@@ -132,7 +134,7 @@ class CoreSelectButton extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: CoreSpacing.space1),
-          child: fullWidth ? _buildFullWidth(row) : _buildScrollView(row),
+          child: fullWidth ? _buildFullWidth(row) : _buildScrollView(row(null)),
         ),
       ],
     );
@@ -160,14 +162,23 @@ class CoreSelectButton extends StatelessWidget {
   Widget _buildScrollView(Widget child) =>
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: child);
 
-  Widget _buildFullWidth(Widget row) {
+  Widget _buildFullWidth(Row Function(Object? layout) row) {
     return LayoutBuilder(
       builder: (context, constraints) => _buildScrollView(
         ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: constraints.hasBoundedWidth ? constraints.maxWidth : 0,
           ),
-          child: IntrinsicWidth(child: row),
+          child: IntrinsicWidth(
+            child: row(
+              (
+                constraints.maxWidth,
+                MediaQuery.textScalerOf(context),
+                Directionality.of(context),
+                tabs.join('\n'),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -181,6 +192,7 @@ class _Segment extends StatefulWidget {
     required this.positionLabel,
     required this.selected,
     required this.isExpanded,
+    required this.layout,
     required this.onTap,
   });
 
@@ -189,6 +201,7 @@ class _Segment extends StatefulWidget {
   final String? positionLabel;
   final bool selected;
   final bool isExpanded;
+  final Object? layout;
   final VoidCallback onTap;
 
   @override
@@ -212,7 +225,10 @@ class _SegmentState extends State<_Segment> {
   @override
   void didUpdateWidget(_Segment oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.selected && !oldWidget.selected) _scrollIntoView();
+    if (widget.selected &&
+        (!oldWidget.selected || widget.layout != oldWidget.layout)) {
+      _scrollIntoView();
+    }
   }
 
   void _scrollIntoView() {
