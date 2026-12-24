@@ -46,7 +46,7 @@ CoreDocumentRow.category(label: l10n.costSectionEquipment)
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `label` | `String` | Yes | The label at the start, already localised. It wraps onto more lines. An empty label, or one of only spaces, fails an assert. |
-| `amount` | `String` / `String?` | Yes, except on `category` | The amount at the end, already formatted. Null (only on `category`), empty or only spaces draws the label, and its detail or rates, alone. |
+| `amount` | `String` / `String?` | Yes, except on `category` | The amount at the end, already formatted. Only `category` may leave it out, with null, an empty string or only spaces. On every other type a blank amount fails an assert. |
 | `detail` | `String?` | No, `line` only | The small line under the name, 2 dp below it. Null, empty or only spaces draws no line. |
 | `rates` | `List<String>` | No, `markup` only | The per-category rates, each already formatted, e.g. `['Materials 20%', 'Labor +\$199.98']`. They go on their own line under the row, 4 dp below the label and the amount, at the full width (frame `cuj8-f7pc`), joined with " · ". The line wraps between rates: a rate breaks inside itself only when it alone is wider than the row. Empty entries and entries of only spaces are left out; with none left, no line is drawn. |
 

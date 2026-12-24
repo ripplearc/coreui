@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../ripplearc_coreui.dart';
-import 'parts/label_and_amount_layout.dart';
+import '../layouts/start_end_layout.dart';
 
 enum _DocumentRowType { summary, line, category, subtotal, markup }
 
@@ -51,8 +51,8 @@ class CoreDocumentRow extends StatelessWidget {
   final String label;
 
   /// The amount at the end, already formatted, e.g. "$1,436.62". Only
-  /// [CoreDocumentRow.category] may leave it out. Null, empty or only spaces
-  /// draws the label, and its detail or rates, alone.
+  /// [CoreDocumentRow.category] may leave it out, with null, an empty string
+  /// or only spaces. On every other type a blank amount fails an assert.
   final String? amount;
 
   /// The small line under the name of a [CoreDocumentRow.line], e.g.
@@ -144,6 +144,10 @@ class CoreDocumentRow extends StatelessWidget {
       label.trim().isNotEmpty,
       'CoreDocumentRow.label is empty or only whitespace',
     );
+    assert(
+      _type == _DocumentRowType.category || _shown(amount) != null,
+      'CoreDocumentRow.amount is empty or only whitespace',
+    );
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
     // Sizes, colours and padding of the storyboard's .sum-row, .line-row,
@@ -231,12 +235,13 @@ class CoreDocumentRow extends StatelessWidget {
             heightFactor: 1,
             child: labelBlock,
           )
-        : LabelAndAmountLayout(
+        : StartEndLayout(
             // Frames cuj8-f7b and cuj8-f7pc centre the Markup label on the
             // amount, with or without the rates line under them.
             centered: _type == _DocumentRowType.markup,
-            label: labelBlock,
-            amount: FittedBox(
+            stackedGap: 0,
+            start: labelBlock,
+            end: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(shownAmount, key: amountKey, style: amountStyle),
             ),

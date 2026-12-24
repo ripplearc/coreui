@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
+import 'package:ripplearc_coreui/src/components/layouts/start_end_layout.dart';
 
 import '../../utils/pixel_reader.dart';
 import '../../utils/test_harness.dart';
@@ -446,29 +447,44 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a blank amount draws the label and its second line only',
-        (tester) async {
-      await _pumpRow(
-        tester,
-        const CoreDocumentRow.line(
-          label: 'Flooring',
-          amount: '',
-          detail: '410.67 ft²',
-        ),
-      );
-      expect(find.byKey(CoreDocumentRow.amountKey), findsNothing);
-      expect(_rowRect(tester).height, 62);
+    for (final (name, amount) in [
+      ('an empty', ''),
+      ('a whitespace-only', ' \t '),
+    ]) {
+      testWidgets('$name amount fails an assert', (tester) async {
+        for (final row in [
+          CoreDocumentRow.summary(label: 'Materials', amount: amount),
+          CoreDocumentRow.line(label: 'Flooring', amount: amount),
+          CoreDocumentRow.subtotal(label: 'Subtotal', amount: amount),
+          CoreDocumentRow.markup(label: 'Markup', amount: amount),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await _pumpRow(tester, row);
 
+          expect(
+            tester.takeException(),
+            isA<AssertionError>().having(
+              (error) => error.message,
+              'message',
+              'CoreDocumentRow.amount is empty or only whitespace',
+            ),
+          );
+        }
+      });
+    }
+
+    testWidgets('answers a dry baseline question', (tester) async {
       await _pumpRow(
         tester,
-        const CoreDocumentRow.markup(
-          label: 'Markup',
-          amount: '  ',
-          rates: ['Materials 20%'],
-        ),
+        const CoreDocumentRow.summary(label: 'Materials', amount: r'$1,436.62'),
       );
-      expect(find.byKey(CoreDocumentRow.amountKey), findsNothing);
-      expect(_rowRect(tester).height, 16 + 20 + 4 + 16 + 16);
+
+      final layout =
+          tester.renderObject<RenderBox>(find.byType(StartEndLayout));
+      expect(
+        layout.getDryBaseline(layout.constraints, TextBaseline.alphabetic),
+        isNull,
+      );
     });
 
     testWidgets('an amount with spaces is measured whole', (tester) async {
@@ -1047,18 +1063,18 @@ void main() {
         'a row with no amount fills the width in a column that does not '
         'stretch', (tester) async {
       const heading = Key('document_row_test_heading');
-      const summary = Key('document_row_test_summary');
+      const blank = Key('document_row_test_blank');
       await _pumpRow(
         tester,
         const Column(
           children: [
             CoreDocumentRow.category(key: heading, label: 'Equipment'),
-            CoreDocumentRow.summary(key: summary, label: 'Labor', amount: ''),
+            CoreDocumentRow.category(key: blank, label: 'Labor', amount: ''),
           ],
         ),
       );
 
-      for (final key in [heading, summary]) {
+      for (final key in [heading, blank]) {
         final row = tester.getRect(find.byKey(key));
         final label = tester.getRect(find.descendant(
           of: find.byKey(key),
@@ -1067,11 +1083,6 @@ void main() {
         expect(row.width, 388);
         expect(label.left - row.left, 20);
       }
-      final line = tester.getRect(find.descendant(
-        of: find.byKey(summary),
-        matching: find.byKey(CoreDocumentRow.lineKey),
-      ));
-      expect(line.width, 388);
     });
   });
 
