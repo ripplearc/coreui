@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../../load_fonts.dart';
 import '../../utils/press_pixels.dart';
 
 const _shotKey = Key('geometry_area_states_shot');
@@ -91,11 +92,7 @@ void main() {
   setUpAll(() async {
     // Label widths at large text are measured with the package font that
     // CoreTheme asks for; the test block font would give wrong widths.
-    final roboto = FontLoader('packages/ripplearc_coreui/Roboto');
-    for (final weight in ['Regular', 'Medium', 'Bold']) {
-      roboto.addFont(rootBundle.load('test/assets/fonts/Roboto-$weight.ttf'));
-    }
-    await roboto.load();
+    await loadPackageRoboto();
   });
 
   group('CoreGeometryArea – the row buttons need a label', () {
@@ -626,6 +623,42 @@ void main() {
           reason: 'the value is inside its card');
     });
   }
+
+  testWidgets('a long dimension value stays on one line inside its card',
+      (tester) async {
+    const value = '1250.50ft²';
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(360, 800) * 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CoreTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: CoreGeometryArea(
+              dimensions: [CoreDimensionData(label: 'Length', value: value)],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(value));
+    expect(
+      paragraph.size.height,
+      paragraph.getMaxIntrinsicHeight(double.infinity),
+    );
+    final card = tester.getRect(find.bySemanticsLabel('Length: $value'));
+    final shown = tester.getRect(find.text(value));
+    expect(card.contains(shown.topLeft), isTrue);
+    expect(card.contains(shown.bottomRight), isTrue);
+  });
 
   testWidgets(
       'CoreGeometryArea draws its text without the fallback style when no '

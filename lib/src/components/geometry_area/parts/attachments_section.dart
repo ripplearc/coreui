@@ -114,7 +114,9 @@ class _SideBySideOrStacked extends MultiChildRenderObjectWidget {
     BuildContext context,
     _RenderSideBySideOrStacked renderObject,
   ) {
-    renderObject.textDirection = Directionality.of(context);
+    renderObject
+      ..gap = gap
+      ..textDirection = Directionality.of(context);
   }
 }
 
@@ -127,11 +129,18 @@ class _RenderSideBySideOrStacked extends RenderBox
         RenderBoxContainerDefaultsMixin<RenderBox,
             _SideBySideOrStackedParentData> {
   _RenderSideBySideOrStacked({
-    required this.gap,
+    required double gap,
     required TextDirection textDirection,
-  }) : _textDirection = textDirection;
+  })  : _gap = gap,
+        _textDirection = textDirection;
 
-  final double gap;
+  double _gap;
+  double get gap => _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
 
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
