@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -703,10 +704,10 @@ void main() {
     });
 
     testWidgets(
-        'Tab draws a 3 dp outlineFocus stadium ring 12 dp from the label '
+        'Tab draws a 3 dp outlineFocus ring 12 dp from the label '
         'and moves nothing', (tester) async {
       final theme = CoreTheme.light();
-      const ringKey = Key('inline_error_action_focus_ring');
+      const ringKey = CoreTextLink.focusRingKey;
       await tester.pumpWidget(row(theme, () {}));
       final restSize = tester.getSize(find.byKey(actionKey));
       final restText = tester.getTopLeft(find.text(actionText));
@@ -729,7 +730,7 @@ void main() {
             ),
           )
           .decoration as ShapeDecoration;
-      final border = shape.shape as StadiumBorder;
+      final border = shape.shape as RoundedRectangleBorder;
       expect(border.side.color, theme.coreColors.outlineFocus);
       expect(border.side.width, 3);
       expect(
@@ -751,7 +752,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('inline_error_action_focus_ring')),
+        find.byKey(CoreTextLink.focusRingKey),
         findsNothing,
       );
     });
@@ -818,6 +819,35 @@ void main() {
       await tester.pump();
 
       expect(taps, 0);
+    });
+
+    testWidgets(
+        'disabling the action while it is held does not throw and '
+        'it is tappable again once enabled', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        row(CoreTheme.light(), disabled: false, onAction: () => taps++),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(actionKey)),
+      );
+      await tester.pump(kPressTimeout);
+
+      await tester.pumpWidget(
+        row(CoreTheme.light(), disabled: true, onAction: () => taps++),
+      );
+      await gesture.up();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(labelColor(tester), CoreTheme.light().coreColors.textDisable);
+
+      await tester.pumpWidget(
+        row(CoreTheme.light(), disabled: false, onAction: () => taps++),
+      );
+      await tester.tap(find.byKey(actionKey));
+      await tester.pump();
+      expect(taps, 1);
+      expect(labelColor(tester), CoreTheme.light().coreColors.textLink);
     });
 
     for (final (name, theme) in [
@@ -926,7 +956,7 @@ void main() {
       );
       expect(taps, 0);
       expect(
-        find.byKey(const Key('inline_error_action_focus_ring')),
+        find.byKey(CoreTextLink.focusRingKey),
         findsNothing,
       );
     });
@@ -951,7 +981,7 @@ void main() {
       await tester.pumpWidget(row(CoreTheme.light(), disabled: false));
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
-      const ringKey = Key('inline_error_action_focus_ring');
+      const ringKey = CoreTextLink.focusRingKey;
       expect(find.byKey(ringKey), findsOneWidget);
 
       await tester.pumpWidget(row(CoreTheme.light(), disabled: true));
@@ -983,5 +1013,64 @@ void main() {
         throwsAssertionError,
       );
     });
+  });
+
+  group('text style', () {
+    for (final (name, row) in <(String, Widget)>[
+      ('a message', const CoreInlineErrorRow(message: messageText)),
+      (
+        'a title and a message',
+        const CoreInlineErrorRow(title: 'Size not added', message: messageText),
+      ),
+      (
+        'an action',
+        const CoreInlineErrorRow(
+          message: messageText,
+          actionLabel: actionText,
+          onAction: _doNothing,
+        ),
+      ),
+    ]) {
+      testWidgets(
+          'with no Material above it, the text of the row with $name draws '
+          'as it does on a Scaffold, not in the fallback style',
+          (tester) async {
+        final theme = CoreTheme.light();
+        Map<String, TextStyle?> drawnStyles() => {
+              for (final text in tester.widgetList<RichText>(
+                find.descendant(
+                  of: find.byType(CoreInlineErrorRow),
+                  matching: find.byType(RichText),
+                ),
+              ))
+                text.text.toPlainText(): text.text.style,
+            };
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Center(child: SizedBox(width: 360, child: row)),
+          ),
+        );
+        final withoutMaterial = drawnStyles();
+        await tester.pumpWidget(
+          buildTestApp(SizedBox(width: 360, child: row), theme: theme),
+        );
+        final onScaffold = drawnStyles();
+
+        expect(withoutMaterial, isNotEmpty);
+        expect(
+          withoutMaterial.values,
+          everyElement(
+            isA<TextStyle>().having(
+              (style) => style.decorationStyle,
+              'decorationStyle',
+              isNot(TextDecorationStyle.double),
+            ),
+          ),
+        );
+        expect(withoutMaterial, onScaffold);
+      });
+    }
   });
 }
