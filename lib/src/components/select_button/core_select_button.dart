@@ -39,10 +39,14 @@ class CoreSelectButton extends StatelessWidget {
 
   /// Whether the control takes the width it is given, with every tab as wide as
   /// the others. When a label does not fit its share, every tab takes the width
-  /// of the longest one and the row scrolls sideways. Defaults to false.
+  /// of the longest one and the row scrolls sideways, showing the chosen tab
+  /// when the control first appears and when the choice changes. Defaults to
+  /// false.
   ///
   /// A full-width control measures with a [LayoutBuilder], so it cannot be
-  /// placed inside an intrinsic-size parent such as [IntrinsicHeight].
+  /// placed inside an intrinsic-size parent such as [IntrinsicHeight],
+  /// [AlertDialog], [SimpleDialog] or a [SliverFillRemaining] whose
+  /// `hasScrollBody` is false.
   final bool fullWidth;
 
   /// The name screen readers give the tabs as one radio group, such as
@@ -199,6 +203,38 @@ class _SegmentState extends State<_Segment> {
   bool _isPressed = false;
   bool _isFocused = false;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected) _scrollIntoView();
+  }
+
+  @override
+  void didUpdateWidget(_Segment oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected && !oldWidget.selected) _scrollIntoView();
+  }
+
+  void _scrollIntoView() {
+    if (!widget.isExpanded) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final segment = context.findRenderObject();
+      final row = Scrollable.maybeOf(context)?.position;
+      if (segment == null || row == null) return;
+      // Only the row moves: Scrollable.ensureVisible would also scroll the
+      // page around the control.
+      row.ensureVisible(
+        segment,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      row.ensureVisible(
+        segment,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
   Color _fill(AppColorsExtension colors) {
     if (widget.selected) return colors.tabsHighlight;
     return _isPressed ? colors.backgroundGrayMid : colors.transparent;
@@ -234,46 +270,53 @@ class _SegmentState extends State<_Segment> {
           child: Center(
             widthFactor: 1,
             heightFactor: 1,
-            child: SizedBox(
-              width: widget.isExpanded ? double.infinity : null,
-              child: AnimatedContainer(
-                key: Key('core_select_button_segment_${widget.index}'),
-                duration: _transitionDuration,
-                curve: Curves.easeOut,
-                constraints: const BoxConstraints(minHeight: _segmentHeight),
-                padding: EdgeInsets.symmetric(
-                  horizontal: sidePadding - focusInset,
-                ),
-                decoration: BoxDecoration(
-                  color: _fill(colors),
-                  borderRadius: BorderRadius.circular(CoreSpacing.space12),
-                  border: _isFocused
-                      ? Border.all(
-                          color: colors.outlineFocus,
-                          width: _focusWidth,
-                        )
-                      : null,
-                  boxShadow: widget.selected ? CoreShadows.medium : null,
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: ExcludeSemantics(
-                    excluding: positionLabel != null,
-                    child: Text(
-                      widget.label,
-                      style: widget.selected
-                          ? typography.bodyMediumSemiBold.copyWith(
-                              // tabsHighlight is bright cyan in both modes; use
-                              // dark text in dark mode (textInverse = gray900)
-                              // so it passes contrast.
-                              color: isDark
-                                  ? colors.textInverse
-                                  : colors.textHeadline,
-                            )
-                          : typography.bodyMediumRegular.copyWith(
-                              color: colors.textBody,
-                            ),
+            child: Padding(
+              // At very large text this keeps the pill inside the track, which
+              // is this much shorter than the control above and below.
+              padding: EdgeInsets.symmetric(
+                vertical: widget.isExpanded ? CoreSpacing.space1 : 0,
+              ),
+              child: SizedBox(
+                width: widget.isExpanded ? double.infinity : null,
+                child: AnimatedContainer(
+                  key: Key('core_select_button_segment_${widget.index}'),
+                  duration: _transitionDuration,
+                  curve: Curves.easeOut,
+                  constraints: const BoxConstraints(minHeight: _segmentHeight),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: sidePadding - focusInset,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _fill(colors),
+                    borderRadius: BorderRadius.circular(CoreSpacing.space12),
+                    border: _isFocused
+                        ? Border.all(
+                            color: colors.outlineFocus,
+                            width: _focusWidth,
+                          )
+                        : null,
+                    boxShadow: widget.selected ? CoreShadows.medium : null,
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: ExcludeSemantics(
+                      excluding: positionLabel != null,
+                      child: Text(
+                        widget.label,
+                        style: widget.selected
+                            ? typography.bodyMediumSemiBold.copyWith(
+                                // tabsHighlight is bright cyan in both modes; use
+                                // dark text in dark mode (textInverse = gray900)
+                                // so it passes contrast.
+                                color: isDark
+                                    ? colors.textInverse
+                                    : colors.textHeadline,
+                              )
+                            : typography.bodyMediumRegular.copyWith(
+                                color: colors.textBody,
+                              ),
+                      ),
                     ),
                   ),
                 ),

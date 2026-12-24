@@ -249,6 +249,12 @@ void main() {
       );
     });
 
+    testWidgets('builds as a radio group with no tabs', (tester) async {
+      await tester.pumpWidget(radioApp(tabs: const []));
+
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('meets tap target and label guidelines at full width',
         (tester) async {
       await setupA11yTest(tester);
@@ -266,6 +272,49 @@ void main() {
         ),
         find.byType(CoreSelectButton),
       );
+    });
+
+    // The shared guidelines skip a tab at the edge of the scroll view and find
+    // no text for a radio label, so size and contrast are measured here.
+    testWidgets('keeps tap size and text contrast at full width',
+        (tester) async {
+      await setupA11yTest(tester);
+      double contrast(Color a, Color b) {
+        final first = a.computeLuminance() + 0.05;
+        final second = b.computeLuminance() + 0.05;
+        return first > second ? first / second : second / first;
+      }
+
+      for (final theme in kA11yTestThemes) {
+        await tester.pumpWidget(
+          buildTestApp(
+            CoreSelectButton(
+              tabs: levels,
+              selectedIndex: 0,
+              fullWidth: true,
+              groupSemanticsLabel: groupLabel,
+            ),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        for (final (index, tab) in levels.indexed) {
+          final size = tester.getSize(
+            find.byKey(CoreSelectButton.tapTargetKey(index)),
+          );
+          expect(size.width, greaterThanOrEqualTo(CoreSpacing.space12));
+          expect(size.height, greaterThanOrEqualTo(CoreSpacing.space12));
+          final text = switch (tester.widget<Text>(find.text(tab)).style) {
+            TextStyle(color: final Color color) => color,
+            _ => throw StateError('$tab has no text colour'),
+          };
+          final fill = index == 0
+              ? theme.coreColors.tabsHighlight
+              : theme.coreColors.pageBackground;
+          expect(contrast(text, fill), greaterThanOrEqualTo(4.5));
+        }
+      }
     });
   });
 }

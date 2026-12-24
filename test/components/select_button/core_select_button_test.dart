@@ -461,6 +461,7 @@ void main() {
       double textScale = 1,
       bool fullWidth = true,
       TextDirection textDirection = TextDirection.ltr,
+      int selectedIndex = 0,
     }) {
       return buildTestApp(
         Directionality(
@@ -473,7 +474,7 @@ void main() {
                 width: width,
                 child: CoreSelectButton(
                   tabs: tabs,
-                  selectedIndex: 0,
+                  selectedIndex: selectedIndex,
                   onChanged: onChanged,
                   fullWidth: fullWidth,
                 ),
@@ -647,6 +648,116 @@ void main() {
       await tester.pumpAndSettle();
       expect(pillWidth(tester, 0), hugging);
       expect(tester.takeException(), isNull);
+    });
+
+    Rect visibleRow(WidgetTester tester) =>
+        tester.getRect(find.byType(CoreSelectButton)).deflate(
+              CoreSpacing.space1,
+            );
+
+    void expectWhollyVisible(WidgetTester tester, int index) {
+      final row = visibleRow(tester);
+      final segment = tester.getRect(pill(index));
+      expect(segment.left, greaterThanOrEqualTo(row.left - 0.01));
+      expect(segment.right, lessThanOrEqualTo(row.right + 0.01));
+    }
+
+    testWidgets('shows the chosen tab when the row scrolls, in both directions',
+        (tester) async {
+      for (final textDirection in TextDirection.values) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          fullWidthApp(
+            width: 288,
+            textScale: 2,
+            selectedIndex: 2,
+            textDirection: textDirection,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expectWhollyVisible(tester, 2);
+      }
+    });
+
+    testWidgets('scrolls to a new choice and back', (tester) async {
+      for (final selectedIndex in [0, 2, 0]) {
+        await tester.pumpWidget(
+          fullWidthApp(
+            width: 288,
+            textScale: 2,
+            selectedIndex: selectedIndex,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expectWhollyVisible(tester, selectedIndex);
+      }
+    });
+
+    testWidgets('does not scroll to the chosen tab without fullWidth',
+        (tester) async {
+      await tester.pumpWidget(
+        fullWidthApp(
+          width: 288,
+          textScale: 2,
+          selectedIndex: 2,
+          fullWidth: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(pill(0)).left,
+        moreOrLessEquals(visibleRow(tester).left),
+      );
+    });
+
+    testWidgets('shows the chosen tab without scrolling the page',
+        (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        buildTestApp(
+          SingleChildScrollView(
+            controller: page,
+            child: Column(
+              children: [
+                const SizedBox(height: 1000),
+                CoreSelectButton(
+                  tabs: List.generate(10, (index) => 'Level $index'),
+                  selectedIndex: 9,
+                  fullWidth: true,
+                ),
+              ],
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(page.offset, 0);
+      expect(
+        tester.getRect(pill(9)).right,
+        lessThanOrEqualTo(
+          tester.getRect(find.byType(CoreSelectButton)).right,
+        ),
+      );
+    });
+
+    testWidgets('keeps the pill inside the track at very large text',
+        (tester) async {
+      await tester.pumpWidget(fullWidthApp(textScale: 3));
+      await tester.pumpAndSettle();
+
+      final track = tester.getRect(
+        find.byKey(const Key('core_select_button_outer')),
+      );
+      final segment = tester.getRect(pill(0));
+      expect(segment.height, greaterThan(CoreSpacing.space10));
+      expect(segment.top, greaterThanOrEqualTo(track.top));
+      expect(segment.bottom, lessThanOrEqualTo(track.bottom));
     });
 
     testWidgets('keeps the segment size when it has Tab focus', (tester) async {

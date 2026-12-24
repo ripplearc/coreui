@@ -58,7 +58,7 @@ The component follows the library Segmented button:
     - Text style: `CoreTypography.bodyMediumRegular` with body color
 - **Padding**:
     - Track: 4px at the sides (`CoreSpacing.space1`)
-    - Tab: 16px horizontal, at least 32px high (`CoreSpacing.space8`) with the label centred, so the height does not
+    - Tab: 16px horizontal (8px with `fullWidth`), at least 32px high (`CoreSpacing.space8`) with the label centred, so the height does not
       follow the text style
     - Tab spacing: 4px between tabs
 
@@ -87,8 +87,10 @@ storyboard CUJ 7 level switch. The label is centred in its tab, with 8px at the 
 - When a label does not fit its share, for example at a large text size, every tab takes the width of the longest one
   and the row scrolls sideways, so no label is cut or wrapped.
 - Where the width is unbounded (a `Row` without `Expanded`), every tab takes the width of the longest one.
+- When the row scrolls, it shows the chosen tab as the control first appears and when the choice changes.
+- At very large text the pill and its track grow together.
 - It measures the width with a `LayoutBuilder`, so it cannot be placed inside an intrinsic-size parent such as
-  `IntrinsicHeight` or an `AlertDialog`.
+  `IntrinsicHeight`, `AlertDialog`, `SimpleDialog` or a `SliverFillRemaining` whose `hasScrollBody` is false.
 
 ### Radio group (screen readers)
 
@@ -187,6 +189,7 @@ The component provides:
 The component includes comprehensive tests:
 
 - Unit tests for rendering, selection, and callbacks
+- Screen reader tests for the radio group, tap size and text contrast
 - Golden tests for visual regression testing
 - Tests for edge cases (single tab, many tabs, null callbacks)
 
@@ -194,6 +197,7 @@ Run tests with:
 
 ```bash
 flutter test test/components/select_button/core_select_button_test.dart
+flutter test test/components/select_button/core_select_button_a11y_test.dart
 flutter test test/components/select_button/core_select_button_golden_test.dart
 ```
 
