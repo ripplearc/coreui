@@ -42,6 +42,7 @@ class CoreTextLink extends StatefulWidget {
 
 class _CoreTextLinkState extends State<CoreTextLink> {
   static const double _ringWidth = 3;
+  static const double _ringRadius = 17;
   static const double _ringOutsetX = CoreSpacing.space3;
   static const double _ringOutsetY = 5;
 
@@ -121,7 +122,10 @@ class _CoreTextLinkState extends State<CoreTextLink> {
                         bottom: -_ringOutsetY,
                         child: DecoratedBox(
                           decoration: ShapeDecoration(
-                            shape: StadiumBorder(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(_ringRadius),
+                              ),
                               side: BorderSide(
                                 color: colors.outlineFocus,
                                 width: _ringWidth,

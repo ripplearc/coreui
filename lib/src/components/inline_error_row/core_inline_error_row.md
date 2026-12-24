@@ -18,7 +18,7 @@ CoreInlineErrorRow(
 |---|---|---|---|
 | `message` | `String` | Yes | The error text, already localised. Wraps onto more lines when long. |
 | `title` | `String?` | No | A bold first line above the message that names what failed, e.g. "Size not added" (`bodyMediumSemiBold`, `textError`). The icon is then centred on the title's first line. Null, empty or only whitespace shows the message alone. |
-| `actionLabel` | `String?` | No | Link-style text after the message, e.g. "Try again". Given with `onAction` or not at all (asserted). |
+| `actionLabel` | `String?` | No | Link-style text after the message, e.g. "Try again". Given with `onAction` or not at all (asserted). Must not be empty or only whitespace. |
 | `onAction` | `VoidCallback?` | No | Called when the action is tapped. |
 | `actionKey` | `Key?` | No | Key of the action's tap zone, for tests. |
 | `isActionDisabled` | `bool` | No | Default `false`. Gives the action its disabled look and ignores taps, for example while the retry it starts runs. Needs `actionLabel` (asserted). |
@@ -33,7 +33,7 @@ CoreInlineErrorRow(
 | Action | a [`CoreTextLink`](../buttons/core_text_link.md): `bodyLargeSemiBold` (the storyboard draws 16 sp) | `textLink` |
 | Action disabled | the label stays, with no spinner | `textDisable` |
 | Action pressed | the label turns `buttonPress`, with no fill, as the library Text button does | `buttonPress` |
-| Action focused | 3 dp stadium ring around the label, 12 dp wider at each side and 5 dp above and below | `outlineFocus` |
+| Action focused | 3 dp ring with a 17 dp radius around the label, 12 dp wider at each side and 5 dp above and below | `outlineFocus` |
 
 The action's tap zone is at least 48 dp square, as wide as the label, and 12 dp (`space3`) after the message, so a row with an action is 48 dp high and one without is one text line high (16 dp). The action is at most half the row wide and its label wraps beyond that, so at large text sizes the message keeps the rest of the row less the 12 dp gap. The label ends at the row's end edge, as the storyboard draws it. The focus ring is painted 12 dp wider than the label at each side, outside the zone, and never moves the layout. The row sets no padding; the caller places it, so leave 12 dp of room at the row's ends where a parent clips.
 

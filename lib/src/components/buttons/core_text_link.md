@@ -29,12 +29,22 @@ CoreTextLink(
 |---|---|
 | Rest | `bodyLargeSemiBold` in `textLink` |
 | Pressed | the label turns `buttonPress`, with no fill and no ripple |
-| Focused (Tab) | a 3 dp `outlineFocus` stadium ring, 12 dp wider than the label at each side and 5 dp above and below, painted outside the layout |
+| Focused (Tab) | a 3 dp `outlineFocus` ring with a 17 dp radius, 12 dp wider than the label at each side and 5 dp above and below, painted outside the layout |
 | Disabled | `textDisable`; the label and the tap box keep their size |
 
 ## Layout
 
-The tap box is at least 48 x 48 dp and as wide as the label, so a 48 dp row holds the link without growing. The label is centred in the box. When the parent gives it less width than the label needs, the label wraps and the box grows taller; with large text it also grows past 48 dp. Give it a share of a row (`Flexible`, or a `ConstrainedBox` with a maximum width, as `CoreInlineErrorRow` does with half the row) so it cannot push the content beside it out.
+The tap box is at least 48 x 48 dp and as wide as the label, so a 48 dp row holds the link without growing. The label is centred in the box. When the parent gives it less width than the label needs, the label wraps and the box grows taller; with large text it also grows past 48 dp. Give it a share of a row (`Flexible`, or a `ConstrainedBox` with a maximum width, as `CoreInlineErrorRow` does with half the row) so it cannot push the content beside it out. To put the link at the end of its share, wrap it in an `Align`:
+
+```dart
+Flexible(
+  child: Align(
+    alignment: AlignmentDirectional.centerEnd,
+    heightFactor: 1,
+    child: link,
+  ),
+),
+```
 
 ## Keyboard
 

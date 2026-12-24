@@ -182,15 +182,11 @@ void main() {
       );
 
       await pumpLink(tester);
+      // The focus node drops its focus action one frame later.
+      await tester.pump();
       expect(
         tester.getSemantics(find.byKey(linkKey)),
-        matchesSemantics(
-          label: label,
-          isButton: true,
-          hasEnabledState: true,
-          isFocusable: true,
-          hasFocusAction: true,
-        ),
+        matchesSemantics(label: label, isButton: true, hasEnabledState: true),
       );
       handle.dispose();
     });

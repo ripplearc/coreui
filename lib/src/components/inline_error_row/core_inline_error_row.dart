@@ -21,7 +21,7 @@ class CoreInlineErrorRow extends StatelessWidget {
   final String? title;
 
   /// Link-style text after the message, e.g. "Try again"; given with
-  /// [onAction] or not at all.
+  /// [onAction] or not at all. Must not be empty or only whitespace.
   final String? actionLabel;
 
   /// Called when [actionLabel] is tapped.

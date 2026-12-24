@@ -704,7 +704,7 @@ void main() {
     });
 
     testWidgets(
-        'Tab draws a 3 dp outlineFocus stadium ring 12 dp from the label '
+        'Tab draws a 3 dp outlineFocus ring 12 dp from the label '
         'and moves nothing', (tester) async {
       final theme = CoreTheme.light();
       const ringKey = CoreTextLink.focusRingKey;
@@ -730,7 +730,7 @@ void main() {
             ),
           )
           .decoration as ShapeDecoration;
-      final border = shape.shape as StadiumBorder;
+      final border = shape.shape as RoundedRectangleBorder;
       expect(border.side.color, theme.coreColors.outlineFocus);
       expect(border.side.width, 3);
       expect(

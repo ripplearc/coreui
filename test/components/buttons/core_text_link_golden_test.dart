@@ -36,7 +36,13 @@ void main() {
             ),
           ),
         ),
-        Flexible(child: link),
+        Flexible(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            heightFactor: 1,
+            child: link,
+          ),
+        ),
       ],
     );
   }
@@ -128,12 +134,17 @@ void main() {
         size: const Size(320, 760),
         textScale: 2,
       );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(_pressedKey)),
+      );
+      await tester.pump(kPressTimeout);
 
       expect(tester.takeException(), isNull);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/core_text_link_text_scale_2_$name.png'),
       );
+      await gesture.up();
     });
   }
 }
