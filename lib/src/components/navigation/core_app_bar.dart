@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import 'parts/wrapping_app_bar.dart';
+
 /// How a [CoreAppBar] separates itself from the content scrolling beneath it.
 enum CoreAppBarElevation {
   /// No shadow at all. Use for bars that sit flush on the page background,
@@ -24,7 +26,8 @@ enum CoreAppBarElevation {
 /// Wraps a Material [AppBar] in a decorated container so the separating shadow
 /// comes from [CoreShadows] rather than Material elevation. Drawing it once,
 /// from one place, avoids the doubled shadow you get when an elevated [AppBar]
-/// sits inside an already-shadowed container.
+/// sits inside an already-shadowed container. With [wrapTitle] the container
+/// holds a bar of its own, because [AppBar] has a fixed height.
 ///
 /// ### Sizing
 /// [height] is the bar's *content* height — the space the title, leading
@@ -41,7 +44,11 @@ enum CoreAppBarElevation {
 /// always has at least [height] of vertical room. The constructor asserts
 /// [height] is at least [CoreSpacing.space12] (48) to keep that guarantee.
 ///
-/// The status bar inset is handled by the inner [AppBar] and is not part of
+/// With [wrapTitle], [height] is only the least content height: the title
+/// wraps, the bar grows with it, and [preferredSize] is unbounded. Actions that
+/// move under the title take their own height.
+///
+/// The status bar inset is handled by the inner bar and is not part of
 /// [preferredSize]; [Scaffold] adds it separately, so the bar's background and
 /// shadow extend behind the status bar as expected.
 ///
@@ -83,7 +90,8 @@ enum CoreAppBarElevation {
 /// [CoreTheme.light] and [CoreTheme.dark] without per-site work. A [titleText]
 /// next to a [leading] widget, or with [implyLeading], is `titleLargeSemiBold`,
 /// the Figma "Back with Headline" bar; otherwise it is `titleMediumSemiBold`,
-/// as on the landing page bar.
+/// as on the landing page bar. With [wrapTitle] it is always
+/// `titleMediumSemiBold`, as the header of the Preview page draws it.
 ///
 /// The Figma "Back with Headline" bar is 48 high in total: pass
 /// `height: CoreSpacing.space12` and no vertical [padding]. The default 56 is
@@ -163,6 +171,33 @@ enum CoreAppBarElevation {
 /// )
 /// ```
 ///
+/// ### 4) A title that wraps, with a status pill
+/// ```dart
+/// CoreAppBar(
+///   wrapTitle: true,
+///   elevation: CoreAppBarElevation.none,
+///   titleText: context.l10n.previewTitle(clientName),
+///   height: CoreSpacing.space12,
+///   titleSpacing: CoreSpacing.space2,
+///   padding: const EdgeInsetsDirectional.only(
+///     top: CoreSpacing.space2,
+///     bottom: CoreSpacing.space2,
+///     end: CoreSpacing.space4,
+///   ),
+///   leading: CoreIconWidget(
+///     icon: CoreIcons.backspaceLeft,
+///     semanticLabel: context.l10n.backLabel,
+///     onTap: router.pop,
+///   ),
+///   actions: [
+///     CoreStatusBadge(
+///       label: context.l10n.draftStatus,
+///       variant: CoreStatusBadgeVariant.neutral,
+///     ),
+///   ],
+/// )
+/// ```
+///
 class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// The widget laid out in the bar's title slot.
   ///
@@ -177,6 +212,20 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Mutually exclusive with [title]; supply the widget form when you need
   /// control over styling or layout.
   final String? titleText;
+
+  /// Whether [titleText] wraps onto as many lines as it needs, in a bar that
+  /// grows to fit it, instead of ending in "…". Defaults to false.
+  ///
+  /// The content box is then at least [height] tall, with at least 8 dp above
+  /// and below the title, counting [padding]. [leading] and [actions] are
+  /// centred on the title; when the title's longest word does not fit beside
+  /// the [actions], they move under it. The title is `titleMediumSemiBold` and
+  /// follows the user's text size in full.
+  ///
+  /// The height depends on the text, so [preferredSize] is unbounded in this
+  /// mode and [Scaffold] gives the bar the height it needs. It takes
+  /// [titleText] only, and no [title], [centerTitle] or [implyLeading].
+  final bool wrapTitle;
 
   /// The widget shown before the title, typically a close or back icon.
   ///
@@ -200,7 +249,8 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// How the bar separates itself from the content beneath it.
   final CoreAppBarElevation elevation;
 
-  /// The height of the bar's content box, excluding [padding].
+  /// The height of the bar's content box, excluding [padding]; with
+  /// [wrapTitle], the least height.
   ///
   /// Defaults to [CoreSpacing.space14] (56), matching Material's
   /// `kToolbarHeight`. Must be at least [CoreSpacing.space12] (48) so action
@@ -215,7 +265,9 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Padding around the bar's content box.
   ///
   /// Added to [preferredSize] rather than subtracted from [height], so it
-  /// never shrinks the space available to the content.
+  /// never shrinks the space available to the content. With [wrapTitle],
+  /// [preferredSize] is unbounded and the padding counts toward the 8 dp kept
+  /// around a wrapped title.
   final EdgeInsetsGeometry padding;
 
   /// The bar's background color.
@@ -229,6 +281,7 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.title,
     this.titleText,
+    this.wrapTitle = false,
     this.leading,
     this.implyLeading = false,
     this.actions = const [],
@@ -243,6 +296,11 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
           'CoreAppBar takes either title or titleText, not both',
         ),
         assert(
+          !wrapTitle || (title == null && !centerTitle && !implyLeading),
+          'wrapTitle wraps titleText from the start of the bar: it takes no '
+          'title, centerTitle or implyLeading',
+        ),
+        assert(
           height >= CoreSpacing.space12,
           'CoreAppBar height must be at least CoreSpacing.space12 (48) so '
           'leading and action tap targets can meet the 48x48 guideline',
@@ -251,7 +309,8 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
   static const double _materialElevation = 2.0;
 
   @override
-  Size get preferredSize => Size.fromHeight(height + padding.vertical);
+  Size get preferredSize =>
+      Size.fromHeight(wrapTitle ? double.maxFinite : height + padding.vertical);
 
   /// The shadow the bar's decoration paints, resolved from [elevation].
   ///
@@ -269,6 +328,10 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
     final typography = theme.coreTypography;
     final barColor = backgroundColor ?? colors.pageBackground;
     final isMaterial = elevation == CoreAppBarElevation.material;
+    // Held at zero for none/shadow so the separating shadow is drawn once, by
+    // this widget's decoration, rather than twice.
+    final materialElevation = isMaterial ? _materialElevation : 0.0;
+    final shadowColor = isMaterial ? colors.shadowGrey10 : null;
 
     final label = titleText;
     final resolvedTitle = title ??
@@ -290,25 +353,35 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
         boxShadow: decorationShadow,
       ),
       padding: padding,
-      child: AppBar(
-        backgroundColor: barColor,
-        // Held at zero for none/shadow so the separating shadow is drawn once,
-        // by this widget's decoration, rather than twice.
-        elevation: isMaterial ? _materialElevation : 0,
-        // Always zero: the bar should not darken or re-tint when content
-        // scrolls under it, in any elevation mode.
-        scrolledUnderElevation: 0,
-        shadowColor: isMaterial ? colors.shadowGrey10 : null,
-        surfaceTintColor: colors.transparent,
-        toolbarHeight: height,
-        automaticallyImplyLeading: implyLeading,
-        leading: leading,
-        title: resolvedTitle,
-        centerTitle: centerTitle,
-        titleSpacing: titleSpacing,
-        actions: actions,
-        iconTheme: IconThemeData(color: colors.iconDark),
-      ),
+      child: wrapTitle
+          ? WrappingAppBar(
+              titleText: titleText,
+              leading: leading,
+              actions: actions,
+              height: height,
+              titleSpacing: titleSpacing,
+              outerPadding: padding,
+              barColor: barColor,
+              elevation: materialElevation,
+              shadowColor: shadowColor,
+            )
+          : AppBar(
+              backgroundColor: barColor,
+              elevation: materialElevation,
+              // Always zero: the bar should not darken or re-tint when content
+              // scrolls under it, in any elevation mode.
+              scrolledUnderElevation: 0,
+              shadowColor: shadowColor,
+              surfaceTintColor: colors.transparent,
+              toolbarHeight: height,
+              automaticallyImplyLeading: implyLeading,
+              leading: leading,
+              title: resolvedTitle,
+              centerTitle: centerTitle,
+              titleSpacing: titleSpacing,
+              actions: actions,
+              iconTheme: IconThemeData(color: colors.iconDark),
+            ),
     );
   }
 }
