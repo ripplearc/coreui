@@ -75,6 +75,74 @@ Future<int> _paintedAround(
   return counted!;
 }
 
+const _longWord = 'Überstundenzuschlag';
+
+double _drawnScale(WidgetTester tester, String text) => tester
+    .renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    )
+    .getTransformTo(
+      tester.renderObject(find.ancestor(
+        of: find.text(text),
+        matching: find.byType(WordFit),
+      )),
+    )
+    .storage[0];
+
+Future<void> _pumpNarrow(
+  WidgetTester tester,
+  String label, {
+  double textScale = 1,
+  TextDirection direction = TextDirection.ltr,
+}) async {
+  await tester.pumpWidget(
+    buildTestApp(
+      Directionality(
+        textDirection: direction,
+        child: RepaintBoundary(
+          key: _boundaryKey,
+          child: ColoredBox(
+            color: AppColorsExtension.create().pageBackground,
+            child: _cell(
+              CoreChoiceChip(label: label, selected: false, onTap: () {}),
+              width: 91,
+              textScale: textScale,
+            ),
+          ),
+        ),
+      ),
+      theme: _theme(),
+    ),
+  );
+}
+
+Future<({double darkest, double left, double right})> _ink(
+  WidgetTester tester,
+  Rect area,
+) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_boundaryKey),
+  );
+  final local = area.shift(-tester.getTopLeft(find.byKey(_boundaryKey)));
+  final read = await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final data = await image.toByteData();
+    var darkest = 255.0, left = double.infinity, right = 0.0;
+    for (var y = local.top.ceil(); y < local.bottom.floor(); y++) {
+      for (var x = local.left.ceil(); x < local.right.floor(); x++) {
+        final red = data!.getUint8((y * image.width + x) * 4).toDouble();
+        if (red < darkest) darkest = red;
+        if (red > 200) continue;
+        if (x < left) left = x.toDouble();
+        if (x > right) right = x.toDouble();
+      }
+    }
+    image.dispose();
+    return (darkest: darkest, left: left, right: right);
+  });
+  return read!;
+}
+
 void main() {
   setUpAll(loadFonts);
 
@@ -1054,6 +1122,108 @@ void main() {
     });
   });
 
+  group('CoreChoiceChip smallest size', () {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('a long word is drawn at 10 dp at ${scale}x text', (
+        tester,
+      ) async {
+        await _pumpNarrow(tester, _longWord, textScale: scale);
+
+        expect(14 * scale * _drawnScale(tester, _longWord), closeTo(10, 0.01));
+      });
+    }
+
+    testWidgets('the smallest size follows a text size change', (tester) async {
+      await _pumpNarrow(tester, _longWord);
+      await _pumpNarrow(tester, _longWord, textScale: 2);
+
+      expect(28 * _drawnScale(tester, _longWord), closeTo(10, 0.01));
+    });
+
+    testWidgets('text already under 10 dp is not scaled up', (tester) async {
+      await _pumpNarrow(tester, _longWord, textScale: 0.5);
+
+      expect(_drawnScale(tester, _longWord), 1);
+    });
+
+    testWidgets('an amount keeps shrinking under 10 dp and stays whole', (
+      tester,
+    ) async {
+      const amount = r'$1,654,321,000,000.00';
+      await _pumpNarrow(tester, amount);
+
+      expect(14 * _drawnScale(tester, amount), lessThan(10));
+      final pill = tester.getRect(_pill());
+      final text = tester.getRect(find.text(amount));
+      expect(text.left, greaterThanOrEqualTo(pill.left));
+      expect(text.right, lessThanOrEqualTo(pill.right));
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('a cut word fades at its end only (${direction.name})', (
+        tester,
+      ) async {
+        final other = direction == TextDirection.ltr
+            ? TextDirection.rtl
+            : TextDirection.ltr;
+        await _pumpNarrow(tester, _longWord, direction: other);
+        await _pumpNarrow(tester, _longWord, direction: direction);
+
+        final line = tester.getRect(find.byType(WordFit));
+        final leftEdge = await _ink(
+          tester,
+          Rect.fromLTWH(line.left, line.top, 6, line.height),
+        );
+        final rightEdge = await _ink(
+          tester,
+          Rect.fromLTWH(line.right - 4, line.top, 4, line.height),
+        );
+        final isLeftToRight = direction == TextDirection.ltr;
+        final start = isLeftToRight ? leftEdge : rightEdge;
+        final end = isLeftToRight ? rightEdge : leftEdge;
+        expect(start.darkest, lessThan(120));
+        expect(end.darkest, greaterThan(170));
+      });
+    }
+
+    testWidgets('a short line stays centred beside a cut word', (tester) async {
+      await _pumpNarrow(tester, 'Rental $_longWord');
+
+      final line = tester.getRect(find.byType(WordFit));
+      final first = await _ink(
+        tester,
+        Rect.fromLTWH(line.left, line.top, line.width, line.height / 2),
+      );
+      final center = (first.left + first.right) / 2;
+      expect(
+        center + tester.getTopLeft(find.byKey(_boundaryKey)).dx,
+        closeTo(line.center.dx, 2),
+      );
+    });
+
+    testWidgets('a cut word keeps the height of its 10 dp line', (
+      tester,
+    ) async {
+      await _pumpNarrow(tester, _longWord);
+
+      final fit = tester.getSize(find.byType(WordFit));
+      final line = tester.getSize(find.text(_longWord));
+      expect(
+        fit.height,
+        closeTo(line.height * _drawnScale(tester, _longWord), 0.01),
+      );
+    });
+
+    testWidgets('a cut word answers a dry layout with the size it draws', (
+      tester,
+    ) async {
+      await _pumpNarrow(tester, _longWord);
+
+      final fit = tester.renderObject<RenderBox>(find.byType(WordFit));
+      expect(fit.getDryLayout(fit.constraints), fit.size);
+    });
+  });
+
   group('CoreChoiceChip keyboard focus', () {
     for (final dark in [false, true]) {
       final theme = dark ? 'dark' : 'light';
@@ -1202,6 +1372,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(ringIn('second'), findsOneWidget);
     });
+
+    for (final from in [0, 1]) {
+      testWidgets(
+          'the ring stays with focus when focusNode leaves chip $from for '
+          'the other', (tester) async {
+        FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.alwaysTraditional;
+        addTearDown(() => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic);
+        final node = FocusNode();
+        addTearDown(node.dispose);
+        final taps = <int>[];
+        Widget chips(int holder) => buildTestApp(
+              Row(
+                children: [
+                  for (var i = 0; i < 2; i++)
+                    _cell(
+                      CoreChoiceChip(
+                        key: ValueKey(i),
+                        label: '$i',
+                        selected: holder == i,
+                        focusNode: holder == i ? node : null,
+                        onTap: () => taps.add(i),
+                      ),
+                    ),
+                ],
+              ),
+              theme: _theme(),
+            );
+        await tester.pumpWidget(chips(from));
+        node.requestFocus();
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(chips(1 - from));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        for (var i = 0; i < 2; i++) {
+          expect(
+            find.descendant(
+              of: find.byKey(ValueKey(i)),
+              matching: find.byKey(CoreChoiceChip.focusRingKey),
+            ),
+            taps.contains(i) ? findsOneWidget : findsNothing,
+            reason: 'chip $i, Enter reached $taps',
+          );
+        }
+      });
+    }
 
     testWidgets('disabling a focused chip drops the focus ring', (
       tester,

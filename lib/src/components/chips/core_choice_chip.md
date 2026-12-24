@@ -47,7 +47,7 @@ focus ring in widget tests.
 
 | Part | Spec |
 |------|------|
-| Pill | 44 dp high, 52 dp with a `detail` line; round ends; 8 dp padding, 4 dp above and below with a `detail` line; the width of its cell |
+| Pill | 44 dp high, 52 dp with a `detail` line; corners of 22 dp, 26 with a `detail` line, so round ends at normal text size; 8 dp padding, 4 dp above and below with a `detail` line; the width of its cell |
 | Not selected | `pageBackground` fill, 1 dp `lineMid` border, `textDark` text |
 | Selected | `chipBlue` fill, 2 dp `textLink` border, `textLink` text |
 | One line | `bodyMediumRegular`; `bodyMediumSemiBold` when selected |
@@ -62,8 +62,9 @@ text styles and the pressed fill follow the review of the Markup sheet's chip
 ## Grid spacing
 
 A one-line chip's box is 48 dp: 2 dp above and below the 44 dp pill. In a grid,
-8 dp between columns and 4 dp between rows gives the storyboard's 8 dp between
-pills. The 52 dp chip has no extra space, so its rows need 8 dp.
+At normal text size, 8 dp between columns and 4 dp between rows gives the
+storyboard's 8 dp between pills. Larger text fills the box, so the pills come
+closer. The 52 dp chip has no extra space, so its rows need 8 dp.
 
 ## States
 
@@ -78,8 +79,11 @@ pills. The 52 dp chip has no extra space, so its rows need 8 dp.
   the fill is kept, as in the Figma Disable variants. No press look, Tab skips
   it, and a screen reader reads it as disabled.
 - **Large text**: the pill grows. A line wraps between words and never splits
-  one; a word wider than the chip, such as an amount, shrinks its line to fit,
-  so a number never breaks inside itself.
+  one. When a word is wider than the chip, the whole text of that line of the
+  chip (`label` or `detail`) shrinks to fit it.
+- **Smallest size**: words are not drawn under 10 dp. A line still too wide
+  then fades at its end. A text with a digit, such as an amount, has no
+  smallest size: it keeps shrinking, so it is never cut.
 
 The chip brings its own transparent `Material`, so it draws the same with no
 `Material` above it.
