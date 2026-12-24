@@ -62,8 +62,8 @@ is; the moving segment carries the meaning.
 ## Behaviour
 
 - **Direction**: the sweep starts at the reading start, so it runs from the right in a right-to-left layout.
-- **Less motion**: when the platform asks for less motion (`MediaQuery.disableAnimationsOf`), the segment stands still at
-  the start of the bar. It runs again when motion comes back.
+- **Less motion**: when the platform asks for less motion (`MediaQuery.disableAnimationsOf`), the segment stands still in
+  the middle of the bar, so it does not read as a percent. It runs again when motion comes back.
 - **Hidden routes**: under `TickerMode(enabled: false)` the sweep pauses. Flutter turns tickers off when an opaque page
   is pushed over the bar's route. A dialog over it leaves them on, so the bar keeps running under a dialog.
 - **Removing it**: removing the bar stops its animation and disposes it. Nothing keeps running.

@@ -82,27 +82,6 @@ void main() {
         child: bar(reduceMotion: reduceMotion, direction: direction),
       );
 
-  /// The painted colour at [x] dp along the middle of the bar.
-  Future<(int, int, int, int)> pixelAt(WidgetTester tester, double x) async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(paintedBarKey),
-    );
-    final bytes = (await tester.runAsync(() async {
-      final image = await boundary.toImage();
-      final data = await image.toByteData();
-      image.dispose();
-      return data!;
-    }))!;
-    final offset =
-        ((CoreSpacing.space1 ~/ 2) * barWidth.toInt() + x.toInt()) * 4;
-    return (
-      bytes.getUint8(offset),
-      bytes.getUint8(offset + 1),
-      bytes.getUint8(offset + 2),
-      bytes.getUint8(offset + 3),
-    );
-  }
-
   testWidgets('fills the width of a parent that lets it be narrower',
       (tester) async {
     await tester.pumpWidget(buildTestApp(
@@ -214,51 +193,72 @@ void main() {
       (tester) async {
     final lightColors = light.coreColors;
     final darkColors = darkTheme.coreColors;
-    const insideSegment = 10.0;
-    const pastSegment = barWidth - 10;
+    const insideSegment = barWidth ~/ 2;
+    const pastSegment = 10;
 
     await tester.pumpWidget(
       buildTestApp(boundedBar(reduceMotion: true), theme: light),
     );
-    expect(await pixelAt(tester, insideSegment),
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: insideSegment, y: CoreSpacing.space1 ~/ 2),
         opaque(lightColors.buttonSurface));
-    expect(await pixelAt(tester, pastSegment), opaque(lightColors.lineLight));
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: pastSegment, y: CoreSpacing.space1 ~/ 2),
+        opaque(lightColors.lineLight));
 
     await tester.pumpWidget(
       buildTestApp(boundedBar(reduceMotion: true), theme: darkTheme),
     );
     await tester.pumpAndSettle();
     expect(
-        await pixelAt(tester, insideSegment), opaque(darkColors.buttonSurface));
-    expect(await pixelAt(tester, pastSegment), opaque(darkColors.lineLight));
+        await pixelAt(tester, paintedBarKey,
+            x: insideSegment, y: CoreSpacing.space1 ~/ 2),
+        opaque(darkColors.buttonSurface));
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: pastSegment, y: CoreSpacing.space1 ~/ 2),
+        opaque(darkColors.lineLight));
 
     await tester.pumpWidget(buildTestApp(
       boundedBar(reduceMotion: true, direction: TextDirection.rtl),
       theme: darkTheme,
     ));
-    expect(await pixelAt(tester, insideSegment), opaque(darkColors.lineLight));
     expect(
-        await pixelAt(tester, pastSegment), opaque(darkColors.buttonSurface));
+        await pixelAt(tester, paintedBarKey,
+            x: insideSegment, y: CoreSpacing.space1 ~/ 2),
+        opaque(darkColors.buttonSurface));
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: pastSegment, y: CoreSpacing.space1 ~/ 2),
+        opaque(darkColors.lineLight));
   });
 
-  testWidgets('turning on less motion repaints the segment at the start',
+  testWidgets('turning on less motion repaints the segment in the middle',
       (tester) async {
     final colors = light.coreColors;
     await tester.pumpWidget(buildTestApp(boundedBar(), theme: light));
     await tester.pump(sweep * 3 ~/ 4);
-    expect(await pixelAt(tester, 10), opaque(colors.lineLight),
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: barWidth ~/ 2, y: CoreSpacing.space1 ~/ 2),
+        opaque(colors.lineLight),
         reason: 'three quarters into a sweep the segment is near the end');
 
     await tester.pumpWidget(
       buildTestApp(boundedBar(reduceMotion: true), theme: light),
     );
 
-    expect(await pixelAt(tester, 10), opaque(colors.buttonSurface));
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: barWidth ~/ 2, y: CoreSpacing.space1 ~/ 2),
+        opaque(colors.buttonSurface));
   });
 
   testWidgets(
       'turning on less motion while TickerMode is off repaints the segment '
-      'at the start', (tester) async {
+      'in the middle', (tester) async {
     final colors = light.coreColors;
     Widget covered({required bool reduceMotion}) => buildTestApp(
           TickerMode(
@@ -270,11 +270,17 @@ void main() {
     await tester.pumpWidget(buildTestApp(boundedBar(), theme: light));
     await tester.pump(sweep * 3 ~/ 4);
     await tester.pumpWidget(covered(reduceMotion: false));
-    expect(await pixelAt(tester, 10), opaque(colors.lineLight));
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: barWidth ~/ 2, y: CoreSpacing.space1 ~/ 2),
+        opaque(colors.lineLight));
 
     await tester.pumpWidget(covered(reduceMotion: true));
 
-    expect(await pixelAt(tester, 10), opaque(colors.buttonSurface));
+    expect(
+        await pixelAt(tester, paintedBarKey,
+            x: barWidth ~/ 2, y: CoreSpacing.space1 ~/ 2),
+        opaque(colors.buttonSurface));
   });
 
   for (final (token, recolour) in [
@@ -302,8 +308,14 @@ void main() {
       await tester.pumpAndSettle();
 
       final colors = recoloured.coreColors;
-      expect(await pixelAt(tester, 10), opaque(colors.buttonSurface));
-      expect(await pixelAt(tester, barWidth - 10), opaque(colors.lineLight));
+      expect(
+          await pixelAt(tester, paintedBarKey,
+              x: barWidth ~/ 2, y: CoreSpacing.space1 ~/ 2),
+          opaque(colors.buttonSurface));
+      expect(
+          await pixelAt(tester, paintedBarKey,
+              x: 10, y: CoreSpacing.space1 ~/ 2),
+          opaque(colors.lineLight));
     });
   }
 
@@ -328,7 +340,7 @@ void main() {
   });
 
   testWidgets(
-      'with less motion the segment stands still at the start, and it runs '
+      'with less motion the segment stands still in the middle, and it runs '
       'again when motion comes back', (tester) async {
     await tester.pumpWidget(buildTestApp(bar(), theme: light));
     await tester.pump(quarterSweep);
@@ -337,10 +349,11 @@ void main() {
       bar(reduceMotion: true),
       theme: light,
     ));
+    const stillLeft = (barWidth - segmentWidth) / 2;
     final still = RRect.fromLTRBR(
+      stillLeft,
       0,
-      0,
-      barWidth * 0.4,
+      stillLeft + segmentWidth,
       CoreSpacing.space1,
       const Radius.circular(CoreSpacing.space1 / 2),
     );
@@ -357,15 +370,15 @@ void main() {
     expect(segment(tester).left, closeTo(leftAt(0.45), 0.001));
   });
 
-  testWidgets('with less motion from the start, RTL stands still at the right',
+  testWidgets('with less motion from the start, RTL stands still in the middle',
       (tester) async {
     await tester.pumpWidget(buildTestApp(
       bar(reduceMotion: true, direction: TextDirection.rtl),
       theme: light,
     ));
 
-    expect(segment(tester).left, closeTo(barWidth * 0.6, 0.001));
-    expect(segment(tester).right, closeTo(barWidth, 0.001));
+    expect(segment(tester).left, closeTo(barWidth * 0.3, 0.001));
+    expect(segment(tester).right, closeTo(barWidth * 0.7, 0.001));
     expect(tester.hasRunningAnimations, isFalse);
   });
 

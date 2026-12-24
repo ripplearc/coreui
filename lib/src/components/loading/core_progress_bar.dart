@@ -25,8 +25,8 @@ import '../../../ripplearc_coreui.dart';
 /// `buttonSurface` on a `lineLight` track, and takes no taps and no focus.
 ///
 /// When the platform asks for less motion
-/// ([MediaQuery.disableAnimationsOf]), the segment stands still at the start
-/// of the bar. Sizes, colours and contrast: `core_progress_bar.md`.
+/// ([MediaQuery.disableAnimationsOf]), the segment stands still in the middle
+/// of the bar, so it does not read as a percent. Sizes, colours and contrast: `core_progress_bar.md`.
 class CoreProgressBar extends StatefulWidget {
   /// What a screen reader says while the bar shows, e.g. "Searching".
   /// Pass translated words; it must not be blank.
@@ -126,9 +126,11 @@ class _ProgressBarPainter extends CustomPainter {
 
     final segmentWidth = size.width * _segmentWidthFactor;
     final progress = sweep?.value;
-    // At 0 the segment sits just before the start, at 1 just past the end.
+    // Less motion: a still segment in the middle, so it does not read as a
+    // percent. With motion: at 0 the segment sits just before the start, at 1
+    // just past the end.
     final fromStart = progress == null
-        ? 0.0
+        ? (size.width - segmentWidth) / 2
         : -segmentWidth + (size.width + segmentWidth) * progress;
     final left = textDirection == TextDirection.ltr
         ? fromStart
