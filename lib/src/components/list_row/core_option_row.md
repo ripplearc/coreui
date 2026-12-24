@@ -29,7 +29,7 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 | `selected` | `bool` | Yes | Whether this row is the current pick. |
 | `onSelected` | `VoidCallback` | Yes | Called on a tap, Enter or Space, also when the row is already selected. |
 | `enabled` | `bool` | No (default `true`) | A disabled row ignores taps and Tab skips it. |
-| `semanticLabel` | `String?` | No | Screen-reader label. Defaults to "label, description" (`gal, Gallon`), or the label alone. Must not be empty or only whitespace (an assert fails). |
+| `semanticLabel` | `String?` | No | Screen-reader label. Defaults to "description, label" (`Gallon, gal`), or the label alone. Must not be empty or only whitespace (an assert fails). |
 
 ## Sizes and states
 
@@ -37,7 +37,7 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 |---|---|
 | Row | full width, 54 dp high (padding 15 / 20 / 15 / 20 around the 24 dp radio), grows with large text |
 | Gap | 12 dp between the radio, the label and the description |
-| Radio | 24 dp `CoreIcons.radio` in `lineMid`; `CoreIcons.radioChecked` in `textLink` when selected |
+| Radio | 24 dp `CoreIcons.radio` in `lineMid`; `CoreIcons.radioChecked` in `iconDark` when selected |
 | Label | `bodyLargeRegular`, `textHeadline`; `bodyLargeSemiBold`, `textLink` when selected |
 | Description | `bodyMediumRegular`, `textBody`, end-aligned |
 
@@ -48,7 +48,7 @@ The library says: if the sheet has no footer button, close it on the tap; if it 
 | Pressed | `backgroundGrayMid` fill, even across the row, with no ripple under the finger. A mouse hover adds no tint |
 | Keyboard focus | 2 dp `outlineFocus` ring just inside the row; a touch never shows it. The library draws no focused state; the ring is the one every coreui part uses (the same `RowFocus` part as `CoreCheckRowItem`) |
 | Disabled | both texts `textDisable`, the radio at 50 % opacity, no taps, not in the Tab order |
-| Disabled and selected | the filled radio in `textLink` at 50 % opacity, the label bold in `textDisable`; a screen reader reads it as checked and disabled. The library draws no frame for this case |
+| Disabled and selected | the filled radio in `iconDark` at 50 % opacity, the label bold in `textDisable`; a screen reader reads it as checked and disabled. The library draws no frame for this case |
 
 The label keeps its own width, up to half of the space after the radio, and the description takes the rest, so a short code such as `yd³` leaves a long name on one line. Both wrap without overflow on a 320 dp screen, also at text scale 2.0. A row narrower than about 100 dp has no room for its gaps and overflows.
 
@@ -58,6 +58,6 @@ A row with a description measures that half with a `LayoutBuilder`, so it cannot
 
 The row is one radio node, like `RadioListTile`: checked or not, in a mutually exclusive group, focusable, with a tap action. It is not a button. The radio and the texts are excluded, so a screen reader reads the label once. Selection is shown by the filled radio and the bold label, not by colour alone.
 
-The library's example announcement is "Linear foot, lf, radio button, 1 of 8". Flutter has no "n of m" for a plain list, so the row reads "lf, Linear foot". Pass `semanticLabel` to change the order.
+The library's example announcement is "Linear foot, lf, radio button, 1 of 8". Flutter has no "n of m" for a plain list, so the row reads "Linear foot, lf" and the screen reader adds the role itself. Pass `semanticLabel` to change the text.
 
 The unselected radio uses the library's `lineMid` (#D0D5DD, 1.47:1 on white). The checked radio is 7.53:1 and the focus ring is 7.53:1 on white.

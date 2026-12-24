@@ -20,7 +20,8 @@ import 'parts/row_focus.dart';
 ///   ),
 /// ```
 ///
-/// A selected row fills its radio and bolds its label in the link colour.
+/// A selected row fills its radio in the dark icon colour and bolds its label
+/// in the link colour.
 /// Pressing fills the row Background Grey Mid. Tab reaches the row, Enter or
 /// Space selects it, and keyboard focus draws a 2 dp `outlineFocus` ring.
 /// A screen reader reads one radio node, checked or not, in a group.
@@ -48,7 +49,7 @@ class CoreOptionRow extends StatelessWidget {
   /// its texts in the disabled colour and its radio at half opacity.
   final bool enabled;
 
-  /// Accessibility label. Defaults to "label, description", or [label] alone
+  /// Accessibility label. Defaults to "description, label", or [label] alone
   /// when there is no [description]. It must not be empty or only
   /// whitespace, or it fails an assert: a screen reader would read the row as
   /// nothing.
@@ -76,7 +77,7 @@ class CoreOptionRow extends StatelessWidget {
 
   String get _defaultSemanticLabel {
     final text = _shownDescription;
-    return text == null ? label : '$label, $text';
+    return text == null ? label : '$text, $label';
   }
 
   Widget _buildRadio(AppColorsExtension colors) {
@@ -85,7 +86,7 @@ class CoreOptionRow extends StatelessWidget {
       child: CoreIconWidget(
         icon: selected ? CoreIcons.radioChecked : CoreIcons.radio,
         size: CoreIconSize.size24,
-        color: selected ? colors.textLink : colors.lineMid,
+        color: selected ? colors.iconDark : colors.lineMid,
       ),
     );
   }

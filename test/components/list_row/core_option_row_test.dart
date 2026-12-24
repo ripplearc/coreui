@@ -95,7 +95,7 @@ void main() {
       );
       final radio = tester.widget<CoreIconWidget>(find.byType(CoreIconWidget));
       expect(radio.icon, CoreIcons.radioChecked);
-      expect(radio.color, colors.textLink);
+      expect(radio.color, colors.iconDark);
     });
 
     testWidgets('a selected row is not filled', (tester) async {
@@ -224,7 +224,7 @@ void main() {
     });
 
     testWidgets(
-        'disabled and selected: the filled radio in textLink at 50%, '
+        'disabled and selected: the filled radio in iconDark at 50%, '
         'the label bold in textDisable, read as checked and disabled',
         (tester) async {
       final handle = tester.ensureSemantics();
@@ -240,12 +240,12 @@ void main() {
       expect(
         await pixel(tester, Offset(radioRect.left + 3, radioRect.center.dy)),
         0xFF7FACBC,
-        reason: 'the ring is textLink #015B7C at 50% on white',
+        reason: 'the ring is iconDark #015B7C at 50% on white',
       );
       expect(
         tester.getSemantics(rowFinder),
         matchesSemantics(
-          label: 'gal, Gallon',
+          label: 'Gallon, gal',
           hasCheckedState: true,
           isChecked: true,
           isInMutuallyExclusiveGroup: true,
@@ -644,7 +644,7 @@ void main() {
         expect(
           tester.getSemantics(rowFinder),
           matchesSemantics(
-            label: 'gal, Gallon',
+            label: 'Gallon, gal',
             hasCheckedState: true,
             isChecked: selected,
             isInMutuallyExclusiveGroup: true,
@@ -667,7 +667,7 @@ void main() {
       expect(
         tester.getSemantics(rowFinder),
         matchesSemantics(
-          label: 'gal, Gallon',
+          label: 'Gallon, gal',
           hasCheckedState: true,
           isInMutuallyExclusiveGroup: true,
           hasEnabledState: true,
@@ -682,15 +682,15 @@ void main() {
 
       expect(find.bySemanticsLabel('gal'), findsNothing);
       expect(find.bySemanticsLabel('Gallon'), findsNothing);
-      expect(find.bySemanticsLabel('gal, Gallon'), findsOneWidget);
+      expect(find.bySemanticsLabel('Gallon, gal'), findsOneWidget);
       handle.dispose();
     });
 
     testWidgets('semanticLabel overrides the default label', (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpRow(tester, optionRow(semanticLabel: 'Gallon, gal'));
+      await pumpRow(tester, optionRow(semanticLabel: 'US gallon'));
 
-      expect(tester.getSemantics(rowFinder).label, 'Gallon, gal');
+      expect(tester.getSemantics(rowFinder).label, 'US gallon');
       handle.dispose();
     });
 
