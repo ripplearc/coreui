@@ -22,7 +22,7 @@ It draws one of two parts of the Figma library:
 Both looks share the rest:
 
 - **Disabled** (`enabled: false`): the row ignores taps, Tab skips it, a screen reader reads it as disabled, and the name, second line and default initial use `textDisable`. A custom `leading` or `avatarTextColor` is not dimmed. The box keeps its look.
-- **Keyboard focus**: Tab reaches the row, Enter or Space toggles it, and a 2 dp `outlineFocus` ring is drawn just inside the row, following its radius. A touch never shows the ring. Neither library part draws a focused state; the ring is the one every coreui part uses. The focus handling lives in the internal `RowFocus` part (`list_row/parts/row_focus.dart`).
+- **Keyboard focus**: Tab reaches the row, Enter or Space toggles it, and a 2 dp `outlineFocus` ring is drawn just inside the row, following its radius. A touch never shows the ring. Neither library part draws a focused state; the ring is the one every coreui part uses. The focus handling lives in the internal `RowFocus` part (`list_row/parts/row_focus.dart`), shared with `CoreOptionRow`.
 - `showDivider` exists only on `CoreCheckRowItem.checkRow`, so a Dropdown cell cannot be given a divider.
 
 ## Usage
@@ -75,7 +75,7 @@ CoreCheckRowItem(
 | Property                | Type                     | Required | Description                                                                                          |
 |--------------------------|--------------------------|----------|--------------------------------------------------------------------------------------------------------|
 | `title`                 | `String`                 | Yes      | Primary text. Also used to derive the default leading avatar's initial and the default semantic label. |
-| `subtitle`               | `String?`                | No       | Optional secondary line shown below `title` (e.g. an email address).                                  |
+| `subtitle`               | `String?`                | No       | Optional secondary line shown below `title` (e.g. an email address). Null, empty or only spaces draws no second line. |
 | `selected`               | `bool`                   | Yes      | Whether the row is currently checked.                                                                  |
 | `onChanged`              | `ValueChanged<bool>`     | Yes      | Called with the toggled value when the row or checkbox is activated.                                  |
 | `enabled`                | `bool`                   | No       | Defaults to `true`. `false` disables the row (see above).                                              |
