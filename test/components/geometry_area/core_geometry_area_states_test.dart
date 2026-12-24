@@ -42,12 +42,16 @@ CoreSizesTableData _table({
       onDeleted: (_) {},
     );
 
-CoreGeometryArea _area({VoidCallback? onViewAll, VoidCallback? onEdit}) =>
+CoreGeometryArea _area({
+  VoidCallback? onViewAll,
+  VoidCallback? onEdit,
+  bool withMedia = true,
+}) =>
     CoreGeometryArea(
       dimensions: const [CoreDimensionData(label: 'Length', value: '2 m')],
       tables: [_table(onEdit: onEdit)],
       onViewAllAttachmentsPressed: onViewAll ?? () {},
-      onMediaButtonPressed: () {},
+      onMediaButtonPressed: withMedia ? () {} : null,
       onDocumentButtonPressed: () {},
     );
 
@@ -55,6 +59,7 @@ Future<void> _pump(
   WidgetTester tester,
   Widget area, {
   ThemeData? theme,
+  double textScale = 1,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(750, 2000);
@@ -64,6 +69,11 @@ Future<void> _pump(
       key: _shotKey,
       child: MaterialApp(
         theme: theme ?? CoreTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(body: SingleChildScrollView(child: area)),
       ),
     ),
