@@ -172,6 +172,10 @@ enum CoreAppBarElevation {
 /// ```
 ///
 /// ### 4) A title that wraps, with a status pill
+///
+/// The back arrow sits 20 dp in. The 8 dp before it goes on [leading]:
+/// [padding] would move the whole 56 dp slot, and the title with it.
+///
 /// ```dart
 /// CoreAppBar(
 ///   wrapTitle: true,
@@ -184,10 +188,13 @@ enum CoreAppBarElevation {
 ///     bottom: CoreSpacing.space2,
 ///     end: CoreSpacing.space4,
 ///   ),
-///   leading: CoreIconWidget(
-///     icon: CoreIcons.backspaceLeft,
-///     semanticLabel: context.l10n.backLabel,
-///     onTap: router.pop,
+///   leading: Padding(
+///     padding: const EdgeInsetsDirectional.only(start: CoreSpacing.space2),
+///     child: CoreIconWidget(
+///       icon: CoreIcons.backspaceLeft,
+///       semanticLabel: context.l10n.backLabel,
+///       onTap: router.pop,
+///     ),
 ///   ),
 ///   actions: [
 ///     CoreStatusBadge(

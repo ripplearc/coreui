@@ -495,6 +495,31 @@ void main() {
     });
 
     testWidgets(
+        'the app header setup puts the arrow 20 dp in and the title at 64 dp',
+        (tester) async {
+      await _pumpBar(
+        tester,
+        _previewBar(
+          leading: Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: CoreSpacing.space2,
+            ),
+            child: _back(),
+          ),
+        ),
+      );
+      final arrow = tester.getRect(
+        find.descendant(of: find.byKey(_backKey), matching: find.byType(Icon)),
+      );
+
+      expect(arrow.left, 20);
+      expect(arrow.right, 44);
+      expect(_title(tester, _shortTitle).left, 64);
+      expect(tester.getRect(find.byKey(_pillKey)).right, 412 - 16);
+      expect(_bar(tester).height, 64);
+    });
+
+    testWidgets(
         'the default setup keeps 56 dp for one line and leaves 8 dp '
         'around two', (tester) async {
       await _pumpBar(

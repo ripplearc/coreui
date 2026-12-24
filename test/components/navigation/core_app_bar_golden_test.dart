@@ -107,12 +107,15 @@ CoreAppBar _wrapTitleBar() => CoreAppBar(
         bottom: CoreSpacing.space2,
         end: CoreSpacing.space4,
       ),
-      leading: CoreIconWidget(
-        icon: CoreIcons.backspaceLeft,
-        size: CoreIconSize.size24,
-        padding: const EdgeInsets.all(CoreSpacing.space3),
-        semanticLabel: 'Back',
-        onTap: () {},
+      leading: Padding(
+        padding: const EdgeInsetsDirectional.only(start: CoreSpacing.space2),
+        child: CoreIconWidget(
+          icon: CoreIcons.backspaceLeft,
+          size: CoreIconSize.size24,
+          padding: const EdgeInsets.all(CoreSpacing.space3),
+          semanticLabel: 'Back',
+          onTap: () {},
+        ),
       ),
       actions: const [
         CoreStatusBadge(
