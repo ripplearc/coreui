@@ -59,7 +59,7 @@ Sources: Figma Rate Status (component set `65685:147068`), the Text Field label 
 ## Behaviour
 
 - A label wider than the space it is given is cut with an ellipsis on one line.
-- With no `Material` above the badge, the label draws as it does on a `Scaffold`, not in Flutter's fallback style (a yellow double underline).
+- The label draws as it does on a `Scaffold` page, also inside an app bar title or a list tile, which have their own letter spacing, and with no `Material` above the badge, where Flutter's fallback style is a yellow double underline.
 - The badge announces `label` as one text node. Without `onInfoTap` the info icon is decorative and hidden from screen readers. With it, the icon is a button announced as `infoSemanticLabel`.
 - The tap area is 29 × 22 dp: a 4 dp gap, the 14 dp icon and the 11 dp right padding, inside the 24 dp badge less its 1 dp outline on each side. A 24 dp badge cannot reach a 44 to 48 dp tap target, so place it where a missed tap is harmless.
 - The asserts that refuse other pairings are skipped by a release build. The pairing then falls back to the regular look. An info icon is still drawn if you ask for it.
