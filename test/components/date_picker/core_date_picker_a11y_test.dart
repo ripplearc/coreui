@@ -119,12 +119,64 @@ void main() {
             .textScaler,
         const TextScaler.linear(2),
       );
+      expect(
+        tester.getRect(find.bySemanticsLabel('Next month')).right,
+        tester.getRect(find.byType(CoreDatePicker)).right - CoreSpacing.space3,
+        reason: 'a short month name leaves the arrows at the end of the row',
+      );
 
       await tester.ensureVisible(find.text('OK'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(find.byType(CoreDatePicker), findsNothing);
+    });
+
+    testWidgets(
+        'at text size 2.0 in the dialog on a 360 dp screen "September 2025" '
+        'wraps and both month arrows stay in the row',
+        (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = const ui.Size(720, 1334);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const Scaffold(),
+        ),
+      );
+      unawaited(CoreDatePicker.show(
+        context: tester.element(find.byType(Scaffold)),
+        initialDate: DateTime(2025, 9, 17),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final month =
+          tester.renderObject<RenderParagraph>(find.text('September 2025'));
+      expect(
+        month.size.height,
+        greaterThan(month.getMaxIntrinsicHeight(double.infinity)),
+        reason: 'the name takes a second line',
+      );
+      expect(month.didExceedMaxLines, isFalse);
+
+      final picker = tester.getRect(find.byType(CoreDatePicker));
+      final name = tester.getRect(find.text('September 2025'));
+      final previous = tester.getRect(find.bySemanticsLabel('Previous month'));
+      final next = tester.getRect(find.bySemanticsLabel('Next month'));
+      expect(name.right, lessThanOrEqualTo(previous.left));
+      expect(previous.right, lessThanOrEqualTo(next.left));
+      expect(next.right, lessThanOrEqualTo(picker.right));
+
+      await tester.tapAt(next.center);
+      await tester.pumpAndSettle();
+      expect(find.text('October 2025'), findsOneWidget);
     });
 
     testWidgets('day cells expose selected and full-date semantics',

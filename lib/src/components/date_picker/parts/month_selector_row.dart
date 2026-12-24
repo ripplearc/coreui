@@ -32,14 +32,15 @@ class _MonthSelectorRow extends StatelessWidget {
         bottom: CoreSpacing.space1,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              monthLabel,
-              style: typography.bodyMediumRegular.copyWith(
-                color: colors.textHeadline,
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                monthLabel,
+                style: typography.bodyMediumRegular.copyWith(
+                  color: colors.textHeadline,
+                ),
               ),
             ),
           ),
