@@ -431,26 +431,38 @@ void main() {
   });
 
   testWidgets(
-      'with no Material above it, each variant draws its label as it does on '
-      'a Scaffold, not in the fallback style', (tester) async {
+      'each variant draws its label like plain text on a Scaffold, also with '
+      'no Material above it, in an app bar title and in a list tile',
+      (tester) async {
     final theme = CoreTheme.light();
     TextStyle drawnStyle() =>
         tester.renderObject<RenderParagraph>(find.text('Sent')).text.style!;
 
     for (final variant in CoreStatusBadgeVariant.values) {
       final badge = CoreStatusBadge(label: 'Sent', variant: variant);
-      await tester.pumpWidget(
-        MaterialApp(theme: theme, home: Center(child: badge)),
-      );
-      final withoutMaterial = drawnStyle();
-      await pumpBadge(tester, badge, theme: theme);
+      final parents = {
+        'no Material': Center(child: badge),
+        'app bar title': Scaffold(appBar: AppBar(title: badge)),
+        'list tile': Scaffold(body: ListTile(title: badge)),
+        'Scaffold': Scaffold(body: badge),
+      };
 
-      expect(
-        withoutMaterial.decorationStyle,
-        isNot(TextDecorationStyle.double),
-        reason: variant.name,
-      );
-      expect(withoutMaterial, drawnStyle(), reason: variant.name);
+      for (final MapEntry(key: parent, value: home) in parents.entries) {
+        await tester.pumpWidget(MaterialApp(theme: theme, home: home));
+        final badgeStyle = drawnStyle();
+
+        await tester.pumpWidget(
+          buildTestApp(
+            Text(
+              'Sent',
+              style: theme.coreTypography.bodySmallSemiBold
+                  .copyWith(color: badgeStyle.color),
+            ),
+            theme: theme,
+          ),
+        );
+        expect(badgeStyle, drawnStyle(), reason: '${variant.name}, $parent');
+      }
     }
   });
 
