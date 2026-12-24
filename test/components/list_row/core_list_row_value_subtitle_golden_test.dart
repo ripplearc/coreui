@@ -109,7 +109,7 @@ void main() {
       await pumpSampleRows(
         tester,
         theme,
-        size: const Size(320, 900),
+        size: const Size(320, 1400),
         textScale: 2,
       );
 

@@ -24,7 +24,7 @@ CoreAlertNote(message: l10n.materialLookupSampleNotice)
 | Part | `warning` |
 |---|---|
 | Fill | `backgroundOrangeLight` |
-| Border | 1 dp `lineOrange` (the storyboard's `--boarder-color-warning`, #F7B999) |
+| Border | 1 dp `lineOrange` (the storyboard's `--boarder-color-warning`, #F7B999 in light) |
 | Corners | `CoreRadius.radius12` |
 | Message | `bodySmallRegular` in `textDark` (the storyboard's `--text-color-dark`, #1D2939 in light) |
 | Padding | 16 dp at the sides, 12 dp top and bottom: the storyboard's 15/11 dp plus its 1 dp border |

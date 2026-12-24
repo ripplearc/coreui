@@ -27,7 +27,8 @@ class CoreListRow extends StatelessWidget {
   /// empty or only whitespace shows none.
   final String? subtitle;
 
-  /// Optional value shown at the end of the row, e.g. `$145.00`.
+  /// Optional value shown at the end of the row, e.g. `$145.00`. Null, empty
+  /// or only whitespace shows none.
   final String? value;
 
   /// Optional smaller text after [value], e.g. `/day`. Ignored without [value].
@@ -107,14 +108,21 @@ class CoreListRow extends StatelessWidget {
     return line;
   }
 
+  String? get _shownValue {
+    final text = value;
+    if (text == null || text.trim().isEmpty) return null;
+    return text;
+  }
+
   String? get _shownValueSubtitle {
     final line = valueSubtitle;
-    if (value == null || line == null || line.trim().isEmpty) return null;
+    if (_shownValue == null || line == null || line.trim().isEmpty) return null;
     return line;
   }
 
   String get _defaultSemanticLabel {
-    final valueText = [value, if (value != null) unit].nonNulls.join(' ');
+    final valueText =
+        [_shownValue, if (_shownValue != null) unit].nonNulls.join(' ');
     return [title, _shownSubtitle, valueText, _shownValueSubtitle]
         .nonNulls
         .where((text) => text.isNotEmpty)
@@ -223,7 +231,7 @@ class CoreListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
-    final valueText = value;
+    final valueText = _shownValue;
     final borderRadius = BorderRadius.circular(CoreSpacing.space3);
 
     return Semantics(

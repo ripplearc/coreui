@@ -577,6 +577,30 @@ void main() {
       expect(find.text(perUnit), findsNothing);
     });
 
+    testWidgets('an empty or blank value counts as no value', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final blank in ['', '   ']) {
+        await pumpRow(
+          tester,
+          CoreListRow(
+            title: title,
+            value: blank,
+            unit: unit,
+            valueSubtitle: 'c',
+          ),
+        );
+
+        expect(find.textContaining(unit), findsNothing, reason: '"$blank"');
+        expect(find.text('c'), findsNothing, reason: '"$blank"');
+        expect(
+          tester.getSemantics(find.byType(CoreListRow)).label,
+          title,
+          reason: '"$blank"',
+        );
+      }
+      handle.dispose();
+    });
+
     testWidgets('reads the second line after the value', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpRow(
