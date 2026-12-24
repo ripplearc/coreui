@@ -20,6 +20,33 @@ int channel(double value) => (value * 255).round();
 (int, int, int, int) opaque(Color color) =>
     (channel(color.r), channel(color.g), channel(color.b), 255);
 
+/// The painted colour at ([x], [y]) in logical pixels of the
+/// [RepaintBoundary] keyed [boundaryKey].
+Future<(int, int, int, int)> pixelAt(
+  WidgetTester tester,
+  Key boundaryKey, {
+  required int x,
+  required int y,
+}) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(boundaryKey),
+  );
+  final (bytes, width) = (await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final data = await image.toByteData();
+    final width = image.width;
+    image.dispose();
+    return (data!, width);
+  }))!;
+  final offset = (y * width + x) * 4;
+  return (
+    bytes.getUint8(offset),
+    bytes.getUint8(offset + 1),
+    bytes.getUint8(offset + 2),
+    bytes.getUint8(offset + 3),
+  );
+}
+
 /// Every pixel that is not fully see-through in the [RepaintBoundary] keyed
 /// [boundaryKey], as red, green, blue and alpha bytes.
 Future<List<(int, int, int, int)>> paintedPixels(
