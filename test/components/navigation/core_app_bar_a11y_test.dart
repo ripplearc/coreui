@@ -199,6 +199,46 @@ void main() {
         );
       }
     });
+
+    testWidgets('a wrapping bar keeps labelled 48x48 targets and readable text',
+        (tester) async {
+      await setupA11yTest(tester);
+
+      for (final theme in _themes) {
+        await tester.pumpWidget(
+          _buildBarApp(
+            CoreAppBar(
+              wrapTitle: true,
+              titleText: 'What Bartholomew Montgomery gets',
+              height: CoreSpacing.space12,
+              // The tap target guideline skips a node at the screen edge.
+              padding: const EdgeInsets.all(CoreSpacing.space2),
+              leading: CoreIconWidget(
+                key: const Key('core_app_bar_back'),
+                icon: CoreIcons.arrowLeft,
+                padding: const EdgeInsets.all(CoreSpacing.space3),
+                semanticLabel: 'Back',
+                onTap: () {},
+              ),
+              actions: [
+                CoreIconWidget(
+                  icon: CoreIcons.search,
+                  semanticLabel: 'Search',
+                  onTap: () {},
+                ),
+              ],
+            ),
+            theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await expectMeetsTapTargetAndLabelGuidelines(
+          tester,
+          find.byKey(const Key('core_app_bar_back')),
+        );
+      }
+    });
   });
 
   group('CoreAppBar title contrast', () {
