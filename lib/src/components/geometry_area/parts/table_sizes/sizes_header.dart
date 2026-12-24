@@ -40,10 +40,6 @@ class _SizesHeader extends StatelessWidget {
             Semantics(
               button: true,
               label: addLabel,
-              // excludeSemantics drops the InkWell's tap action, so the node
-              // needs its own.
-              onTap: onAddTap,
-              excludeSemantics: true,
               // Its own Material and an InkWell, so a press and keyboard
               // focus show on the 48 dp box, whatever the table sits on.
               child: Material(
@@ -51,27 +47,27 @@ class _SizesHeader extends StatelessWidget {
                 child: InkWell(
                   onTap: onAddTap,
                   borderRadius: BorderRadius.circular(CoreRadius.radius8),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: CoreSpacing.space12,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ExcludeSemantics(
-                          child: CoreIconWidget(
+                  child: ExcludeSemantics(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: CoreSpacing.space12,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CoreIconWidget(
                             icon: CoreIcons.add,
                             color: colors.iconDark,
                             size: CoreIconSize.size24,
                           ),
-                        ),
-                        Text(
-                          addLabel,
-                          style: typography.bodyMediumSemiBold.copyWith(
-                            color: colors.textLink,
+                          Text(
+                            addLabel,
+                            style: typography.bodyMediumSemiBold.copyWith(
+                              color: colors.textLink,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
