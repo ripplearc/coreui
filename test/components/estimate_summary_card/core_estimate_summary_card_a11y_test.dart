@@ -65,6 +65,65 @@ void main() {
     }
   }
 
+  // At text size 2.0 on a 320 dp phone the totals row stacks: the name and
+  // the total before become one paragraph that wraps, above the new total.
+  Future<void> pumpStacked(WidgetTester tester, ThemeData theme) async {
+    tester.view.physicalSize = const Size(640, 1800);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.symmetric(horizontal: CoreSpacing.space5),
+            child: totalsCard,
+          ),
+        ),
+      ),
+    );
+    expect(find.text(r'Bedroom 2 total  $2,993.62 →'), findsOneWidget);
+  }
+
+  for (final theme in kA11yTestThemes) {
+    testWidgets(
+        'a11y: every text on the stacked card is at least 4.5:1 on the fill '
+        '(${theme.brightness.name})', (tester) async {
+      await pumpStacked(tester, theme);
+      final fill = theme.coreColors.backgroundBlueLight;
+
+      final texts = tester.widgetList<Text>(
+        find.descendant(of: find.byKey(cardKey), matching: find.byType(Text)),
+      );
+      expect(texts, isNotEmpty);
+      for (final text in texts) {
+        expect(
+          contrast(text.style!.color!, fill),
+          greaterThanOrEqualTo(4.5),
+          reason: '"${text.data}"',
+        );
+      }
+    });
+  }
+
+  testWidgets(
+      'a11y: the stacked totals are read in the live region with the name '
+      'and both totals', (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await pumpStacked(tester, CoreTheme.light());
+
+      final semantics = tester.getSemantics(find.byKey(cardKey));
+      expect(semantics.flagsCollection.isLiveRegion, isTrue);
+      expect(semantics.label, contains(r'Bedroom 2 total  $2,993.62 →'));
+      expect(semantics.label, contains(r'$3,598.62'));
+    } finally {
+      handle.dispose();
+    }
+  });
+
   testWidgets('a11y: the card meets the guidelines in both themes',
       (tester) async {
     await setupA11yTest(tester);

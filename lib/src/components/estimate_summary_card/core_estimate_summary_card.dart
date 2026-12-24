@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../drawn_text_style.dart';
+
 /// An extra charge already counted in the line total, shown under it as
 /// "incl. delivery  +$85.00".
 class CoreEstimateSummaryCharge {
@@ -22,10 +24,17 @@ class CoreEstimateSummaryCharge {
 /// and equipment forms. Every string arrives formatted and localised, so the
 /// card never formats money. Its padding, radius and gaps are Figma's own
 /// measurements; none of them is a CoreSpacing step. The amount and the rows
-/// grow with the text size rather than clip. On a narrow card the new total
-/// takes at most half the totals row and the " total … →" suffix most of the
-/// rest, so a long estimate name ellipsises but keeps its first letters, and
-/// the amounts shrink rather than clip.
+/// grow with the text size rather than clip.
+///
+/// The totals row stays on one line while both totals fit there at full
+/// size: the new total in at most half the row, and the " total … →" suffix
+/// in at most 70% of the rest. A long estimate name then ellipsises but keeps
+/// its first letters. When either total would not fit, as at text size 2.0 on
+/// a 320 dp phone, the name and the suffix wrap together as one sentence, and
+/// the new total goes on the line below at the end of the row. The whole name
+/// then shows and no total shrinks. Only a new total wider than the whole row
+/// shrinks to fit, and the amount shrinks to stay on one line, so neither
+/// clips.
 ///
 /// [CoreEstimateSummaryCard.empty] is the card before the line can total: a
 /// dash in place of the amount and a [note] naming the missing field in place
@@ -60,8 +69,9 @@ class CoreEstimateSummaryCard extends StatelessWidget {
   /// A charge already counted in [lineTotal], shown in its own row.
   final CoreEstimateSummaryCharge? extraCharge;
 
-  /// The estimate the line is added to, e.g. "Bedroom 2". Ellipsised first
-  /// when the totals row runs out of room.
+  /// The estimate the line is added to, e.g. "Bedroom 2". On a one-line
+  /// totals row it is ellipsised first when the row runs out of room; when
+  /// the row stacks, it shows whole.
   final String? estimateName;
 
   /// The text after [estimateName], e.g. " total  $2,993.62 →".
@@ -136,7 +146,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: small),
+                _WrappingText(title, style: small),
                 _gap,
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: _amountHeight),
@@ -201,7 +211,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
                     ),
                   )
                 else if (note != null)
-                  Text(note, style: small),
+                  _WrappingText(note, style: small),
               ],
             ),
           ),
@@ -211,7 +221,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
   }
 }
 
-class _TotalsRow extends StatelessWidget {
+class _TotalsRow extends StatefulWidget {
   final String estimateName;
   final String totalBeforeSuffix;
   final String totalAfter;
@@ -226,41 +236,104 @@ class _TotalsRow extends StatelessWidget {
     required this.afterStyle,
   });
 
+  @override
+  State<_TotalsRow> createState() => _TotalsRowState();
+}
+
+class _TotalsRowState extends State<_TotalsRow> {
   static const _afterMaxWidthFactor = 0.5;
   static const _suffixMaxWidthFactor = 0.7;
+
+  String get estimateName => widget.estimateName;
+  String get totalBeforeSuffix => widget.totalBeforeSuffix;
+  String get totalAfter => widget.totalAfter;
+  TextStyle get beforeStyle => widget.beforeStyle;
+  TextStyle get afterStyle => widget.afterStyle;
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_measureAgain);
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_measureAgain);
+    super.dispose();
+  }
+
+  void _measureAgain() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, row) => Row(
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, before) => Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      estimateName,
-                      style: beforeStyle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+      builder: (context, row) {
+        final afterWidth = _fullSizeWidth(context, totalAfter, afterStyle);
+        final suffixWidth =
+            _fullSizeWidth(context, totalBeforeSuffix, beforeStyle);
+        final beforeWidth = row.maxWidth - CoreSpacing.space2 - afterWidth;
+        final fitsOnOneLine =
+            afterWidth <= row.maxWidth * _afterMaxWidthFactor &&
+                suffixWidth <= beforeWidth * _suffixMaxWidthFactor;
+        return fitsOnOneLine ? _buildOneLine(row) : _buildStacked(row);
+      },
+    );
+  }
+
+  Widget _buildOneLine(BoxConstraints row) {
+    return Row(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, before) => Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    estimateName,
+                    style: beforeStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  _ShrinkToFit(
-                    maxWidth: before.maxWidth * _suffixMaxWidthFactor,
-                    child: Text(totalBeforeSuffix, style: beforeStyle),
-                  ),
-                ],
-              ),
+                ),
+                _ShrinkToFit(
+                  maxWidth: before.maxWidth * _suffixMaxWidthFactor,
+                  child: Text(totalBeforeSuffix, style: beforeStyle),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: CoreSpacing.space2),
-          _ShrinkToFit(
-            maxWidth: row.maxWidth * _afterMaxWidthFactor,
+        ),
+        const SizedBox(width: CoreSpacing.space2),
+        _ShrinkToFit(
+          maxWidth: row.maxWidth * _afterMaxWidthFactor,
+          child: Text(totalAfter, style: afterStyle),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStacked(BoxConstraints row) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _WrappingText('$estimateName$totalBeforeSuffix', style: beforeStyle),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: _ShrinkToFit(
+            maxWidth: row.maxWidth,
             child: Text(totalAfter, style: afterStyle),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+
+  double _fullSizeWidth(BuildContext context, String text, TextStyle style) {
+    return TextPainter.computeMaxIntrinsicWidth(
+      text: TextSpan(text: text, style: context.drawnTextStyle(style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
     );
   }
 }
@@ -276,6 +349,27 @@ class _ShrinkToFit extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: FittedBox(fit: BoxFit.scaleDown, child: child),
+    );
+  }
+}
+
+class _WrappingText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const _WrappingText(this.text, {required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    // A fresh DefaultTextStyle keeps the ambient style but drops an
+    // ancestor's maxLines, softWrap and overflow, so the text always wraps.
+    final ambient = DefaultTextStyle.of(context);
+    return DefaultTextStyle(
+      style: ambient.style,
+      textAlign: ambient.textAlign,
+      textWidthBasis: ambient.textWidthBasis,
+      textHeightBehavior: ambient.textHeightBehavior,
+      child: Text(text, style: style),
     );
   }
 }
