@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../ripplearc_coreui.dart';
@@ -67,6 +69,8 @@ class CoreChoiceChip extends StatefulWidget {
 class _CoreChoiceChipState extends State<CoreChoiceChip> {
   static const double _ringWidth = 2;
   static const double _ringGap = 2;
+  static const double _minWordFontSize = 10;
+  static final RegExp _digit = RegExp(r'\p{Nd}', unicode: true);
 
   bool _isPressed = false;
   bool _isFocused = false;
@@ -81,12 +85,32 @@ class _CoreChoiceChipState extends State<CoreChoiceChip> {
   void initState() {
     super.initState();
     FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
+    FocusManager.instance.addListener(_syncFocus);
+  }
+
+  @override
+  void didUpdateWidget(CoreChoiceChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A node that moves between chips raises no focus change.
+    if (widget.focusNode != oldWidget.focusNode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncFocus());
+    }
   }
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_syncFocus);
     FocusManager.instance.removeHighlightModeListener(_onHighlightModeChanged);
     super.dispose();
+  }
+
+  void _syncFocus() {
+    if (!mounted) return;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    final isFocused = focused != null &&
+        focused.mounted &&
+        focused.findAncestorStateOfType<_CoreChoiceChipState>() == this;
+    if (isFocused != _isFocused) setState(() => _isFocused = isFocused);
   }
 
   void _onHighlightModeChanged(FocusHighlightMode mode) {
@@ -103,8 +127,21 @@ class _CoreChoiceChipState extends State<CoreChoiceChip> {
     setState(() => _isPressed = isPressed);
   }
 
-  Widget _buildLine(String text, TextStyle style) =>
-      WordFit(child: Text(text, textAlign: TextAlign.center, style: style));
+  Widget _buildLine(String text, TextStyle style) {
+    // Words stop shrinking at a size that can still be read, and fade. A text
+    // with a digit keeps shrinking: CUJ 7 never cuts money.
+    final fontSize = style.fontSize;
+    final minScale = fontSize == null || text.contains(_digit)
+        ? 0.0
+        : math.min(
+            1.0,
+            _minWordFontSize / MediaQuery.textScalerOf(context).scale(fontSize),
+          );
+    return WordFit(
+      minScale: minScale,
+      child: Text(text, textAlign: TextAlign.center, style: style),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -222,7 +259,6 @@ class _CoreChoiceChipState extends State<CoreChoiceChip> {
         child: InkWell(
           onTap: widget.onTap,
           focusNode: widget.focusNode,
-          onFocusChange: (isFocused) => setState(() => _isFocused = isFocused),
           onHighlightChanged: _onHighlightChanged,
           splashFactory: NoSplash.splashFactory,
           overlayColor: WidgetStatePropertyAll(colors.transparent),
