@@ -32,9 +32,9 @@ void main() {
         theme.coreTypography.bodySmallRegular.copyWith(color: colors.textBody);
 
     // physicalSize is in physical pixels; logical size = physicalSize / DPR.
-    // 640x336 @ 2.0 => 320x168 logical: four captioned badges (24, 24, 20 and
-    // 22 dp tall) with space4 padding and space3 gaps.
-    tester.view.physicalSize = const Size(640, 336);
+    // 640x404 @ 2.0 => 320x202 logical: five captioned badges (24, 24, 20, 22
+    // and 22 dp tall) with space4 padding and space3 gaps.
+    tester.view.physicalSize = const Size(640, 404);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -83,6 +83,15 @@ void main() {
                   const CoreStatusBadge(
                     label: 'After first send',
                     variant: CoreStatusBadgeVariant.neutral,
+                  ),
+                ),
+                const SizedBox(height: CoreSpacing.space3),
+                captioned(
+                  'Info',
+                  caption,
+                  const CoreStatusBadge(
+                    label: 'Sent Apr 22',
+                    variant: CoreStatusBadgeVariant.info,
                   ),
                 ),
               ],

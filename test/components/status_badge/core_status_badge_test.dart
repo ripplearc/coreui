@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -12,6 +13,19 @@ void main() {
   }) async {
     await tester
         .pumpWidget(buildTestApp(badge, theme: theme ?? CoreTheme.light()));
+  }
+
+  Future<void> pumpAtTextScale(
+    WidgetTester tester,
+    CoreStatusBadge badge,
+    double textScale,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: buildTestApp(badge, theme: CoreTheme.light()),
+      ),
+    );
   }
 
   BoxDecoration decorationOf(WidgetTester tester) {
@@ -264,14 +278,10 @@ void main() {
 
     testWidgets('grows with the text size so the label is not cut',
         (tester) async {
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: buildTestApp(
-            const CoreStatusBadge(label: 'Sample rate'),
-            theme: CoreTheme.light(),
-          ),
-        ),
+      await pumpAtTextScale(
+        tester,
+        const CoreStatusBadge(label: 'Sample rate'),
+        2,
       );
 
       final badge = tester.getRect(find.byType(CoreStatusBadge));
@@ -413,6 +423,132 @@ void main() {
         () => CoreStatusBadge(
           label: 'After first send',
           variant: CoreStatusBadgeVariant.neutral,
+          showInfoIcon: true,
+        ),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  testWidgets(
+      'with no Material above it, each variant draws its label as it does on '
+      'a Scaffold, not in the fallback style', (tester) async {
+    final theme = CoreTheme.light();
+    TextStyle drawnStyle() =>
+        tester.renderObject<RenderParagraph>(find.text('Sent')).text.style!;
+
+    for (final variant in CoreStatusBadgeVariant.values) {
+      final badge = CoreStatusBadge(label: 'Sent', variant: variant);
+      await tester.pumpWidget(
+        MaterialApp(theme: theme, home: Center(child: badge)),
+      );
+      final withoutMaterial = drawnStyle();
+      await pumpBadge(tester, badge, theme: theme);
+
+      expect(
+        withoutMaterial.decorationStyle,
+        isNot(TextDecorationStyle.double),
+        reason: variant.name,
+      );
+      expect(withoutMaterial, drawnStyle(), reason: variant.name);
+    }
+  });
+
+  group('CoreStatusBadge info', () {
+    const info = CoreStatusBadge(
+      label: 'Sent Apr 22',
+      variant: CoreStatusBadgeVariant.info,
+    );
+
+    testWidgets('an info badge is 22 dp tall with a 6 dp radius and no border',
+        (tester) async {
+      await pumpBadge(tester, info);
+
+      final labelWidth = tester.getSize(find.text('Sent Apr 22')).width;
+      final size = tester.getSize(find.byType(CoreStatusBadge));
+      expect(size.height, 22);
+      expect(size.width, labelWidth + 2 * 11);
+      expect(decorationOf(tester).borderRadius, BorderRadius.circular(6));
+      expect(decorationOf(tester).border, isNull);
+    });
+
+    testWidgets('draws textLink on chipBlue in both themes', (tester) async {
+      for (final theme in [CoreTheme.light(), CoreTheme.dark()]) {
+        await pumpBadge(tester, info, theme: theme);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.widget<Text>(find.text('Sent Apr 22')).style!.color,
+          theme.coreColors.textLink,
+        );
+        expect(decorationOf(tester).color, theme.coreColors.chipBlue);
+      }
+    });
+
+    testWidgets(
+        'a Draft badge that becomes Sent turns blue and keeps its height and '
+        'shape', (tester) async {
+      const draft = CoreStatusBadge(
+        label: 'Draft',
+        variant: CoreStatusBadgeVariant.neutral,
+      );
+      final sentFill = CoreTheme.light().coreColors.chipBlue;
+
+      for (final textScale in [1.0, 2.0]) {
+        await pumpAtTextScale(tester, draft, textScale);
+        final draftHeight = tester.getSize(find.byType(CoreStatusBadge)).height;
+        final draftShape = decorationOf(tester);
+        expect(draftShape.color, isNot(sentFill));
+
+        await pumpAtTextScale(tester, info, textScale);
+        expect(
+          tester.getSize(find.byType(CoreStatusBadge)).height,
+          draftHeight,
+          reason: 'text size $textScale',
+        );
+        expect(decorationOf(tester), draftShape.copyWith(color: sentFill));
+      }
+    });
+
+    testWidgets(
+        'an info badge grows with the text size so the label is not cut',
+        (tester) async {
+      const withYear = CoreStatusBadge(
+        label: 'Sent Apr 22, 2025',
+        variant: CoreStatusBadgeVariant.info,
+      );
+
+      for (final (textScale, height) in [(1.5, 24.0), (2.0, 32.0)]) {
+        await pumpAtTextScale(tester, withYear, textScale);
+
+        final label = tester
+            .renderObject<RenderParagraph>(find.text('Sent Apr 22, 2025'));
+        expect(label.didExceedMaxLines, isFalse);
+        expect(label.size.height, height);
+        expect(
+          tester.getSize(find.byType(CoreStatusBadge)).height,
+          height,
+          reason: 'text size $textScale',
+        );
+      }
+    });
+
+    testWidgets('an info badge cannot be compact', (tester) async {
+      expect(
+        () => CoreStatusBadge(
+          label: 'Sent Apr 22',
+          variant: CoreStatusBadgeVariant.info,
+          size: CoreStatusBadgeSize.compact,
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('an info badge has no info icon', (tester) async {
+      expect(
+        () => CoreStatusBadge(
+          label: 'Sent Apr 22',
+          variant: CoreStatusBadgeVariant.info,
           showInfoIcon: true,
         ),
         throwsAssertionError,
