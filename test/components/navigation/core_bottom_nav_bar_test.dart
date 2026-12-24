@@ -641,7 +641,7 @@ void main() {
 
     const tabsWithSpaces = <BottomNavTab>[
       BottomNavTab(icon: CoreIcons.home, label: 'Home'),
-      BottomNavTab(icon: CoreIcons.calculation, label: 'Saved calculations'),
+      BottomNavTab(icon: CoreIcons.calculation, label: 'Saved costs'),
       BottomNavTab(icon: CoreIcons.cost, label: 'Cost book'),
     ];
     for (final tabs in [
@@ -692,32 +692,90 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    const longLabel = 'Calculations history';
+    const tabsWithLongLabel = <BottomNavTab>[
+      BottomNavTab(icon: CoreIcons.home, label: 'Home'),
+      BottomNavTab(icon: CoreIcons.calculate, label: longLabel),
+      BottomNavTab(icon: CoreIcons.cost, label: 'Estimation'),
+      BottomNavTab(icon: CoreIcons.members, label: 'Members'),
+    ];
+
+    double drawnFontSize(RenderParagraph paragraph) =>
+        paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'a label too long for its tab even at 10 dp is drawn at 10 dp and '
+          'its end fades, at text size $scale', (tester) async {
+        await mountAt(
+          tester,
+          scale: scale,
+          tabs: tabsWithLongLabel,
+          selectedIndex: 1,
+        );
+        final paragraph = labelOf(tester, longLabel);
+        expect(drawnFontSize(paragraph), moreOrLessEquals(10));
+        expect(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+          greaterThan(paragraph.size.width + 0.5),
+          reason: 'the label is wider than its room',
+        );
+        expect(paragraph.overflow, TextOverflow.fade);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets(
-        'a label too long for its tab at text size 1.0 is drawn smaller and '
-        'is not cut', (tester) async {
-      const longLabel = 'Calculations history';
-      const tabs = <BottomNavTab>[
-        BottomNavTab(icon: CoreIcons.home, label: 'Home'),
-        BottomNavTab(icon: CoreIcons.calculate, label: longLabel),
-        BottomNavTab(icon: CoreIcons.cost, label: 'Estimation'),
-        BottomNavTab(icon: CoreIcons.members, label: 'Members'),
-      ];
-      await mountAt(tester, scale: 1.0, tabs: tabs, selectedIndex: 1);
+        'with a letter spacing of 5 at text size 2.0 the label is drawn at '
+        '10 dp', (tester) async {
+      await mountAt(
+        tester,
+        scale: 2.0,
+        tabs: _tabs,
+        selectedIndex: 1,
+        letterSpacingOverride: 5,
+      );
+      expect(
+        drawnFontSize(labelOf(tester, 'Calculations')),
+        moreOrLessEquals(10),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'the 10 dp minimum never draws a label larger than the text size',
+        (tester) async {
+      await mountAt(
+        tester,
+        scale: 0.75,
+        tabs: tabsWithLongLabel,
+        selectedIndex: 1,
+        letterSpacingOverride: 1,
+      );
       final paragraph = labelOf(tester, longLabel);
+      final textSize = 0.75 * paragraph.text.style!.fontSize!;
+      expect(textSize, lessThan(10), reason: 'the text size is under 10 dp');
       expect(
         paragraph.getMaxIntrinsicWidth(double.infinity),
-        lessThanOrEqualTo(paragraph.size.width + 0.5),
-        reason: 'the whole label shows',
+        greaterThan(paragraph.size.width + 0.5),
+        reason: 'the label does not fit at the text size',
       );
-      expect(
-        paragraph.textScaler.scale(14),
-        lessThan(14),
-        reason: 'it does not fit at its own size, so it is drawn smaller',
-      );
+      expect(drawnFontSize(paragraph), moreOrLessEquals(textSize));
+    });
+
+    testWidgets(
+        'a label too long at its own size that fits above 10 dp fills its tab',
+        (tester) async {
+      await mountAt(tester, scale: 2.0, tabs: _tabs, selectedIndex: 1);
+      final paragraph = labelOf(tester, 'Calculations');
+      expect(drawnFontSize(paragraph), greaterThan(10));
       expect(
         paragraph.getMaxIntrinsicWidth(double.infinity),
-        greaterThan(paragraph.constraints.maxWidth - 1),
-        reason: 'it is drawn at the largest size that fits: it fills its tab',
+        inInclusiveRange(
+          paragraph.constraints.maxWidth - 1,
+          paragraph.constraints.maxWidth + 0.5,
+        ),
+        reason: 'it is drawn at the largest size that fits',
       );
     });
 

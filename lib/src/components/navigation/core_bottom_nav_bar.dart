@@ -81,7 +81,8 @@ class BottomNavTab {
 /// ### Accessibility
 /// - Labels are text and respect text scaling. The active label takes the
 ///   text size while it fits its tab; past that it is drawn at the largest
-///   size that fits, so it is never cut. This holds with bold text too.
+///   size that fits, but not below 10 dp: a very long label is drawn at 10 dp
+///   and can fade at its end. This holds with bold text too.
 /// - Use concise, descriptive [BottomNavTab.label]s.
 /// - Pass [actionButtonSemanticLabel] to announce the trailing action button to screen readers.
 /// - A screen reader double tap selects a tab or presses the action button.
@@ -377,6 +378,7 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
   }
 
   static const _labelFitSteps = 12;
+  static const _minLabelFontSize = 10.0;
 
   TextScaler _labelTextScaler(
       String label, TextStyle style, _NavLayout layout) {
@@ -418,7 +420,16 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
     painter.dispose();
     // No size fits when the spacing alone is wider than the tab; the label
     // then keeps the text size and its end fades, as it did before.
-    return fitting > 0 ? TextScaler.linear(fitting / fontSize) : textScaler;
+    if (fitting == 0) return textScaler;
+    // The minimum keeps a long label readable, but never draws it larger than
+    // the text size the user chose.
+    return TextScaler.linear(
+      math.max(
+            fitting,
+            math.min(_minLabelFontSize, textScaler.scale(fontSize)),
+          ) /
+          fontSize,
+    );
   }
 
   Widget _buildTab(AppColorsExtension colors, _NavLayout layout, int index) {
@@ -494,8 +505,9 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
                                 style: labelStyle,
                                 // The label takes the text size while it fits
                                 // the active tab, and past that the largest
-                                // size that fits, so it is never cut; the
-                                // fade is only seen while the tab widens.
+                                // size that fits, down to 10 dp. The fade is
+                                // seen while the tab widens, and at the end
+                                // of a very long label.
                                 textScaler: _labelTextScaler(
                                   widget.tabs[index].label,
                                   labelStyle,
