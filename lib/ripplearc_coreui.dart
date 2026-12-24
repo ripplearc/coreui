@@ -1,3 +1,4 @@
+export 'src/components/alerts/core_alert_note.dart';
 export 'src/components/alerts/toast.dart';
 export 'src/components/avatar/avatar.dart';
 export 'src/components/bottom_sheets/core_drag_handle.dart';
