@@ -47,7 +47,7 @@ CoreEstimateTotalBar.documentPreview(label: l10n.estimateTotalLabel, amount: for
 | `amount` | `String` | Yes | The amount, already formatted. Empty or only spaces fails an assert. |
 | `note` | `String?` | No | The small line under the amount, already localised. Null, empty or only spaces draws no line. Not on `documentPreview`. |
 | `actions` | `Widget?` | No | Under the total, across the full width, 12 dp below it. Not on `documentPreview`. |
-| `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. When it needs more than half (for example a button at a large text size), it moves under the total, 12 dp below, at its own width at the end, and the total gets the full row. In right-to-left text it sits on the left. Not on `documentPreview`. |
+| `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. When it needs more than half (for example a button at a large text size), or the amount or a word of the total does not fit beside it, it moves under the total, 12 dp below, at its own width at the end, and the total gets the full row. In right-to-left text it sits on the left. Not on `documentPreview`. |
 
 Keys for widget tests: `CoreEstimateTotalBar.barKey` (the fill), `amountKey` and `noteKey`.
 
@@ -62,7 +62,7 @@ Keys for widget tests: `CoreEstimateTotalBar.barKey` (the fill), `amountKey` and
 | Amount | `headlineMediumSemiBold` in `textHeadline` | same |
 | Note | `bodySmallRegular` in `textBody` | none |
 
-The amount keeps the same size with or without the note (the storyboard's one size rule for money totals). The label, the amount and the note wrap onto more lines instead of being cut. The bar adds no tap area of its own; the buttons in the slots keep theirs. With `trailing`, the bar gives the same size when a parent measures it first, such as `IntrinsicHeight`, as when it lays it out.
+The amount keeps the same size with or without the note (the storyboard's one size rule for money totals). The label and the note wrap onto more lines instead of being cut. The amount is always one line and is never cut or broken inside itself (CUJ 7: "A number never breaks inside itself."); it shrinks only when it is wider than the bar. The bar adds no tap area of its own; the buttons in the slots keep theirs. With `trailing`, the bar gives the same size when a parent measures it first, such as `IntrinsicHeight`, as when it lays it out.
 
 The label, the amount and the note sit on the bar's own transparent `Material`, so with no `Material` above the bar they draw as they do on a `Scaffold`, not in Flutter's fallback style (a yellow double underline).
 

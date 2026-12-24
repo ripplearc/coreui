@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
-import 'package:ripplearc_coreui/src/components/estimate_total_bar/parts/total_with_trailing_layout.dart';
+import 'package:ripplearc_coreui/src/components/layouts/start_end_layout.dart';
 
 import '../../load_fonts.dart';
 import '../../utils/test_harness.dart';
@@ -360,9 +360,9 @@ void main() {
 
     for (final textScale in [1.5, 2.0]) {
       testWidgets(
-          'long label, amount and note wrap at 320 dp and text $textScale, '
-          'nothing cut', (tester) async {
-        const label = 'Total for the whole estimate';
+          'a long label and note wrap and a long amount shrinks to one line '
+          'at 320 dp and text $textScale', (tester) async {
+        const label = 'Total for the whole estimate, with every category';
         const amount = r'$1,234,567,890.12';
         const note = r'Cost $1,073,537,295.76 · Markup $161,030,594.36';
         await pumpBar(
@@ -384,7 +384,14 @@ void main() {
 
         expect(tester.takeException(), isNull);
         final bar = barRect(tester);
-        for (final text in [label, amount, note]) {
+        final amountParagraph =
+            tester.renderObject<RenderParagraph>(find.text(amount));
+        expect(
+          amountParagraph.size.height,
+          amountParagraph.getMaxIntrinsicHeight(double.infinity),
+        );
+        expect(amountRect(tester).right, lessThanOrEqualTo(bar.right - 16));
+        for (final text in [label, note]) {
           final paragraph =
               tester.renderObject<RenderParagraph>(find.text(text));
           final oneLine = paragraph.getMaxIntrinsicHeight(double.infinity);
@@ -396,6 +403,77 @@ void main() {
         }
       });
     }
+
+    for (final textScale in [1.0, 1.5, 2.0]) {
+      for (final amount in [
+        _total,
+        r'$1,234,567,890.00',
+        '1 026 680,00 €',
+      ]) {
+        testWidgets(
+            '$amount stays on one line, inside the bar, at 320 dp and text '
+            '$textScale', (tester) async {
+          for (final bar in [
+            CoreEstimateTotalBar(label: 'Total', amount: amount),
+            CoreEstimateTotalBar(
+              label: 'Total',
+              amount: amount,
+              trailing: const CoreButton(
+                key: _previewKey,
+                label: 'Preview',
+                fullWidth: false,
+                onPressed: null,
+              ),
+            ),
+            CoreEstimateTotalBar.documentPreview(
+              label: 'Total',
+              amount: amount,
+            ),
+          ]) {
+            await pumpBar(
+              tester,
+              bar,
+              size: const Size(320, 640),
+              textScale: textScale,
+            );
+
+            final paragraph =
+                tester.renderObject<RenderParagraph>(find.text(amount));
+            expect(
+              paragraph.size.height,
+              paragraph.getMaxIntrinsicHeight(double.infinity),
+            );
+            expect(
+              amountRect(tester).right,
+              lessThanOrEqualTo(barRect(tester).right - 16),
+            );
+            expect(tester.takeException(), isNull);
+          }
+        });
+      }
+    }
+
+    testWidgets(
+        'trailing moves under the total when the amount does not fit beside it',
+        (tester) async {
+      for (final amount in [r'$1,234,567.89', '1 026 680,00 €']) {
+        await pumpBar(
+          tester,
+          CoreEstimateTotalBar(
+            label: 'Total',
+            amount: amount,
+            trailing: const SizedBox(key: _previewKey, width: 120, height: 40),
+          ),
+          size: const Size(320, 640),
+        );
+
+        expect(
+          rectOf(tester, find.byKey(_previewKey)).top,
+          amountRect(tester).bottom + 12,
+          reason: amount,
+        );
+      }
+    });
 
     group('with trailing', () {
       const preview = CoreButton(
@@ -442,7 +520,7 @@ void main() {
           expect(box.getMaxIntrinsicHeight(laidOut.width), laidOut.height);
           expect(box.getMinIntrinsicHeight(laidOut.width), laidOut.height);
           final layout = tester.renderObject<RenderBox>(
-            find.byType(TotalWithTrailingLayout),
+            find.byType(StartEndLayout),
           );
           expect(
             layout.getDryBaseline(layout.constraints, TextBaseline.alphabetic),
@@ -507,7 +585,8 @@ void main() {
       });
 
       testWidgets(
-          'is as wide as text, gap and a small trailing box side by side',
+          'is at its narrowest as wide as the text, where a small trailing box '
+          'moves under, and at its widest holds both side by side',
           (tester) async {
         await pumpBar(
           tester,
@@ -523,7 +602,7 @@ void main() {
 
         expect(
           minWidthOf(tester, bar),
-          moreOrLessEquals(16 + widestText(tester, max: false) + 16 + 20 + 16),
+          moreOrLessEquals(16 + widestText(tester, max: false) + 16),
         );
         expect(
           maxWidthOf(tester, bar),
@@ -598,7 +677,7 @@ void main() {
           }
           expect(
             tester
-                .renderObject<RenderBox>(find.byType(TotalWithTrailingLayout))
+                .renderObject<RenderBox>(find.byType(StartEndLayout))
                 .size
                 .width,
             bar.width - 32,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../ripplearc_coreui.dart';
-import 'parts/total_with_trailing_layout.dart';
+import '../layouts/start_end_layout.dart';
 
 /// The total of an estimate: a small label such as "Total", the amount under
 /// it, and an optional small note line under the amount, such as
@@ -18,8 +18,10 @@ import 'parts/total_with_trailing_layout.dart';
 /// document preview: a 1 dp line on top, no shadow, no note and no slots
 /// (Layout=Document Preview).
 ///
-/// The amount keeps the same size with or without the note, and the label,
-/// amount and note wrap instead of being cut. Label, amount and note are read as one node.
+/// The amount keeps the same size with or without the note. The label and the
+/// note wrap instead of being cut. The amount is always one line and is never
+/// cut: it shrinks only when it is wider than the bar. Label, amount and note
+/// are read as one node.
 ///
 /// ```dart
 /// CoreEstimateTotalBar(
@@ -48,8 +50,9 @@ class CoreEstimateTotalBar extends StatelessWidget {
   /// Shown to the right of the total and centred on it, e.g. one Preview
   /// button. It takes its own width, up to half of the row; a full-width
   /// [CoreButton] fills that half. When it needs more than half, for example
-  /// at a large text size, it moves under the total, 12 dp below, at the end.
-  /// In right-to-left text it sits on the left.
+  /// at a large text size, or the amount or a word of the total does not fit
+  /// beside it, it moves under the total, 12 dp below, at the end. In
+  /// right-to-left text it sits on the left.
   final Widget? trailing;
 
   final bool _isDocumentPreview;
@@ -115,11 +118,21 @@ class CoreEstimateTotalBar extends StatelessWidget {
               color: colors.textBody,
             ),
           ),
-          Text(
-            amount,
-            key: amountKey,
-            style: typography.headlineMediumSemiBold.copyWith(
-              color: colors.textHeadline,
+          // One line that shrinks only when it is wider than the bar.
+          // IntrinsicWidth makes the whole amount, spaces included, the
+          // narrowest it measures, so `trailing` moves under before the
+          // amount would shrink.
+          IntrinsicWidth(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                amount,
+                key: amountKey,
+                style: typography.headlineMediumSemiBold.copyWith(
+                  color: colors.textHeadline,
+                ),
+              ),
             ),
           ),
           if (shownNote != null)
@@ -188,9 +201,11 @@ class CoreEstimateTotalBar extends StatelessWidget {
               if (trailingSlot == null)
                 themedTotal
               else
-                TotalWithTrailingLayout(
-                  total: themedTotal,
-                  trailing: trailingSlot,
+                StartEndLayout(
+                  start: themedTotal,
+                  end: trailingSlot,
+                  centered: true,
+                  stackedGap: CoreSpacing.space3,
                 ),
               if (actionsSlot != null) actionsSlot,
             ],
