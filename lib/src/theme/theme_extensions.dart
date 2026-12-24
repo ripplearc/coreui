@@ -302,7 +302,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// Light: [CoreChipColors.orange]. Dark: [CoreDarkChipColors.orange].
   final Color chipOrange;
 
-  /// Light blue chip fill. No coreui component uses it yet.
+  /// Light blue chip fill.
   /// Light: [CoreChipColors.blue]. Dark: [CoreDarkChipColors.blue].
   final Color chipBlue;
 

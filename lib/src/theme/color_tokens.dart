@@ -364,7 +364,7 @@ class CoreChipColors {
   /// Light orange chip fill, behind the regular warning status badge.
   static const Color orange = _CoreColorPalette.orange50;
 
-  /// Light blue chip fill. No coreui component uses it yet.
+  /// Light blue chip fill.
   static const Color blue = _CoreColorPalette.blue50;
 
   /// Light green chip fill. No coreui component uses it yet.
