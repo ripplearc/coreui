@@ -41,7 +41,7 @@ class CoreQuickSheet {
   ///   - For scrollable content: You can use `Column` with `Expanded` children or
   ///     `ListView` directly, as the [Flexible] wrapper provides flex constraints
   ///   - The sheet automatically sizes up to 90% of screen height, or up to
-  ///     [topGap]
+  ///     [topGap] below the top of the screen
   /// - [isDismissible]: Whether tapping outside closes the sheet (default: true)
   /// - [enableDrag]: Whether dragging down closes the sheet (default: true).
   ///   This closes it without asking a [PopScope] in the [child].

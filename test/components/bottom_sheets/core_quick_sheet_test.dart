@@ -875,6 +875,51 @@ void main() {
       expect(find.text('Open Sheet'), findsOneWidget);
     });
 
+    testWidgets('a swipe in a nested navigator closes the sheet, not the page',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => Navigator(
+                    onGenerateRoute: (_) => MaterialPageRoute<void>(
+                      builder: (context) => Scaffold(
+                        body: Center(
+                          child: TextButton(
+                            onPressed: () => CoreQuickSheet.show<void>(
+                              context: context,
+                              enableDrag: false,
+                              enableHandleSwipe: true,
+                              child: const SizedBox(height: 300),
+                            ),
+                            child: const Text('Open Sheet'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('Open page'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open page'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+      expect(sheet(), findsOneWidget);
+
+      await swipeHandle(tester);
+
+      expect(sheet(), findsNothing);
+      expect(find.text('Open Sheet'), findsOneWidget);
+    });
+
     testWidgets('a swipe let go under an open dialog does not close it',
         (WidgetTester tester) async {
       await openSheet(tester);
