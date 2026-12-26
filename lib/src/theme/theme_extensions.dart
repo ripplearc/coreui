@@ -8,13 +8,16 @@ import 'theme_data.dart';
 /// Read it with `AppColorsExtension.of(context)`. [CoreTheme.light] fills it
 /// from the light token classes (such as [CoreTextColors]) and [CoreTheme.dark]
 /// from the dark ones (such as [CoreDarkTextColors]).
+///
+/// The color words in the field docs, such as "darkest" or "white", describe
+/// the light theme. The dark token's own doc describes the dark color.
 class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   // Text Colors
   /// Darkest text, for titles, headings and large amounts.
   /// Light: [CoreTextColors.headline]. Dark: [CoreDarkTextColors.headline].
   final Color textHeadline;
 
-  /// Strong text one step lighter than [CoreTextColors.headline], for labels
+  /// Strong text one step lighter than [textHeadline], for labels
   /// and chip text.
   /// Light: [CoreTextColors.dark]. Dark: [CoreDarkTextColors.dark].
   final Color textDark;
@@ -27,8 +30,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// Light: [CoreTextColors.disable]. Dark: [CoreDarkTextColors.disable].
   final Color textDisable;
 
-  /// Muted gray text between [CoreTextColors.body] and
-  /// [CoreTextColors.disable], used by the neutral status badge.
+  /// Muted gray text between [textBody] and
+  /// [textDisable], used by the neutral status badge.
   /// Light: [CoreTextColors.grayMid]. Dark: [CoreDarkTextColors.grayMid].
   final Color textGrayMid;
 
@@ -45,7 +48,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color textInfo;
 
   /// Orange warning text on a light page. On an orange fill use
-  /// [CoreTextColors.warningStrong]. No coreui component uses it yet.
+  /// [textWarningStrong]. No coreui component uses it yet.
   /// Light: [CoreTextColors.warning]. Dark: [CoreDarkTextColors.warning].
   final Color textWarning;
 
@@ -71,13 +74,13 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color pageBackground;
 
   /// Lightest gray fill, for a quiet surface on the white page, such as the
-  /// details row and the suggestion area.
+  /// details row and the preference rows.
   /// Light: [CoreBackgroundColors.backgroundGrayLight]. Dark:
   /// [CoreDarkBackgroundColors.backgroundGrayLight].
   final Color backgroundGrayLight;
 
-  /// Gray fill one step darker than [CoreBackgroundColors.backgroundGrayLight],
-  /// for a disabled calculator chip, the search box and the status badge.
+  /// Gray fill one step darker than [backgroundGrayLight], for a disabled
+  /// calculator chip, a disabled search box and the neutral status badge.
   /// Light: [CoreBackgroundColors.backgroundGrayMid]. Dark:
   /// [CoreDarkBackgroundColors.backgroundGrayMid].
   final Color backgroundGrayMid;
@@ -89,7 +92,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color backgroundBlueLight;
 
   /// Light blue fill one step stronger than
-  /// [CoreBackgroundColors.backgroundBlueLight], such as the display area's
+  /// [backgroundBlueLight], such as the display area's
   /// history panel and a closed bracket chip.
   /// Light: [CoreBackgroundColors.backgroundBlueMid]. Dark:
   /// [CoreDarkBackgroundColors.backgroundBlueMid].
@@ -214,6 +217,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
 
   // Button Colors
   /// White fill of a secondary button with a shadow and of a social button.
+  /// These buttons use this color in light mode only.
   /// Light: [CoreButtonColors.inverse]. Dark: [CoreDarkButtonColors.inverse].
   final Color buttonInverse;
 
@@ -231,7 +235,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// Light: [CoreButtonColors.disable]. Dark: [CoreDarkButtonColors.disable].
   final Color buttonDisable;
 
-  /// Fill and border of a primary or secondary button while it is pressed.
+  /// Fill of a primary button while it is pressed. Also the border of a pressed
+  /// primary or secondary button, and the text of a pressed secondary button.
   /// Light: [CoreButtonColors.press]. Dark: [CoreDarkButtonColors.press].
   final Color buttonPress;
 
@@ -339,7 +344,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// [CoreDarkKeyboardColors.calculate].
   final Color keyboardCalculate;
 
-  /// Fill of the unit keys, on the keyboard and in the function key sheet.
+  /// Fill of the unit keys on the keyboard. Also the color of a group's dot in
+  /// the function key sheet, when the group has no accent color of its own.
   /// Light: [CoreKeyboardColors.units]. Dark: [CoreDarkKeyboardColors.units].
   final Color keyboardUnits;
 
