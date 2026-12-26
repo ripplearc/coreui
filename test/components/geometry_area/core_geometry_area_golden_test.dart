@@ -233,6 +233,8 @@ void main() {
     await tester.pump();
 
     await tester.pump(const Duration(milliseconds: 100));
+    await gesture.moveBy(const Offset(0, 20));
+    await tester.pump();
 
     await expectLater(
       find.byType(MaterialApp),
