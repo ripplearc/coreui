@@ -158,11 +158,11 @@ class CoreBackgroundColors {
   static const Color pageBackground = _CoreColorPalette.gray25;
 
   /// Lightest gray fill, for a quiet surface on the white page, such as the
-  /// details row and the suggestion area.
+  /// details row and the preference rows.
   static const Color backgroundGrayLight = _CoreColorPalette.gray50;
 
   /// Gray fill one step darker than [backgroundGrayLight], for a disabled
-  /// calculator chip, the search box and the status badge.
+  /// calculator chip, a disabled search box and the neutral status badge.
   static const Color backgroundGrayMid = _CoreColorPalette.gray100;
 
   /// Palest blue fill for a highlighted area, such as the receipt toast and a
@@ -273,7 +273,8 @@ class CoreKeyboardColors {
   /// More and bracket keys.
   static const Color calculate = _CoreColorPalette.blue50;
 
-  /// Fill of the unit keys, on the keyboard and in the function key sheet.
+  /// Fill of the unit keys on the keyboard. Also the color of a group's dot in
+  /// the function key sheet, when the group has no accent color of its own.
   static const Color units = _CoreColorPalette.blue200;
 
   /// Accent of the function key strip when its group has no accent color of its
@@ -386,7 +387,8 @@ class CoreButtonColors {
   /// button.
   static const Color disable = _CoreColorPalette.gray300;
 
-  /// Fill and border of a primary or secondary button while it is pressed.
+  /// Fill of a primary button while it is pressed. Also the border of a pressed
+  /// primary or secondary button, and the text of a pressed secondary button.
   static const Color press = _CoreColorPalette.orient700;
 }
 
