@@ -116,6 +116,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
   static const _dividerPadding = EdgeInsets.only(top: 9, bottom: 7);
   static const _amountHeight = 40.0;
   static const _rowHeight = 24.0;
+  static const _chargeTopPadding = 2.0;
   static const _amountLetterSpacing = -0.32;
 
   @override
@@ -171,8 +172,12 @@ class CoreEstimateSummaryCard extends StatelessWidget {
                 ),
                 if (charge != null) ...[
                   _gap,
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: _rowHeight),
+                  // The storyboard's charge row has no minimum height: its text
+                  // starts 3 dp under the amount (this 2 dp and the 1 dp gap),
+                  // so at text size 1.0 the card is 144 dp with the divider
+                  // 99 dp from its top.
+                  Padding(
+                    padding: const EdgeInsets.only(top: _chargeTopPadding),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
