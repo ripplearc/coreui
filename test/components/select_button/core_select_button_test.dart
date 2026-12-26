@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -444,5 +446,517 @@ void main() {
         find.text('Tab 2'),
       );
     });
+  });
+
+  group('CoreSelectButton - full width', () {
+    const levels = ['Detailed', 'Summary', 'Quantities'];
+    final theme = CoreTheme.light().copyWith(
+      textTheme: ThemeData.light().textTheme.apply(fontFamily: 'Roboto'),
+    );
+
+    Widget fullWidthApp({
+      List<String> tabs = levels,
+      ValueChanged<int>? onChanged,
+      double width = 380,
+      double textScale = 1,
+      bool fullWidth = true,
+      TextDirection textDirection = TextDirection.ltr,
+      int selectedIndex = 0,
+    }) {
+      return buildTestApp(
+        Directionality(
+          textDirection: textDirection,
+          child: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: SizedBox(
+                width: width,
+                child: CoreSelectButton(
+                  tabs: tabs,
+                  selectedIndex: selectedIndex,
+                  onChanged: onChanged,
+                  fullWidth: fullWidth,
+                ),
+              ),
+            ),
+          ),
+        ),
+        theme: theme,
+      );
+    }
+
+    Finder target(int index) =>
+        find.byKey(CoreSelectButton.tapTargetKey(index));
+
+    Finder pill(int index) => find.descendant(
+          of: target(index),
+          matching: find.byType(AnimatedContainer),
+        );
+
+    double pillWidth(WidgetTester tester, int index) =>
+        tester.getSize(pill(index)).width;
+
+    testWidgets('draws equal segments across the width it is given',
+        (tester) async {
+      await tester.pumpWidget(fullWidthApp());
+
+      final control = tester.getRect(find.byType(CoreSelectButton));
+      expect(control.width, 380);
+      const share = (380 - 4 * CoreSpacing.space1) / 3;
+      for (final (index, tab) in levels.indexed) {
+        final segment = tester.getRect(pill(index));
+        expect(segment.width, moreOrLessEquals(share));
+        expect(segment.height, CoreSpacing.space8);
+        expect(
+          segment.left,
+          moreOrLessEquals(
+            control.left +
+                CoreSpacing.space1 +
+                index * (share + CoreSpacing.space1),
+          ),
+        );
+        expect(
+          tester.getCenter(find.text(tab)).dx,
+          moreOrLessEquals(segment.center.dx),
+        );
+      }
+    });
+
+    testWidgets('gives two tabs half of the width each', (tester) async {
+      await tester.pumpWidget(
+        fullWidthApp(tabs: const ['Overall', 'Per category']),
+      );
+
+      expect(pillWidth(tester, 0), moreOrLessEquals(184));
+      expect(pillWidth(tester, 1), moreOrLessEquals(184));
+    });
+
+    testWidgets('gives one tab the whole width', (tester) async {
+      await tester.pumpWidget(fullWidthApp(tabs: const ['Overall']));
+
+      expect(pillWidth(tester, 0), moreOrLessEquals(372));
+    });
+
+    testWidgets('builds with no tabs', (tester) async {
+      await tester.pumpWidget(fullWidthApp(tabs: const []));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(CoreSelectButton)).width, 380);
+    });
+
+    testWidgets(
+        'keeps equal segments and scrolls when a label does not fit its share',
+        (tester) async {
+      final picked = <int>[];
+      await tester.pumpWidget(
+        fullWidthApp(width: 288, textScale: 2, onChanged: picked.add),
+      );
+
+      final widest = tester.getSize(find.text('Quantities')).width +
+          2 * CoreSpacing.space2;
+      expect(widest, greaterThan((288 - 4 * CoreSpacing.space1) / 3));
+      for (final (index, tab) in levels.indexed) {
+        expect(pillWidth(tester, index), moreOrLessEquals(widest));
+        expect(tester.getSize(find.text(tab)).height, 40);
+      }
+
+      await tester.ensureVisible(find.text('Quantities'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quantities'));
+      expect(picked, [2]);
+    });
+
+    testWidgets('takes the width of the longest label when width is unbounded',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          Row(
+            children: [
+              CoreSelectButton(
+                tabs: levels,
+                selectedIndex: 0,
+                fullWidth: true,
+              ),
+            ],
+          ),
+          theme: theme,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final widest = tester.getSize(find.text('Quantities')).width +
+          2 * CoreSpacing.space2;
+      for (var index = 0; index < levels.length; index++) {
+        expect(pillWidth(tester, index), moreOrLessEquals(widest));
+      }
+    });
+
+    testWidgets('keeps every tap target at least 48 x 48', (tester) async {
+      final tabs = List.generate(10, (index) => '$index');
+      await tester.pumpWidget(fullWidthApp(tabs: tabs, width: 320));
+
+      for (var index = 0; index < tabs.length; index++) {
+        final size = tester.getSize(target(index));
+        expect(size.width, greaterThanOrEqualTo(CoreSpacing.space12));
+        expect(size.height, greaterThanOrEqualTo(CoreSpacing.space12));
+      }
+    });
+
+    testWidgets('picks a segment from a tap just inside its edges only',
+        (tester) async {
+      final picked = <int>[];
+      await tester.pumpWidget(fullWidthApp(onChanged: picked.add));
+      final segment = tester.getRect(target(1));
+
+      await tester.tapAt(segment.centerLeft + const Offset(2, 0));
+      await tester.tapAt(segment.centerRight - const Offset(2, 0));
+      await tester.tapAt(segment.topCenter + const Offset(0, 2));
+      await tester.tapAt(segment.bottomCenter - const Offset(0, 2));
+      expect(picked, [1, 1, 1, 1]);
+
+      picked.clear();
+      await tester.tapAt(segment.centerLeft - const Offset(2, 0));
+      await tester.tapAt(segment.centerRight + const Offset(2, 0));
+      expect(picked, isEmpty);
+    });
+
+    testWidgets('is as wide as its labels unless fullWidth is set',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          SizedBox(
+            width: 380,
+            child: CoreSelectButton(tabs: levels, selectedIndex: 0),
+          ),
+          theme: theme,
+        ),
+      );
+      final hugging = pillWidth(tester, 0);
+      expect(
+        hugging,
+        moreOrLessEquals(
+          tester.getSize(find.text('Detailed')).width + 2 * CoreSpacing.space4,
+        ),
+      );
+
+      await tester.pumpWidget(fullWidthApp());
+      await tester.pumpAndSettle();
+      expect(pillWidth(tester, 0), greaterThan(hugging));
+
+      await tester.pumpWidget(fullWidthApp(fullWidth: false));
+      await tester.pumpAndSettle();
+      expect(pillWidth(tester, 0), hugging);
+      expect(tester.takeException(), isNull);
+    });
+
+    Rect visibleRow(WidgetTester tester) =>
+        tester.getRect(find.byType(CoreSelectButton)).deflate(
+              CoreSpacing.space1,
+            );
+
+    void expectWhollyVisible(WidgetTester tester, int index) {
+      final row = visibleRow(tester);
+      final segment = tester.getRect(pill(index));
+      expect(segment.left, greaterThanOrEqualTo(row.left - 0.01));
+      expect(segment.right, lessThanOrEqualTo(row.right + 0.01));
+    }
+
+    testWidgets('shows the chosen tab when the row scrolls, in both directions',
+        (tester) async {
+      for (final textDirection in TextDirection.values) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          fullWidthApp(
+            width: 288,
+            textScale: 2,
+            selectedIndex: 2,
+            textDirection: textDirection,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expectWhollyVisible(tester, 2);
+      }
+    });
+
+    testWidgets('scrolls to a new choice and back', (tester) async {
+      for (final selectedIndex in [0, 2, 0]) {
+        await tester.pumpWidget(
+          fullWidthApp(
+            width: 288,
+            textScale: 2,
+            selectedIndex: selectedIndex,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expectWhollyVisible(tester, selectedIndex);
+      }
+    });
+
+    for (final (name, before, after) in [
+      (
+        'the room narrows',
+        fullWidthApp(width: 600, selectedIndex: 2),
+        fullWidthApp(width: 200, selectedIndex: 2),
+      ),
+      (
+        'the text grows',
+        fullWidthApp(width: 288, selectedIndex: 2),
+        fullWidthApp(width: 288, selectedIndex: 2, textScale: 2),
+      ),
+      (
+        'the labels change',
+        fullWidthApp(tabs: ['A', 'B', 'C'], width: 200, selectedIndex: 2),
+        fullWidthApp(width: 200, selectedIndex: 2),
+      ),
+      (
+        'the direction changes',
+        fullWidthApp(width: 288, selectedIndex: 2, textScale: 2),
+        fullWidthApp(
+          width: 288,
+          selectedIndex: 2,
+          textScale: 2,
+          textDirection: TextDirection.rtl,
+        ),
+      ),
+    ]) {
+      testWidgets('shows the chosen tab again when $name', (tester) async {
+        await tester.pumpWidget(before);
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(after);
+        await tester.pumpAndSettle();
+
+        expectWhollyVisible(tester, 2);
+      });
+    }
+
+    testWidgets(
+        'leaves a scrolled row alone when nothing that moves it changes',
+        (tester) async {
+      Widget app() => fullWidthApp(width: 200, selectedIndex: 2);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      final row =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      row.jumpTo(0);
+      await tester.pump();
+
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      expect(row.pixels, 0);
+    });
+
+    testWidgets('does not scroll to the chosen tab without fullWidth',
+        (tester) async {
+      await tester.pumpWidget(
+        fullWidthApp(
+          width: 288,
+          textScale: 2,
+          selectedIndex: 2,
+          fullWidth: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(pill(0)).left,
+        moreOrLessEquals(visibleRow(tester).left),
+      );
+    });
+
+    testWidgets('shows the chosen tab without scrolling the page',
+        (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        buildTestApp(
+          SingleChildScrollView(
+            controller: page,
+            child: Column(
+              children: [
+                const SizedBox(height: 1000),
+                CoreSelectButton(
+                  tabs: List.generate(10, (index) => 'Level $index'),
+                  selectedIndex: 9,
+                  fullWidth: true,
+                ),
+              ],
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(page.offset, 0);
+      expect(
+        tester.getRect(pill(9)).right,
+        lessThanOrEqualTo(
+          tester.getRect(find.byType(CoreSelectButton)).right,
+        ),
+      );
+    });
+
+    testWidgets('keeps the pill inside the track at very large text',
+        (tester) async {
+      await tester.pumpWidget(fullWidthApp(textScale: 3));
+      await tester.pumpAndSettle();
+
+      final track = tester.getRect(
+        find.byKey(const Key('core_select_button_outer')),
+      );
+      final segment = tester.getRect(pill(0));
+      expect(segment.height, greaterThan(CoreSpacing.space10));
+      expect(segment.top, greaterThanOrEqualTo(track.top));
+      expect(segment.bottom, lessThanOrEqualTo(track.bottom));
+    });
+
+    testWidgets('keeps the segment size when it has Tab focus', (tester) async {
+      await tester.pumpWidget(fullWidthApp());
+      final resting = tester.getRect(pill(1));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final decoration =
+          tester.widget<AnimatedContainer>(pill(1)).decoration as BoxDecoration;
+      expect(decoration.border, isNotNull);
+      expect(tester.getRect(pill(1)), resting);
+    });
+
+    testWidgets('starts from the right in right-to-left, scrolling or not',
+        (tester) async {
+      for (final textScale in [1.0, 2.0]) {
+        await tester.pumpWidget(
+          fullWidthApp(
+            width: 288,
+            textScale: textScale,
+            textDirection: TextDirection.rtl,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final control = tester.getRect(find.byType(CoreSelectButton));
+        expect(
+          tester.getRect(target(0)).right,
+          moreOrLessEquals(control.right - CoreSpacing.space1),
+        );
+      }
+    });
+  });
+
+  group('CoreSelectButton - parents and text size', () {
+    const levels = ['Detailed', 'Summary', 'Quantities'];
+    const boundary = Key('select_button_boundary');
+    final theme = CoreTheme.light().copyWith(
+      textTheme: ThemeData.light().textTheme.apply(fontFamily: 'Roboto'),
+    );
+    // A colour that is neither the track's nor the chosen tab's.
+    final boxColor = theme.coreColors.outlineFocus;
+
+    Future<Uint8List> pixels(WidgetTester tester, Widget box) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          RepaintBoundary(key: boundary, child: box),
+          theme: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final render =
+          tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+      final data = await tester.runAsync(() async {
+        final image = await render.toImage();
+        final bytes =
+            await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        image.dispose();
+        return bytes;
+      });
+      return switch (data) {
+        final ByteData bytes => bytes.buffer.asUint8List(),
+        null => throw StateError('No pixels'),
+      };
+    }
+
+    for (final fullWidth in [false, true]) {
+      Widget selectButton() => CoreSelectButton(
+            tabs: levels,
+            selectedIndex: 0,
+            fullWidth: fullWidth,
+          );
+
+      testWidgets('looks the same in a coloured box, fullWidth: $fullWidth',
+          (tester) async {
+        final onMaterial = await pixels(
+          tester,
+          Material(color: boxColor, child: selectButton()),
+        );
+        final inBox = await pixels(
+          tester,
+          Container(color: boxColor, child: selectButton()),
+        );
+
+        expect(listEquals(inBox, onMaterial), isTrue);
+      });
+
+      testWidgets('needs no Material above it, fullWidth: $fullWidth',
+          (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(theme: theme, home: Center(child: selectButton())),
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final tab in levels) {
+          final style =
+              DefaultTextStyle.of(tester.element(find.text(tab))).style;
+          expect(style.decorationStyle, isNot(TextDecorationStyle.double));
+        }
+      });
+
+      testWidgets(
+          'keeps each label whole inside its pill at large text, '
+          'fullWidth: $fullWidth', (tester) async {
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final textScale in [1.5, 2.0]) {
+          tester.platformDispatcher.textScaleFactorTestValue = textScale;
+          await tester.pumpWidget(
+            buildTestApp(
+              SizedBox(width: 288, child: selectButton()),
+              theme: theme,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          for (final (index, tab) in levels.indexed) {
+            final pill = tester.getRect(
+              find.descendant(
+                of: find.byKey(CoreSelectButton.tapTargetKey(index)),
+                matching: find.byType(AnimatedContainer),
+              ),
+            );
+            expect(pill.expandToInclude(tester.getRect(find.text(tab))), pill);
+            // A squeezed label still fits in the pill, so check that its box is
+            // as big as the text needs.
+            final label = tester.renderObject<RenderBox>(find.text(tab));
+            expect(
+              label.size.width,
+              greaterThanOrEqualTo(
+                label.getMaxIntrinsicWidth(double.infinity),
+              ),
+            );
+            expect(
+              label.size.height,
+              greaterThanOrEqualTo(
+                label.getMaxIntrinsicHeight(label.size.width),
+              ),
+            );
+          }
+        }
+      });
+    }
   });
 }

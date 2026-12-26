@@ -23,12 +23,15 @@ CoreSelectButton(
 
 ## Properties
 
-| Property        | Type                 | Required | Description                                                                                                  |
-|-----------------|----------------------|----------|--------------------------------------------------------------------------------------------------------------|
-| `tabs`          | `List<String>`       | Yes      | List of tab labels to display                                                                                |
-| `selectedIndex` | `int`                | Yes      | The index of the currently selected tab (0-based). Must be updated by the parent in response to `onChanged`. |
-| `onChanged`     | `ValueChanged<int>?` | No       | Callback function triggered when a tab is tapped                                                             |
-| `key`           | `Key?`               | No       | Optional widget key for testing and identification                                                           |
+| Property                        | Type                                        | Required | Description                                                                                                  |
+|---------------------------------|---------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------|
+| `tabs`                          | `List<String>`                              | Yes      | List of tab labels to display                                                                                |
+| `selectedIndex`                 | `int`                                       | Yes      | The index of the currently selected tab (0-based). Must be updated by the parent in response to `onChanged`. |
+| `onChanged`                     | `ValueChanged<int>?`                        | No       | Callback function triggered when a tab is tapped                                                             |
+| `fullWidth`                     | `bool`                                      | No       | Takes the width it is given, with equally wide tabs. Default `false`. See Full width.                        |
+| `groupSemanticsLabel`           | `String?`                                   | No       | Name screen readers give the tabs as one radio group. Must not be blank. See Radio group.                    |
+| `positionSemanticsLabelBuilder` | `String Function(int position, int count)?` | No       | Words for a tab's place in the radio group. Default "1 of 3". Needs `groupSemanticsLabel`.                   |
+| `key`                           | `Key?`                                      | No       | Optional widget key for testing and identification                                                           |
 
 ## Features
 
@@ -55,7 +58,7 @@ The component follows the library Segmented button:
     - Text style: `CoreTypography.bodyMediumRegular` with body color
 - **Padding**:
     - Track: 4px at the sides (`CoreSpacing.space1`)
-    - Tab: 16px horizontal, at least 32px high (`CoreSpacing.space8`) with the label centred, so the height does not
+    - Tab: 16px horizontal (8px with `fullWidth`), at least 32px high (`CoreSpacing.space8`) with the label centred, so the height does not
       follow the text style
     - Tab spacing: 4px between tabs
 
@@ -74,6 +77,48 @@ Every tab is a tap target at least 48 x 48px, including the 4px above and below 
 
 When there are many tabs that don't fit on the screen, the component automatically provides horizontal scrolling
 capability through `SingleChildScrollView`.
+
+### Full width
+
+With `fullWidth: true` the control takes the width it is given and every tab is as wide as the others, as in the
+storyboard CUJ 7 level switch. The label is centred in its tab, with 8px at the sides instead of 16px
+(`CoreSpacing.space2`).
+
+- When a label does not fit its share, for example at a large text size, every tab takes the width of the longest one
+  and the row scrolls sideways, so no label is cut or wrapped.
+- Where the width is unbounded (a `Row` without `Expanded`), every tab takes the width of the longest one.
+- When the row scrolls, it shows the chosen tab as the control first appears, and again when the choice, the width, the text size, the tab labels or the text direction change.
+- At very large text the pill and its track grow together.
+- It measures the width with a `LayoutBuilder`, so it cannot be placed inside an intrinsic-size parent such as
+  `IntrinsicHeight`, `AlertDialog`, `SimpleDialog` or a `SliverFillRemaining` whose `hasScrollBody` is false.
+
+### Radio group (screen readers)
+
+Pass `groupSemanticsLabel` when the tabs are a choice of one, such as a level switch or Overall / Per category. It does
+not change the look.
+
+```dart
+CoreSelectButton(
+  tabs: ['Detailed', 'Summary', 'Quantities'],
+  selectedIndex: level,
+  onChanged: (index) => setState(() => level = index),
+  fullWidth: true,
+  groupSemanticsLabel: 'How much detail to send',
+)
+```
+
+Screen readers then get:
+
+- a radio group with that name;
+- each tab as a radio button in a mutually exclusive group, checked or not, read as its label and its place
+  ("Summary, 2 of 3");
+- on iOS and macOS, the selected flag on the checked tab and "Not selected" on the others, from
+  `WidgetsLocalizations`, so it follows the app's language. On Android, TalkBack says "checked" or "not checked"
+  itself.
+
+The place is "1 of 3" in English. Pass `positionSemanticsLabelBuilder` to localise it.
+
+Without `groupSemanticsLabel` each tab is a button that is selected or not.
 
 ## Examples
 
@@ -135,7 +180,8 @@ The component provides:
 - Proper touch targets for each tab
 - Clear visual distinction between selected and unselected states
 - Semantic structure with `Semantics` widget wrapping each tab
-- Screen reader support with `label`, `selected`, and `button` semantic properties
+- Screen reader support: each tab is a button with its `selected` state, or, with `groupSemanticsLabel`, a radio button
+  in a named radio group
 - Text labels for each tab option
 
 ## Testing
@@ -143,6 +189,7 @@ The component provides:
 The component includes comprehensive tests:
 
 - Unit tests for rendering, selection, and callbacks
+- Screen reader tests for the radio group, tap size and text contrast
 - Golden tests for visual regression testing
 - Tests for edge cases (single tab, many tabs, null callbacks)
 
@@ -150,6 +197,7 @@ Run tests with:
 
 ```bash
 flutter test test/components/select_button/core_select_button_test.dart
+flutter test test/components/select_button/core_select_button_a11y_test.dart
 flutter test test/components/select_button/core_select_button_golden_test.dart
 ```
 

@@ -15,6 +15,7 @@ class _SelectButtonShowcaseScreenState
   int _selectedIndex2 = 1;
   int _selectedIndex3 = 0;
   int _selectedIndex4 = 0;
+  int _level = 1;
   static const _multipleTabs = ['Overview', 'Details', 'Settings', 'Advanced'];
 
   @override
@@ -89,6 +90,23 @@ class _SelectButtonShowcaseScreenState
             Text(
               'Selected: ${_multipleTabs[_selectedIndex3]}',
               style: typography.bodyMediumRegular,
+            ),
+            const SizedBox(height: CoreSpacing.space8),
+            Text(
+              'Full Width Radio Group',
+              style: typography.titleMediumSemiBold,
+            ),
+            const SizedBox(height: CoreSpacing.space4),
+            CoreSelectButton(
+              tabs: const ['Detailed', 'Summary', 'Quantities'],
+              selectedIndex: _level,
+              fullWidth: true,
+              groupSemanticsLabel: 'How much detail to send',
+              onChanged: (index) {
+                setState(() {
+                  _level = index;
+                });
+              },
             ),
             const SizedBox(height: CoreSpacing.space8),
             Text(
