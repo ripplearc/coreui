@@ -141,8 +141,8 @@ class CoreTypography {
       );
 
   /// 16 px text on a 24 px line, medium (500). Used for labels, such as a
-  /// medium button, a check row and the calendar days. The color is
-  /// [CoreTextColors.body] unless [color] is given.
+  /// social button, a check row, the selected calendar day and the weekday
+  /// names. The color is [CoreTextColors.body] unless [color] is given.
   static TextStyle bodyLargeMedium({Color? color}) => _createStyle(
         fontSize: 16,
         height: 24,
@@ -150,9 +150,9 @@ class CoreTypography {
         color: color ?? CoreTextColors.body,
       );
 
-  /// 16 px text on a 24 px line, semi-bold (600). Used for a large button label
-  /// and toast text. The color is [CoreTextColors.body] unless [color] is
-  /// given.
+  /// 16 px text on a 24 px line, semi-bold (600). Used for a large or medium
+  /// button label and toast text. The color is [CoreTextColors.body] unless
+  /// [color] is given.
   static TextStyle bodyLargeSemiBold({Color? color}) => _createStyle(
         fontSize: 16,
         height: 24,

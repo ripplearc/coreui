@@ -10,7 +10,8 @@ class CoreSpacing {
   /// 4 px: the smallest step, such as the padding inside the AI toggle.
   static const double space1 = 4.0; // 0.25rem = 4px
 
-  /// 8 px: a small gap, such as in a check row item and the app bar.
+  /// 8 px: a small gap, such as in a check row item and between the icon and
+  /// the label of a [CoreButton].
   static const double space2 = 8.0; // 0.5rem = 8px
 
   /// 12 px: the vertical padding of a check row item and of the multi-select
@@ -20,17 +21,18 @@ class CoreSpacing {
   /// 16 px: standard side padding, such as the multi-select sheet title.
   static const double space4 = 16.0; // 1rem = 16px
 
-  /// 20 px: the side padding and corner radius of a check row.
+  /// 20 px: the side padding of a check row and the radius of its avatar.
   static const double space5 = 20.0; // 1.25rem = 20px
 
-  /// 24 px: a large gap, such as in the multi-select sheet and the AI toggle.
+  /// 24 px: a large size, such as the padding in the multi-select sheet and the
+  /// corner radius of the AI toggle.
   static const double space6 = 24.0; // 1.5rem = 24px
 
   /// 28 px: the corner radius of the display area.
   static const double space7 = 28.0; // 1.75rem = 28px
 
-  /// 32 px: a large gap, such as in the value editor sheet and the function key
-  /// sheet.
+  /// 32 px: a large size, such as the top corner radius of the value editor
+  /// sheet and the bottom padding of the function key sheet.
   static const double space8 = 32.0; // 2rem = 32px
 
   /// 36 px: the height of a small [CoreButton] and the box of the outlined icon

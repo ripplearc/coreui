@@ -5,7 +5,8 @@ import 'color_tokens.dart';
 /// Core Shadows class that defines shadow styles for the application
 /// https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/Construculator-Visual-Design?node-id=4-84&t=zZdz9haSNp4XklEm-4
 class CoreShadows {
-  /// Extra small (xs) shadow: 1 px down, 2 px blur. Used by the search box.
+  /// Extra small (xs) shadow: 1 px down, 2 px blur. Used by the pill search
+  /// box.
   static List<BoxShadow> extraSmall = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey5,

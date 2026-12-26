@@ -72,13 +72,14 @@ class AppTypographyExtension extends ThemeExtension<AppTypographyExtension> {
   /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyLargeRegular;
 
-  /// 16/24 px, medium (500). Used for labels, such as a medium button, a check
-  /// row and the calendar days.
+  /// 16/24 px, medium (500). Used for labels, such as a social button, a check
+  /// row, the selected calendar day and the weekday names.
   /// Built by [CoreTypography.bodyLargeMedium]; light color
   /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyLargeMedium;
 
-  /// 16/24 px, semi-bold (600). Used for a large button label and toast text.
+  /// 16/24 px, semi-bold (600). Used for a large or medium button label and
+  /// toast text.
   /// Built by [CoreTypography.bodyLargeSemiBold]; light color
   /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyLargeSemiBold;
