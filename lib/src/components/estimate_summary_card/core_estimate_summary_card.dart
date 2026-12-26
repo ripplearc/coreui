@@ -116,10 +116,24 @@ class CoreEstimateSummaryCard extends StatelessWidget {
   static const _dividerPadding = EdgeInsets.only(top: 9, bottom: 7);
   static const _amountHeight = 40.0;
   static const _rowHeight = 24.0;
+  static const _chargeTopPadding = 2.0;
   static const _amountLetterSpacing = -0.32;
 
   @override
   Widget build(BuildContext context) {
+    // The theme's text style, the one a Material gives its children, so the
+    // card's text looks the same with or without a Material above it: with
+    // none, the parent's style is Flutter's fallback, a yellow double
+    // underline. Theme.of gives text styles that don't inherit, so this one
+    // replaces the parent's style instead of merging into it. The parent's
+    // maxLines, softWrap and overflow still apply.
+    return DefaultTextStyle.merge(
+      style: Theme.of(context).textTheme.bodyMedium,
+      child: _buildCard(context),
+    );
+  }
+
+  Widget _buildCard(BuildContext context) {
     final colors = Theme.of(context).coreColors;
     final typography = Theme.of(context).coreTypography;
     final small = typography.bodySmallRegular.copyWith(color: colors.textBody);
@@ -171,19 +185,21 @@ class CoreEstimateSummaryCard extends StatelessWidget {
                 ),
                 if (charge != null) ...[
                   _gap,
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: _rowHeight),
+                  // The storyboard's charge row has no minimum height: its text
+                  // starts 3 dp under the amount (this 2 dp and the 1 dp gap),
+                  // so at text size 1.0 the card is 144 dp with the divider
+                  // 99 dp from its top. A long label wraps onto more lines,
+                  // with the amount on the first: `.dw` has no ellipsis and
+                  // lines its two texts up by baseline.
+                  Padding(
+                    padding: const EdgeInsets.only(top: _chargeTopPadding),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
                         Flexible(
-                          child: Text(
-                            charge.label,
-                            style: small,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
+                            child: _WrappingText(charge.label, style: small)),
                         const SizedBox(width: CoreSpacing.space2),
                         Text(charge.amount, style: small),
                       ],
