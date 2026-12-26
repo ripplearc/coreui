@@ -82,7 +82,7 @@ void main() {
       expect(tester.getSize(find.byKey(cardKey)).height, 125);
     });
 
-    testWidgets('shows the extra charge in a 24 px row under the amount',
+    testWidgets('shows the extra charge in its own row under the amount',
         (tester) async {
       await pump(
         tester,
@@ -97,12 +97,87 @@ void main() {
 
       expect(find.text('incl. delivery'), findsOneWidget);
       expect(find.text(r'+$85.00'), findsOneWidget);
-      expect(tester.getSize(find.byKey(cardKey)).height, 125 + 1 + 24);
+      expect(tester.getSize(find.byKey(cardKey)).height, 125 + 1 + 18);
       expect(
         tester.getTopLeft(find.text('incl. delivery')).dy,
         greaterThan(tester.getBottomLeft(find.text(r'$520.00')).dy),
       );
     });
+
+    testWidgets(
+        'with a charge is 144 dp, the divider 99 dp and the charge text 73 dp '
+        'from the top, as in the storyboard Verify frame', (tester) async {
+      await pump(
+        tester,
+        totalsCard(
+          extraCharge: const CoreEstimateSummaryCharge(
+            label: 'incl. 10% waste',
+            amount: r'+$15.60',
+          ),
+        ),
+        theme: CoreTheme.light(),
+      );
+
+      final cardTop = tester.getTopLeft(find.byKey(cardKey)).dy;
+      expect(tester.getSize(find.byKey(cardKey)).height, 144);
+      expect(tester.getTopLeft(find.byType(CoreDivider)).dy - cardTop, 99);
+      expect(
+        tester.getTopLeft(find.text('incl. 10% waste')).dy - cardTop,
+        73,
+      );
+      expect(
+        tester.getTopLeft(find.byType(CoreDivider)).dy -
+            tester.getBottomLeft(find.text('incl. 10% waste')).dy,
+        10,
+      );
+    });
+
+    for (final textScale in [0.8, 2.0]) {
+      testWidgets(
+          'at text size $textScale the charge text keeps 3 dp above it and '
+          '10 dp to the divider, and the totals row at least 24 dp',
+          (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+              child: SizedBox(
+                width: 372,
+                child: totalsCard(
+                  extraCharge: const CoreEstimateSummaryCharge(
+                    label: 'incl. delivery',
+                    amount: r'+$85.00',
+                  ),
+                ),
+              ),
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+
+        final chargeRect = tester.getRect(find.text('incl. delivery'));
+        final dividerRect = tester.getRect(find.byType(CoreDivider));
+        final cardBottom = tester.getBottomLeft(find.byKey(cardKey)).dy;
+        final titleRect = tester.getRect(find.text('Adds to this estimate'));
+        final amountRect = tester.getRect(find.text(r'$520.00'));
+        final amountSlotBottom = titleRect.bottom +
+            1 +
+            (amountRect.height > 40 ? amountRect.height : 40);
+        // Each row sits under the card's 1 dp gap; the charge row adds 2 dp.
+        expect(chargeRect.top - amountSlotBottom, 1 + 2);
+        expect(dividerRect.top - chargeRect.bottom, 1 + 9);
+        expect(
+          cardBottom - dividerRect.bottom,
+          greaterThanOrEqualTo(7 + 1 + 24 + 12),
+        );
+        expect(
+          chargeRect.height,
+          tester
+              .renderObject<RenderParagraph>(find.text('incl. delivery'))
+              .getMaxIntrinsicHeight(double.infinity),
+        );
+      });
+    }
 
     testWidgets('puts the new total at the right edge, inside the padding',
         (tester) async {
