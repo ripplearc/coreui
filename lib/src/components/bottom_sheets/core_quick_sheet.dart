@@ -7,10 +7,11 @@ import 'package:ripplearc_coreui/src/theme/theme_extensions.dart';
 /// A standardized bottom sheet component with consistent styling and behavior.
 ///
 /// [CoreQuickSheet] provides a reusable bottom sheet with:
-/// - Automatic height sizing based on content (up to 90% of screen height)
+/// - Automatic height sizing based on content (up to 90% of screen height, or
+///   up to a set gap below the top of the screen)
 /// - Optional fixed height that does not change with the content
 /// - The shared [CoreDragHandle] at the top
-/// - Configurable dismiss behavior
+/// - Configurable dismiss behavior, with a handle swipe that can ask first
 /// - Theme-aware background color
 ///
 /// Example usage:
@@ -39,9 +40,19 @@ class CoreQuickSheet {
   ///   - For small content: Use `Column(mainAxisSize: MainAxisSize.min)` to wrap content
   ///   - For scrollable content: You can use `Column` with `Expanded` children or
   ///     `ListView` directly, as the [Flexible] wrapper provides flex constraints
-  ///   - The sheet automatically sizes up to 90% of screen height
+  ///   - The sheet automatically sizes up to 90% of screen height, or up to
+  ///     [topGap] below the top of the screen
   /// - [isDismissible]: Whether tapping outside closes the sheet (default: true)
-  /// - [enableDrag]: Whether dragging down closes the sheet (default: true)
+  /// - [enableDrag]: Whether dragging down closes the sheet (default: true).
+  ///   This closes it without asking a [PopScope] in the [child].
+  /// - [enableHandleSwipe]: Whether a swipe down on the drag handle asks the
+  ///   sheet to close (default: false). It goes through [Navigator.maybePop],
+  ///   so a [PopScope] in the [child] can ask first, for example "Discard this
+  ///   line?". The swipe starts in the top 48 dp of the sheet, over its full
+  ///   width; a list or a button there keeps its own drags and taps. A fast
+  ///   swipe counts, and so does a slow one let go past half the sheet's
+  ///   height. The sheet does not follow the finger. Set [enableDrag] to false
+  ///   with it.
   /// - [useSafeArea]: Whether to respect safe area insets (default: false)
   /// - [backgroundColor]: Optional custom background color (defaults to theme's pageBackground)
   /// - [isFixedHeight]: Whether the sheet keeps one height (default: false).
@@ -58,6 +69,9 @@ class CoreQuickSheet {
   /// - [fixedHeightRatio]: The height of a fixed sheet as a share of the screen
   ///   height, for example 0.64 for 64% (default: 0.9). Values above 0.9 are
   ///   capped at 0.9. Only used when [isFixedHeight] is true.
+  /// - [topGap]: How far below the top of the screen a tall sheet stops, for
+  ///   example 44, in place of the 90% cap. With a status bar taller than this,
+  ///   the sheet stops below the status bar. Not used with [isFixedHeight].
   ///
   /// Returns a [Future] that resolves when the bottom sheet is dismissed.
   static Future<T?> show<T>({
@@ -65,11 +79,18 @@ class CoreQuickSheet {
     required Widget child,
     bool isDismissible = true,
     bool enableDrag = true,
+    bool enableHandleSwipe = false,
     bool useSafeArea = false,
     Color? backgroundColor,
     bool isFixedHeight = false,
     double? fixedHeightRatio,
+    double? topGap,
   }) {
+    assert(
+      !enableHandleSwipe || !enableDrag,
+      'enableHandleSwipe needs enableDrag: false, because enableDrag closes '
+      'the sheet without asking',
+    );
     assert(
       fixedHeightRatio == null || isFixedHeight,
       'fixedHeightRatio is only used when isFixedHeight is true',
@@ -78,6 +99,11 @@ class CoreQuickSheet {
       fixedHeightRatio == null || fixedHeightRatio > 0,
       'fixedHeightRatio must be greater than 0',
     );
+    assert(
+      topGap == null || !isFixedHeight,
+      'topGap is only used when isFixedHeight is false',
+    );
+    assert(topGap == null || topGap >= 0, 'topGap must not be negative');
     final colorTheme = AppColorsExtension.of(context);
 
     return showModalBottomSheet<T>(
@@ -93,6 +119,8 @@ class CoreQuickSheet {
           fixedHeightRatio ?? CoreQuickSheet._maxHeightRatio,
           CoreQuickSheet._maxHeightRatio,
         ),
+        topGap: topGap,
+        enableHandleSwipe: enableHandleSwipe,
         backgroundColor: backgroundColor ?? colorTheme.pageBackground,
         child: child,
       ),
@@ -108,6 +136,8 @@ class _CoreQuickSheetContent extends StatelessWidget {
     required this.backgroundColor,
     required this.isFixedHeight,
     required this.fixedHeightRatio,
+    required this.topGap,
+    required this.enableHandleSwipe,
   });
 
   final Widget child;
@@ -115,11 +145,25 @@ class _CoreQuickSheetContent extends StatelessWidget {
   final Color backgroundColor;
   final bool isFixedHeight;
   final double fixedHeightRatio;
+  final double? topGap;
+  final bool enableHandleSwipe;
+
+  double _maxHeight(BuildContext context, double bottomInset) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final topGap = this.topGap;
+    if (topGap == null) return screenHeight * CoreQuickSheet._maxHeightRatio;
+    // showModalBottomSheet removes the top padding from the sheet's
+    // MediaQuery, so the status bar height is read from the view.
+    final statusBarHeight =
+        MediaQueryData.fromView(View.of(context)).viewPadding.top;
+    final heightUnderGap =
+        screenHeight - max(topGap, statusBarHeight) - bottomInset;
+    return max(heightUnderGap, CoreDragHandle.height);
+  }
 
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
-    final maxHeight = screenHeight * CoreQuickSheet._maxHeightRatio;
     final bottomInset =
         useSafeArea ? MediaQuery.of(context).padding.bottom : 0.0;
 
@@ -149,7 +193,7 @@ class _CoreQuickSheetContent extends StatelessWidget {
           )
         : ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: maxHeight,
+              maxHeight: _maxHeight(context, bottomInset),
             ),
             child: content,
           );
@@ -166,6 +210,49 @@ class _CoreQuickSheetContent extends StatelessWidget {
       );
     }
 
-    return content;
+    return enableHandleSwipe ? _HandleSwipeArea(child: content) : content;
+  }
+}
+
+class _HandleSwipeArea extends StatefulWidget {
+  const _HandleSwipeArea({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_HandleSwipeArea> createState() => _HandleSwipeAreaState();
+}
+
+class _HandleSwipeAreaState extends State<_HandleSwipeArea> {
+  static const double _minSwipeVelocity = 700;
+  static const double _slowDragCloseRatio = 0.5;
+
+  double _draggedDown = 0;
+
+  void _onDragStart(DragStartDetails details) => _draggedDown = 0;
+
+  void _onDragUpdate(DragUpdateDetails details) =>
+      _draggedDown = max(0.0, _draggedDown + details.delta.dy);
+
+  void _onDragEnd(DragEndDetails details) {
+    final sheetHeight = context.size?.height ?? double.infinity;
+    final isFastSwipe = details.velocity.pixelsPerSecond.dy > _minSwipeVelocity;
+    final isLongDrag = _draggedDown > sheetHeight * _slowDragCloseRatio;
+    if (!isFastSwipe && !isLongDrag) return;
+    // The sheet can close, or open a dialog, while the finger is still down.
+    // maybePop would then close the page under it, or the dialog.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    Navigator.of(context).maybePop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CoreDragHandleArea(
+      tapAreaWidth: double.infinity,
+      onVerticalDragStart: _onDragStart,
+      onVerticalDragUpdate: _onDragUpdate,
+      onVerticalDragEnd: _onDragEnd,
+      child: widget.child,
+    );
   }
 }
