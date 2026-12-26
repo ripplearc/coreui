@@ -96,6 +96,32 @@ CoreAppBar _titleTextBar() => CoreAppBar(
       ],
     );
 
+CoreAppBar _wrapTitleBar() => CoreAppBar(
+      wrapTitle: true,
+      elevation: CoreAppBarElevation.none,
+      titleText: 'What Bartholomew Montgomery gets',
+      height: CoreSpacing.space12,
+      titleSpacing: CoreSpacing.space2,
+      padding: const EdgeInsetsDirectional.only(
+        top: CoreSpacing.space2,
+        bottom: CoreSpacing.space2,
+        end: CoreSpacing.space4,
+      ),
+      leading: CoreIconWidget(
+        icon: CoreIcons.backspaceLeft,
+        size: CoreIconSize.size24,
+        padding: const EdgeInsets.all(CoreSpacing.space3),
+        semanticLabel: 'Back',
+        onTap: () {},
+      ),
+      actions: const [
+        CoreStatusBadge(
+          label: 'Draft',
+          variant: CoreStatusBadgeVariant.neutral,
+        ),
+      ],
+    );
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,10 +136,15 @@ void main() {
       required WidgetTester tester,
       required CoreAppBar bar,
       required ThemeData theme,
+      double viewWidth = width,
     }) async {
       // Scope the view to the bar's own preferredSize so the golden captures
-      // exactly the bar, with no empty body space below it.
-      tester.view.physicalSize = Size(width, bar.preferredSize.height);
+      // exactly the bar, with no empty body space below it. A wrapping bar's
+      // preferredSize is unbounded, so it gets room to grow first.
+      tester.view.physicalSize = Size(
+        viewWidth,
+        bar.wrapTitle ? 900 : bar.preferredSize.height,
+      );
       tester.view.devicePixelRatio = ratio;
       addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -127,6 +158,13 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
+      if (bar.wrapTitle) {
+        tester.view.physicalSize = Size(
+          viewWidth,
+          tester.getSize(find.byType(CoreAppBar)).height,
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
 
     final cases = <String, CoreAppBar Function()>{
@@ -135,6 +173,7 @@ void main() {
       'back_with_title': _backWithTitleBar,
       'material_elevation': _materialElevationBar,
       'title_text': _titleTextBar,
+      'wrap_title': _wrapTitleBar,
     };
 
     cases.forEach((name, build) {
@@ -164,5 +203,30 @@ void main() {
         );
       });
     });
+
+    // At text 2.0 on a 320 dp screen the pill no longer fits beside the
+    // title's longest word, so it moves under the title.
+    for (final (suffix, theme) in [
+      ('', _createTestTheme()),
+      ('_dark', _createDarkTestTheme()),
+    ]) {
+      testWidgets('renders wrap_title_large_text$suffix', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpBar(
+          tester: tester,
+          bar: _wrapTitleBar(),
+          theme: theme,
+          viewWidth: 320,
+        );
+
+        await expectLater(
+          find.byType(CoreAppBar),
+          matchesGoldenFile(
+            'goldens/core_app_bar_wrap_title_large_text$suffix.png',
+          ),
+        );
+      });
+    }
   });
 }

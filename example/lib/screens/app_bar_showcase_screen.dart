@@ -104,6 +104,38 @@ class AppBarShowcaseScreen extends StatelessWidget {
               ),
             ),
           ),
+          _Section(
+            title: 'Title that wraps, with a status pill',
+            description:
+                'With wrapTitle a long title wraps and the bar grows with it. '
+                'The pill stays beside the title while its longest word fits, '
+                'and moves under it when it does not.',
+            bar: CoreAppBar(
+              wrapTitle: true,
+              elevation: CoreAppBarElevation.none,
+              titleText: 'What Bartholomew Montgomery gets',
+              height: CoreSpacing.space12,
+              titleSpacing: CoreSpacing.space2,
+              padding: const EdgeInsetsDirectional.only(
+                top: CoreSpacing.space2,
+                bottom: CoreSpacing.space2,
+                end: CoreSpacing.space4,
+              ),
+              leading: CoreIconWidget(
+                icon: CoreIcons.backspaceLeft,
+                size: CoreIconSize.size24,
+                padding: const EdgeInsets.all(CoreSpacing.space3),
+                semanticLabel: 'Back',
+                onTap: () {},
+              ),
+              actions: const [
+                CoreStatusBadge(
+                  label: 'Draft',
+                  variant: CoreStatusBadgeVariant.neutral,
+                ),
+              ],
+            ),
+          ),
           const _Section(
             title: 'Material elevation',
             description:
@@ -153,7 +185,7 @@ class _Section extends StatelessWidget {
           ),
           const SizedBox(height: CoreSpacing.space3),
           SizedBox(
-            height: bar.preferredSize.height,
+            height: bar.wrapTitle ? null : bar.preferredSize.height,
             child: bar,
           ),
         ],
