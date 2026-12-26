@@ -7,10 +7,10 @@
 class CoreRadius {
   CoreRadius._();
 
-  /// 6 dp: the compact status badge and the neutral tag.
+  /// 6 dp: the compact, neutral and info status badges.
   static const double radius6 = 6.0;
 
-  /// 8 dp: the regular status badge.
+  /// 8 dp: the regular warning status badge.
   static const double radius8 = 8.0;
 
   /// 12 dp: the corners of the worked-first band behind the display area's

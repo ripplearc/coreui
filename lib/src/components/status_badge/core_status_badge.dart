@@ -11,12 +11,17 @@ enum CoreStatusBadgeVariant {
   /// A grey pill with no outline, such as the "After first send" tag
   /// (Figma Tag). It exists in [CoreStatusBadgeSize.regular] only.
   neutral,
+
+  /// A blue pill with no outline and the shape of [neutral], such as the
+  /// "Sent Apr 22" status of a sent estimate. It exists in
+  /// [CoreStatusBadgeSize.regular] only.
+  info,
 }
 
 /// The size of a [CoreStatusBadge].
 enum CoreStatusBadgeSize {
   /// 24 dp tall for [CoreStatusBadgeVariant.warning] and 22 dp tall for
-  /// [CoreStatusBadgeVariant.neutral], as Figma draws them.
+  /// [CoreStatusBadgeVariant.neutral] and [CoreStatusBadgeVariant.info].
   regular,
 
   /// 20 dp tall with a 6 dp radius and a lighter orange fill: the badge in a
@@ -35,11 +40,12 @@ enum CoreStatusBadgeSize {
 /// | `warning` | `regular` | 24     | 8      | `chipOrange`            | `lineOrange` | `textWarningStrong` |
 /// | `warning` | `compact` | 20     | 6      | `backgroundOrangeLight` | `lineOrange` | `textWarningStrong` |
 /// | `neutral` | `regular` | 22     | 6      | `backgroundGrayMid`     | none         | `textGrayMid`       |
+/// | `info`    | `regular` | 22     | 6      | `chipBlue`              | none         | `textLink`          |
 ///
 /// Heights are minimums. A badge grows taller when the user sets a larger text
 /// size, so the label is never cut.
 ///
-/// These are the only combinations Figma draws. Any other pairing is refused
+/// These are the only combinations the design has. Any other pairing is refused
 /// by an assert, which a release build skips, so the badge would then draw
 /// with the nearest look. The label is the 12/16 semibold body-small style,
 /// and a label wider than the space it is given is cut with an ellipsis.
@@ -109,7 +115,7 @@ class CoreStatusBadge extends StatelessWidget {
   })  : assert(
           variant == CoreStatusBadgeVariant.warning ||
               size == CoreStatusBadgeSize.regular,
-          'The neutral badge has no compact size.',
+          'Only the warning badge has a compact size.',
         ),
         assert(
           !showInfoIcon ||
@@ -126,23 +132,23 @@ class CoreStatusBadge extends StatelessWidget {
           'A tappable info icon needs an infoSemanticLabel.',
         );
 
-  static const double _neutralHeight = 22;
+  static const double _flatHeight = 22;
   static const double _borderWidth = CoreStrokes.hairline;
   static const double _paddingInsideBorder = CoreSpacing.space3 - _borderWidth;
 
   bool get _isCompact => size == CoreStatusBadgeSize.compact;
-  bool get _isNeutral => variant == CoreStatusBadgeVariant.neutral;
+  bool get _isOutlined => variant == CoreStatusBadgeVariant.warning;
 
   double get _height {
-    if (_isNeutral) return _neutralHeight;
+    if (!_isOutlined) return _flatHeight;
     return _isCompact ? CoreSpacing.space5 : CoreSpacing.space6;
   }
 
   double get _radius =>
-      _isCompact || _isNeutral ? CoreRadius.radius6 : CoreRadius.radius8;
+      _isCompact || !_isOutlined ? CoreRadius.radius6 : CoreRadius.radius8;
 
   double get _horizontalPadding {
-    if (_isNeutral) return _paddingInsideBorder;
+    if (!_isOutlined) return _paddingInsideBorder;
     return _isCompact ? CoreSpacing.space2 : _paddingInsideBorder;
   }
 
@@ -186,15 +192,19 @@ class CoreStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.coreColors;
-    final textColor =
-        _isNeutral ? colors.textGrayMid : colors.textWarningStrong;
-
-    final Color fill;
-    if (_isNeutral) {
-      fill = colors.backgroundGrayMid;
-    } else {
-      fill = _isCompact ? colors.backgroundOrangeLight : colors.chipOrange;
-    }
+    final (textColor, fill) = switch (variant) {
+      CoreStatusBadgeVariant.warning => (
+          colors.textWarningStrong,
+          _isCompact ? colors.backgroundOrangeLight : colors.chipOrange,
+        ),
+      CoreStatusBadgeVariant.neutral => (
+          colors.textGrayMid,
+          colors.backgroundGrayMid,
+        ),
+      // textLink, not the design's blue (textInfo): in the light theme that
+      // is 4.13:1 on this fill, under the 4.5:1 every badge meets.
+      CoreStatusBadgeVariant.info => (colors.textLink, colors.chipBlue),
+    };
 
     final rightPadding = onInfoTap == null ? _horizontalPadding : 0.0;
 
@@ -207,20 +217,25 @@ class CoreStatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(_radius),
-        border: _isNeutral
-            ? null
-            : Border.all(color: colors.lineOrange, width: _borderWidth),
+        border: _isOutlined
+            ? Border.all(color: colors.lineOrange, width: _borderWidth)
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.coreTypography.bodySmallSemiBold
-                  .copyWith(color: textColor),
+            // With no Material above, the ambient text style is Flutter's
+            // fallback, a yellow double underline.
+            child: DefaultTextStyle.merge(
+              style: theme.textTheme.bodyMedium,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.coreTypography.bodySmallSemiBold
+                    .copyWith(color: textColor),
+              ),
             ),
           ),
           if (showInfoIcon) _buildInfoIcon(textColor),

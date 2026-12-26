@@ -153,6 +153,10 @@ void main() {
         label: 'After first send',
         variant: CoreStatusBadgeVariant.neutral,
       ),
+      CoreStatusBadge(
+        label: 'Sent Apr 22',
+        variant: CoreStatusBadgeVariant.info,
+      ),
     ];
     await setupA11yTest(tester);
 
