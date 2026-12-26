@@ -198,7 +198,7 @@ class CoreEstimateSummaryCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Flexible(child: Text(charge.label, style: small)),
+                        Flexible(child: _WrappingText(charge.label, style: small)),
                         const SizedBox(width: CoreSpacing.space2),
                         Text(charge.amount, style: small),
                       ],

@@ -1004,6 +1004,34 @@ void main() {
     });
 
     testWidgets(
+        'a long charge label wraps whole under an ancestor DefaultTextStyle '
+        'with maxLines 1 and an ellipsis', (tester) async {
+      const label =
+          'incl. delivery to the north site, a crane for two hours and a skip';
+      await pump(
+        tester,
+        DefaultTextStyle.merge(
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          child: totalsCard(
+            extraCharge: const CoreEstimateSummaryCharge(
+              label: label,
+              amount: r'+$85.00',
+            ),
+          ),
+        ),
+        theme: CoreTheme.light(),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getSize(find.text(label)).height,
+        greaterThanOrEqualTo(2 * 16),
+      );
+    });
+
+    testWidgets(
         'with bold text, wider letter spacing or wider word spacing no total '
         'shrinks', (tester) async {
       final suffix = suffixFor(r'$1,238.02');
