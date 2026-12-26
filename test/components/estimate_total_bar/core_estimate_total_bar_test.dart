@@ -215,7 +215,7 @@ void main() {
       ('dark', CoreTheme.dark()),
     ]) {
       testWidgets(
-          'draws the theme fill, sticky shadow and text colours in '
+          'draws the theme fill, top line, sticky shadow and text colours in '
           '$name', (tester) async {
         await pumpBar(
           tester,
@@ -232,7 +232,10 @@ void main() {
         final decoration = decorationOf(tester);
         expect(decoration.color, colors.pageBackground);
         expect(decoration.boxShadow, CoreShadows.sticky);
-        expect(decoration.border, isNull);
+        expect(
+          decoration.border,
+          Border(top: BorderSide(color: colors.lineLight)),
+        );
         final label = tester.widget<Text>(find.text('Total')).style!;
         final amount = tester.widget<Text>(find.text(_total)).style!;
         final note = tester.widget<Text>(find.text(_note)).style!;

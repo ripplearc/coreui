@@ -52,7 +52,8 @@ class CoreEstimateTotalBar extends StatelessWidget {
   /// [CoreButton] fills that half. When it needs more than half, for example
   /// at a large text size, or the amount or a word of the total does not fit
   /// beside it, it moves under the total, 12 dp below, at the end. In
-  /// right-to-left text it sits on the left.
+  /// right-to-left text it sits on the left. It cannot contain a
+  /// [LayoutBuilder]: the bar throws.
   final Widget? trailing;
 
   final bool _isDocumentPreview;
@@ -180,6 +181,7 @@ class CoreEstimateTotalBar extends StatelessWidget {
       key: barKey,
       decoration: BoxDecoration(
         color: colors.pageBackground,
+        border: Border(top: BorderSide(color: colors.lineLight)),
         boxShadow: CoreShadows.sticky,
       ),
       child: SafeArea(

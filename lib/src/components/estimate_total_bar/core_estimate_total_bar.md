@@ -23,7 +23,7 @@ CoreEstimateTotalBar(
 )
 ```
 
-With one button to the right of the total (an empty estimate):
+With one button to the right of the total (CUJ 7 screens 1, 1b and 2d):
 
 ```dart
 CoreEstimateTotalBar(
@@ -47,7 +47,7 @@ CoreEstimateTotalBar.documentPreview(label: l10n.estimateTotalLabel, amount: for
 | `amount` | `String` | Yes | The amount, already formatted. Empty or only spaces fails an assert. |
 | `note` | `String?` | No | The small line under the amount, already localised. Null, empty or only spaces draws no line. Not on `documentPreview`. |
 | `actions` | `Widget?` | No | Under the total, across the full width, 12 dp below it. Not on `documentPreview`. |
-| `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. When it needs more than half (for example a button at a large text size), or the amount or a word of the total does not fit beside it, it moves under the total, 12 dp below, at its own width at the end, and the total gets the full row. In right-to-left text it sits on the left. Not on `documentPreview`. |
+| `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. When it needs more than half (for example a button at a large text size), or the amount or a word of the total does not fit beside it, it moves under the total, 12 dp below, at its own width at the end, and the total gets the full row. In right-to-left text it sits on the left. It cannot contain a `LayoutBuilder`: the bar throws. Not on `documentPreview`. |
 
 Keys for widget tests: `CoreEstimateTotalBar.barKey` (the fill), `amountKey` and `noteKey`.
 
@@ -56,7 +56,7 @@ Keys for widget tests: `CoreEstimateTotalBar.barKey` (the fill), `amountKey` and
 | Part | Default bar | `documentPreview` |
 |---|---|---|
 | Fill | `pageBackground` | `pageBackground` |
-| Edge | `CoreShadows.sticky` | 1 dp `lineLight` line on top, no shadow |
+| Edge | 1 dp `lineLight` line on top, and `CoreShadows.sticky` | 1 dp `lineLight` line on top, no shadow |
 | Padding | 12 dp top, 16 dp sides, 8 dp bottom, above the bottom safe area (measured on CUJ 7 frames 1 and 2d) | 12 dp top, 20 dp sides, 8 dp bottom (`.total-row`) |
 | Label | `bodyMediumRegular` in `textBody` | same |
 | Amount | `headlineMediumSemiBold` in `textHeadline` | same |

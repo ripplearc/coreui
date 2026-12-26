@@ -59,13 +59,13 @@ void main() {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: CoreSpacing.space6,
               children: [
-                // CUJ 7 sub-flow A, screen 1: no markup, no note.
+                // Two buttons in actions: no markup, no note.
                 CoreEstimateTotalBar(
                   label: 'Total',
                   amount: r'$3,658.62',
                   actions: _addCostAndPreviewButtons(),
                 ),
-                // Screen 2d: after a markup.
+                // Two buttons in actions: after a markup, with the note.
                 CoreEstimateTotalBar(
                   label: 'Total',
                   amount: r'$4,209.58',
@@ -87,6 +87,18 @@ void main() {
                   label: 'Total',
                   amount: r'$4,209.58',
                 ),
+                // CUJ 7 sub-flow A, screen 2d: Preview beside the total and
+                // the note.
+                CoreEstimateTotalBar(
+                  label: 'Total',
+                  amount: r'$4,209.58',
+                  note: r'Cost $3,658.62 · Markup $550.96',
+                  trailing: CoreButton(
+                    label: 'Preview',
+                    fullWidth: false,
+                    onPressed: () {},
+                  ),
+                ),
               ],
             ),
           ),
@@ -101,7 +113,7 @@ void main() {
     ('dark', CoreTheme.dark()),
   ]) {
     testWidgets('CoreEstimateTotalBar - $name', (tester) async {
-      await pumpBars(tester, theme, size: const Size(412, 560));
+      await pumpBars(tester, theme, size: const Size(412, 700));
 
       await expectLater(
         find.byType(MaterialApp),
@@ -114,7 +126,7 @@ void main() {
       await pumpBars(
         tester,
         theme,
-        size: const Size(320, 1000),
+        size: const Size(320, 1360),
         textScale: 2,
       );
 
