@@ -6,7 +6,7 @@ on:
 
 jobs:
   lint:
-    name: Run ripplearc_linter on changed files
+    name: Run flutter analyze, and ripplearc_linter on changed files
     runs-on: ubuntu-24.04
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
@@ -50,6 +50,12 @@ jobs:
             echo "::error::Failed to install Flutter dependencies. Please check your pubspec.yaml file for errors."
             exit 1
           fi
+
+      - name: Run flutter analyze
+        # Runs on every PR, also one with no Dart change, because the rules
+        # are package-wide. public_member_api_docs is a warning, so a public
+        # member without a doc fails this step (CA-1386).
+        run: flutter analyze --no-fatal-infos
 
       - name: Collect changed Dart files
         id: changed

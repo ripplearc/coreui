@@ -3,6 +3,10 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   plugins:
     - custom_lint
+  errors:
+    # A warning, not an info, so `flutter analyze --no-fatal-infos` fails on a
+    # public member without a doc, in CI and in scripts/run_check.sh (CA-1386).
+    public_member_api_docs: warning
 
 custom_lint:
   rules:
@@ -51,6 +55,7 @@ linter:
     - prefer_is_empty
     - prefer_is_not_empty
     - prefer_typing_uninitialized_variables
+    - public_member_api_docs
     - test_types_in_equals
     - throw_in_finally
     - unnecessary_brace_in_string_interps
