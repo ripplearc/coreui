@@ -58,8 +58,8 @@ class CoreIcons {
   static const percentOperator = CoreIconData.svg(CoreSvgIcons.percentage);
 
   // Navigation (Material)
-  /// Arrow pointing left to a bar. Used by the app's cost estimation details
-  /// page.
+  /// Arrow pointing left, with a long line. Used by the app's cost estimation
+  /// details page.
   static const backspaceLeft = CoreMaterialIcons.backspaceLeft;
 
   /// Chevron pointing right. Used by the month selector and the dimension card.
@@ -271,11 +271,12 @@ class CoreIcons {
   /// Heart outline. Used by the app's estimate actions sheet.
   static const favorite = CoreMaterialIcons.favorite;
 
-  /// Open eye. Used by the app's password fields, to show the password.
+  /// Open eye. Used by the app's password fields, while the password is
+  /// visible.
   static const eye = CoreMaterialIcons.eye;
 
-  /// Eye with a line through it. Used by the app's password fields, to hide the
-  /// password.
+  /// Eye with a line through it. Used by the app's password fields, while the
+  /// password is hidden.
   static const eyeOff = CoreMaterialIcons.eyeOff;
 
   /// Apple logo. Used by the app's Apple sign-in button.

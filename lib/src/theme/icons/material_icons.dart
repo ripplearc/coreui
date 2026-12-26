@@ -5,7 +5,7 @@ import 'icon_data.dart';
 /// Core Material Icons organized by categories
 class CoreMaterialIcons {
   // Navigation Icons
-  /// Arrow pointing left to a bar (Material
+  /// Arrow pointing left, with a long line (Material
   /// `Icons.keyboard_backspace_outlined`). Use it through
   /// [CoreIcons.backspaceLeft].
   static const backspaceLeft =
