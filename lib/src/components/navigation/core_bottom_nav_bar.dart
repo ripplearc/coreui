@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../drawn_text_style.dart';
+
 /// Describes a single bottom navigation tab.
 ///
 /// Each tab has an [icon] and a text [label]. The label is shown only for the
@@ -73,10 +75,14 @@ class BottomNavTab {
 /// The bar scales its paddings, icon/label sizes, and pill dimensions from
 /// design ratios. Wrap in padding/margins that fit your app’s layout.
 /// An inactive tab is never narrower than 48 dp; on narrow screens the gaps
-/// and side padding shrink first, then the active pill.
+/// and side padding shrink first, then the active pill. A tab's whole slot
+/// takes the touch, and its press is drawn at the pill's height on every tab.
 ///
 /// ### Accessibility
-/// - Labels are text and respect text scaling.
+/// - Labels are text and respect text scaling. The active label takes the
+///   text size while it fits its tab; past that it is drawn at the largest
+///   size that fits, but not below 10 dp: a very long label is drawn at 10 dp
+///   and can fade at its end. This holds with bold text too.
 /// - Use concise, descriptive [BottomNavTab.label]s.
 /// - Pass [actionButtonSemanticLabel] to announce the trailing action button to screen readers.
 /// - A screen reader double tap selects a tab or presses the action button.
@@ -150,6 +156,11 @@ class BottomNavTab {
 /// ```
 
 class CoreBottomNavBar extends StatefulWidget {
+  /// Finds the layer the tab at [index] draws its pressed ink on. It sits
+  /// above the dark bar and the active pill, so the ink can be seen.
+  static Key tabInkLayerKey(int index) =>
+      ValueKey('core_bottom_nav_bar_tab_ink_layer_$index');
+
   /// The tabs rendered by the navigation bar.
   ///
   /// Must contain between 2 and 4 items; otherwise the widget asserts.
@@ -366,11 +377,70 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
     );
   }
 
+  static const _labelFitSteps = 12;
+  static const _minLabelFontSize = 10.0;
+
+  TextScaler _labelTextScaler(
+      String label, TextStyle style, _NavLayout layout) {
+    final room = layout.activeTabWidth -
+        2 * layout.tabInnerPad -
+        layout.iconSize -
+        layout.iconLabelGap;
+    final fontSize = style.fontSize ?? layout.labelFontSize;
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: context.drawnTextStyle(style)),
+      textDirection: Directionality.of(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    );
+    final textScaler = MediaQuery.textScalerOf(context);
+    painter
+      ..textScaler = textScaler
+      ..layout();
+    if (painter.width <= room || room <= 0) {
+      painter.dispose();
+      return textScaler;
+    }
+    // Letter and word spacing do not grow with the font, so the width is not
+    // in proportion to the font size: halve the gap between a size that fits
+    // and one that is too wide instead.
+    var fitting = 0.0;
+    var tooWide = textScaler.scale(fontSize);
+    for (var step = 0; step < _labelFitSteps; step++) {
+      final size = (fitting + tooWide) / 2;
+      painter
+        ..textScaler = TextScaler.linear(size / fontSize)
+        ..layout();
+      if (painter.width <= room) {
+        fitting = size;
+      } else {
+        tooWide = size;
+      }
+    }
+    painter.dispose();
+    // No size fits when the spacing alone is wider than the tab; the label
+    // then keeps the text size and its end fades, as it did before.
+    if (fitting == 0) return textScaler;
+    // The minimum keeps a long label readable, but never draws it larger than
+    // the text size the user chose.
+    return TextScaler.linear(
+      math.max(
+            fitting,
+            math.min(_minLabelFontSize, textScaler.scale(fontSize)),
+          ) /
+          fontSize,
+    );
+  }
+
   Widget _buildTab(AppColorsExtension colors, _NavLayout layout, int index) {
     final typography = Theme.of(context).coreTypography;
 
     final isActive = index == widget.selectedIndex;
     final width = isActive ? layout.activeTabWidth : layout.inactiveTabWidth;
+    final labelStyle = typography.bodySmallMedium.copyWith(
+      fontSize: layout.labelFontSize,
+      color: colors.textLink,
+    );
 
     return Semantics(
       label: widget.tabs[index].label,
@@ -385,53 +455,72 @@ class _CoreBottomNavBarState extends State<CoreBottomNavBar> {
         curve: Curves.easeOut,
         width: width,
         height: layout.tabHeight,
-        padding: EdgeInsets.symmetric(horizontal: layout.tabInnerPad),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(layout.pillRadius),
-          onTap: () => widget.onTabSelected(index),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CoreIconWidget(
-                icon: widget.tabs[index].icon,
-                size: layout.iconSize,
-                color: isActive ? colors.iconDark : colors.iconGrayMid,
-              ),
-              Flexible(
-                child: AnimatedSwitcher(
-                  duration: widget.animationDuration,
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeOut,
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      for (final prev in previousChildren)
-                        Opacity(opacity: 0.2, child: prev),
-                      if (currentChild != null) currentChild,
-                    ],
+        // On top of the dark bar and the pill, so the press can be seen.
+        child: Material(
+          key: CoreBottomNavBar.tabInkLayerKey(index),
+          type: MaterialType.transparency,
+          // The padding sits inside the InkWell, so the whole slot, at least
+          // 48 dp wide, takes the touch; the press is drawn at the pill's
+          // height, inside the bar, on every tab.
+          child: _PillHeightInkWell(
+            pillHeight: layout.pillHeight,
+            borderRadius: BorderRadius.circular(layout.pillRadius),
+            onTap: () => widget.onTabSelected(index),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: layout.tabInnerPad),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CoreIconWidget(
+                    icon: widget.tabs[index].icon,
+                    size: layout.iconSize,
+                    color: isActive ? colors.iconDark : colors.iconGrayMid,
                   ),
-                  transitionBuilder: (child, anim) =>
-                      FadeTransition(opacity: anim, child: child),
-                  child: isActive
-                      ? Padding(
-                          key: ValueKey('active-$index'),
-                          padding: EdgeInsets.only(left: layout.iconLabelGap),
-                          child: Text(
-                            widget.tabs[index].label,
-                            maxLines: 1,
-                            overflow: TextOverflow.fade,
-                            softWrap: false,
-                            style: typography.bodySmallMedium.copyWith(
-                              fontSize: layout.labelFontSize,
-                              color: colors.textLink,
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(key: ValueKey('inactive')),
-                ),
+                  Flexible(
+                    child: AnimatedSwitcher(
+                      duration: widget.animationDuration,
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeOut,
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: Alignment.centerLeft,
+                        children: [
+                          for (final prev in previousChildren)
+                            Opacity(opacity: 0.2, child: prev),
+                          if (currentChild != null) currentChild,
+                        ],
+                      ),
+                      transitionBuilder: (child, anim) =>
+                          FadeTransition(opacity: anim, child: child),
+                      child: isActive
+                          ? Padding(
+                              key: ValueKey('active-$index'),
+                              padding:
+                                  EdgeInsets.only(left: layout.iconLabelGap),
+                              child: Text(
+                                widget.tabs[index].label,
+                                maxLines: 1,
+                                overflow: TextOverflow.fade,
+                                softWrap: false,
+                                style: labelStyle,
+                                // The label takes the text size while it fits
+                                // the active tab, and past that the largest
+                                // size that fits, down to 10 dp. The fade is
+                                // seen while the tab widens, and at the end
+                                // of a very long label.
+                                textScaler: _labelTextScaler(
+                                  widget.tabs[index].label,
+                                  labelStyle,
+                                  layout,
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(key: ValueKey('inactive')),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -550,4 +639,22 @@ class _NavLayout {
     required this.iconLabelGap,
     required this.pillLeft,
   });
+}
+
+class _PillHeightInkWell extends InkWell {
+  const _PillHeightInkWell({
+    required this.pillHeight,
+    super.borderRadius,
+    super.onTap,
+    super.child,
+  });
+
+  final double pillHeight;
+
+  @override
+  RectCallback getRectCallback(RenderBox referenceBox) => () => Rect.fromCenter(
+        center: referenceBox.size.center(Offset.zero),
+        width: referenceBox.size.width,
+        height: pillHeight,
+      );
 }
