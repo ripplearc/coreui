@@ -114,11 +114,25 @@ class _DimensionsGrid extends StatelessWidget {
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
 
-    const double cardHeight = CoreSpacing.space16;
+    final textScaler = MediaQuery.textScalerOf(context);
+    // Each text line is laid out at a whole number of pixels, rounded up.
+    double lineHeight(TextStyle style) =>
+        (textScaler.scale(style.fontSize ?? 0) * (style.height ?? 1))
+            .ceilToDouble();
+    // 64 dp at the default text size, as designed; taller when the label and
+    // value grow with the text, so the value is never cut.
+    final cardHeight = math.max(
+      CoreSpacing.space16,
+      2 * CoreSpacing.space2 +
+          math.max(
+              lineHeight(typography.bodySmallRegular), CoreIconSize.size20) +
+          CoreSpacing.space1 +
+          lineHeight(typography.bodyMediumSemiBold),
+    );
     const double mainAxisSpacing = CoreSpacing.space2;
     const double topPadding = CoreSpacing.space2;
 
-    const double collapsedHeight =
+    final collapsedHeight =
         topPadding + cardHeight + mainAxisSpacing + (cardHeight / 2);
 
     Widget grid = GridView.builder(
@@ -130,7 +144,7 @@ class _DimensionsGrid extends StatelessWidget {
         CoreSpacing.space4,
         CoreSpacing.space4,
       ),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisExtent: cardHeight,
         crossAxisSpacing: CoreSpacing.space2,

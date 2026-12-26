@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../../load_fonts.dart';
 import '../../utils/press_pixels.dart';
 
 const _shotKey = Key('geometry_area_states_shot');
@@ -41,12 +42,16 @@ CoreSizesTableData _table({
       onDeleted: (_) {},
     );
 
-CoreGeometryArea _area({VoidCallback? onViewAll, VoidCallback? onEdit}) =>
+CoreGeometryArea _area({
+  VoidCallback? onViewAll,
+  VoidCallback? onEdit,
+  bool withMedia = true,
+}) =>
     CoreGeometryArea(
       dimensions: const [CoreDimensionData(label: 'Length', value: '2 m')],
       tables: [_table(onEdit: onEdit)],
       onViewAllAttachmentsPressed: onViewAll ?? () {},
-      onMediaButtonPressed: () {},
+      onMediaButtonPressed: withMedia ? () {} : null,
       onDocumentButtonPressed: () {},
     );
 
@@ -54,6 +59,7 @@ Future<void> _pump(
   WidgetTester tester,
   Widget area, {
   ThemeData? theme,
+  double textScale = 1,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(750, 2000);
@@ -63,6 +69,11 @@ Future<void> _pump(
       key: _shotKey,
       child: MaterialApp(
         theme: theme ?? CoreTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(body: SingleChildScrollView(child: area)),
       ),
     ),
@@ -88,6 +99,12 @@ bool _hasFocusInside(Finder control) {
 }
 
 void main() {
+  setUpAll(() async {
+    // Label widths at large text are measured with the package font that
+    // CoreTheme asks for; the test block font would give wrong widths.
+    await loadPackageRoboto();
+  });
+
   group('CoreGeometryArea – the row buttons need a label', () {
     for (final name in ['edit', 'delete']) {
       for (final text in ['', '   ']) {
@@ -477,6 +494,195 @@ void main() {
         }
       });
     }
+  });
+
+  group('CoreGeometryArea – Media and Document at large text', () {
+    bool cut(WidgetTester tester, String label) => tester
+        .renderObject<RenderParagraph>(find.text(label))
+        .didExceedMaxLines;
+    Rect button(WidgetTester tester, String label) => tester.getRect(
+          find.ancestor(
+              of: find.text(label), matching: find.byType(CoreButton)),
+        );
+
+    testWidgets(
+        'Media and Document sit side by side at equal width at text '
+        'size 1.0', (tester) async {
+      await _pump(tester, _area());
+
+      final media = button(tester, 'Media');
+      final document = button(tester, 'Document');
+      expect(media.top, document.top);
+      expect(media.width, closeTo(document.width, 0.01));
+      expect(document.left - media.right, CoreSpacing.space4);
+      expect(cut(tester, 'Media') || cut(tester, 'Document'), isFalse);
+    });
+
+    for (final scale in [1.5, 2.0]) {
+      testWidgets('Media and Document stack, uncut, at text size $scale',
+          (tester) async {
+        await _pump(tester, _area(), textScale: scale);
+
+        expect(cut(tester, 'Media'), isFalse);
+        expect(cut(tester, 'Document'), isFalse);
+        final media = button(tester, 'Media');
+        final document = button(tester, 'Document');
+        expect(document.top, greaterThan(media.bottom),
+            reason: 'Document goes under Media');
+        expect(media.width, closeTo(document.width, 0.01));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'a lone Document button takes the full width at text size '
+          '$scale', (tester) async {
+        await _pump(tester, _area(withMedia: false), textScale: scale);
+
+        final document = button(tester, 'Document');
+        expect(
+          document.width,
+          closeTo(375 - 2 * CoreSpacing.space4, 0.01),
+        );
+        expect(cut(tester, 'Document'), isFalse);
+      });
+    }
+
+    testWidgets(
+        'Media and Document follow the reading direction, side by side and '
+        'stacked', (tester) async {
+      Widget inDirection(TextDirection direction) =>
+          Directionality(textDirection: direction, child: _area());
+
+      await _pump(tester, inDirection(TextDirection.ltr));
+      expect(
+        button(tester, 'Media').left,
+        lessThan(button(tester, 'Document').left),
+        reason: 'left to right: Media first, on the left',
+      );
+
+      await _pump(tester, inDirection(TextDirection.rtl));
+      final media = button(tester, 'Media');
+      final document = button(tester, 'Document');
+      expect(media.left, greaterThan(document.left),
+          reason: 'right to left: Media first, on the right');
+      expect(media.left - document.right, CoreSpacing.space4);
+
+      await _pump(tester, inDirection(TextDirection.rtl), textScale: 2);
+      expect(
+        button(tester, 'Media').top,
+        lessThan(button(tester, 'Document').top),
+        reason: 'stacked: Media above Document in either direction',
+      );
+      expect(button(tester, 'Media').width, button(tester, 'Document').width);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'the attachments row gives its size to a parent that asks first, '
+          'at text size $scale', (tester) async {
+        final area = CoreGeometryArea(
+          onMediaButtonPressed: () {},
+          onDocumentButtonPressed: () {},
+        );
+
+        await _pump(tester, area, textScale: scale);
+        final box =
+            tester.renderObject<RenderBox>(find.byType(CoreGeometryArea));
+        expect(box.getDryLayout(box.constraints), box.size,
+            reason: 'the dry layout matches the real one');
+        expect(box.getMinIntrinsicHeight(box.size.width), box.size.height);
+        expect(box.getMaxIntrinsicHeight(box.size.width), box.size.height);
+        expect(
+          box.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(box.getMaxIntrinsicWidth(double.infinity)),
+        );
+
+        for (final parent in <Widget Function(Widget)>[
+          (child) => IntrinsicHeight(child: child),
+          (child) => Center(child: IntrinsicWidth(child: child)),
+        ]) {
+          await _pump(tester, parent(area), textScale: scale);
+          expect(tester.takeException(), isNull);
+          expect(cut(tester, 'Media') || cut(tester, 'Document'), isFalse);
+        }
+      });
+    }
+  });
+
+  for (final scale in [1.3, 1.5, 2.0]) {
+    testWidgets(
+        'a dimension card grows with the text and nothing overflows at text '
+        'size $scale', (tester) async {
+      await _pump(
+        tester,
+        const CoreGeometryArea(
+          dimensions: [
+            CoreDimensionData(label: 'Length', value: '2 m'),
+            CoreDimensionData(label: 'Width', value: '3 m'),
+          ],
+        ),
+        textScale: scale,
+      );
+
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(find.bySemanticsLabel('Length: 2 m'));
+      final value = tester.getRect(find.text('2 m'));
+      expect(value.bottom, lessThanOrEqualTo(card.bottom),
+          reason: 'the value is inside its card');
+    });
+  }
+
+  testWidgets(
+      'the Media and Document row answers a parent that asks for its baseline '
+      'first', (tester) async {
+    await _pump(tester, _area());
+    final row = tester
+        .renderObject(find.widgetWithText(CoreButton, 'Media'))
+        .parent! as RenderBox;
+
+    expect(
+      row.getDryBaseline(row.constraints, TextBaseline.alphabetic),
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long dimension value stays on one line inside its card',
+      (tester) async {
+    const value = '1250.50ft²';
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(360, 800) * 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CoreTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: CoreGeometryArea(
+              dimensions: [CoreDimensionData(label: 'Length', value: value)],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(value));
+    expect(
+      paragraph.size.height,
+      paragraph.getMaxIntrinsicHeight(double.infinity),
+    );
+    final card = tester.getRect(find.bySemanticsLabel('Length: $value'));
+    final shown = tester.getRect(find.text(value));
+    expect(card.contains(shown.topLeft), isTrue);
+    expect(card.contains(shown.bottomRight), isTrue);
   });
 
   testWidgets(

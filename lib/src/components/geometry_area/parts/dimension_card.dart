@@ -51,10 +51,15 @@ class _DimensionCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: CoreSpacing.space1),
-            Text(
-              data.value,
-              style: typography.bodyMediumSemiBold.copyWith(
-                color: colors.textDark,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                data.value,
+                maxLines: 1,
+                style: typography.bodyMediumSemiBold.copyWith(
+                  color: colors.textDark,
+                ),
               ),
             ),
           ],

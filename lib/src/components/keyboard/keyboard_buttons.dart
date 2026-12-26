@@ -570,9 +570,15 @@ class _KeyboardButtonState extends State<_KeyboardButton>
     final staticChild = Center(
       child: widget.isLabel
           ? ExcludeSemantics(
-              child: Text(
-                widget.label ?? '',
-                style: widget.textStyle,
+              // The label grows with the text size until it fills the key,
+              // then shrinks to fit: the key's size is fixed, so a larger
+              // label would wrap or be cut.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.label ?? '',
+                  style: widget.textStyle,
+                ),
               ),
             )
           : _buildIconContent(colors, effectiveHeight),
