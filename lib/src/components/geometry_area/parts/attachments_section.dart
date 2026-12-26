@@ -43,31 +43,23 @@ class _AttachmentsSection extends StatelessWidget {
                   color: colors.textHeadline,
                 ),
               ),
-              if (onViewAllAttachmentsPressed != null)
-                Semantics(
-                  button: true,
+              if (onViewAllAttachmentsPressed case final onViewAll?)
+                _HeaderAction(
                   label: viewAllAttachmentsLabel,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: onViewAllAttachmentsPressed,
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          viewAllAttachmentsLabel,
-                          style: typography.bodySmallMedium.copyWith(
-                            color: colors.textLink,
-                          ),
-                        ),
-                        CoreIconWidget(
-                          icon: CoreIcons.arrowRight,
-                          color: colors.iconDark,
-                          size: CoreIconSize.size24,
-                        ),
-                      ],
+                  onTap: onViewAll,
+                  children: [
+                    Text(
+                      viewAllAttachmentsLabel,
+                      style: typography.bodySmallMedium.copyWith(
+                        color: colors.textLink,
+                      ),
                     ),
-                  ),
+                    CoreIconWidget(
+                      icon: CoreIcons.arrowRight,
+                      color: colors.iconDark,
+                      size: CoreIconSize.size24,
+                    ),
+                  ],
                 ),
             ],
           ),

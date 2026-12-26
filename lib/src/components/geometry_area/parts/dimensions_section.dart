@@ -57,10 +57,8 @@ class _DimensionsSectionState extends State<_DimensionsSection> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: CoreSpacing.space4,
-            vertical: CoreSpacing.space1,
-          ),
+          // The toggle's 48 dp tap box sets the header's height.
+          padding: const EdgeInsets.symmetric(horizontal: CoreSpacing.space4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -70,32 +68,24 @@ class _DimensionsSectionState extends State<_DimensionsSection> {
                   color: colors.textHeadline,
                 ),
               ),
-              Semantics(
-                button: true,
+              _HeaderAction(
                 label: actionLabel,
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: _toggleCollapse,
-                  behavior: HitTestBehavior.opaque,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ExcludeSemantics(
-                        child: CoreIconWidget(
-                          icon: actionIcon,
-                          color: colors.iconDark,
-                          size: CoreIconSize.size24,
-                        ),
-                      ),
-                      Text(
-                        actionLabel,
-                        style: typography.bodyMediumSemiBold.copyWith(
-                          color: colors.textLink,
-                        ),
-                      ),
-                    ],
+                onTap: _toggleCollapse,
+                children: [
+                  ExcludeSemantics(
+                    child: CoreIconWidget(
+                      icon: actionIcon,
+                      color: colors.iconDark,
+                      size: CoreIconSize.size24,
+                    ),
                   ),
-                ),
+                  Text(
+                    actionLabel,
+                    style: typography.bodyMediumSemiBold.copyWith(
+                      color: colors.textLink,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
