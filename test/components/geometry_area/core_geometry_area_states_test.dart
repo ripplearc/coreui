@@ -611,7 +611,7 @@ void main() {
     }
   });
 
-  for (final scale in [1.5, 2.0]) {
+  for (final scale in [1.3, 1.5, 2.0]) {
     testWidgets(
         'a dimension card grows with the text and nothing overflows at text '
         'size $scale', (tester) async {

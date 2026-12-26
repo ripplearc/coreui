@@ -115,8 +115,10 @@ class _DimensionsGrid extends StatelessWidget {
     final typography = AppTypographyExtension.of(context);
 
     final textScaler = MediaQuery.textScalerOf(context);
+    // Each text line is laid out at a whole number of pixels, rounded up.
     double lineHeight(TextStyle style) =>
-        textScaler.scale(style.fontSize ?? 0) * (style.height ?? 1);
+        (textScaler.scale(style.fontSize ?? 0) * (style.height ?? 1))
+            .ceilToDouble();
     // 64 dp at the default text size, as designed; taller when the label and
     // value grow with the text, so the value is never cut.
     final cardHeight = math.max(
