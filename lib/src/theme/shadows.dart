@@ -5,7 +5,8 @@ import 'color_tokens.dart';
 /// Core Shadows class that defines shadow styles for the application
 /// https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/Construculator-Visual-Design?node-id=4-84&t=zZdz9haSNp4XklEm-4
 class CoreShadows {
-  // Extra Small Shadow (xs)
+  /// Extra small (xs) shadow: 1 px down, 2 px blur. Used by the pill search
+  /// box.
   static List<BoxShadow> extraSmall = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey5,
@@ -14,7 +15,8 @@ class CoreShadows {
     ),
   ];
 
-  // Small Shadow (sm)
+  /// Small (sm) shadow: two soft layers 1 px down. Used by cards and chips,
+  /// such as the size card and the select button.
   static List<BoxShadow> small = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey5,
@@ -28,7 +30,8 @@ class CoreShadows {
     ),
   ];
 
-  // Medium Shadow (md)
+  /// Medium (md) shadow: two layers 2 and 4 px down. Used by the app bar, the
+  /// toast and the select button.
   static List<BoxShadow> medium = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey6,
@@ -44,7 +47,8 @@ class CoreShadows {
     ),
   ];
 
-  // Large Shadow (lg)
+  /// Large (lg) shadow: two layers 4 and 12 px down. No coreui component uses
+  /// it yet.
   static List<BoxShadow> large = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey3,
@@ -60,7 +64,8 @@ class CoreShadows {
     ),
   ];
 
-  // Extra Large Shadow (xl)
+  /// Extra large (xl) shadow: two layers 8 and 20 px down. No coreui component
+  /// uses it yet.
   static List<BoxShadow> extraLarge = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey3,
@@ -76,7 +81,8 @@ class CoreShadows {
     ),
   ];
 
-  // Double Extra Large Shadow (2xl)
+  /// Double extra large (2xl) shadow: one layer 24 px down with a 48 px blur.
+  /// No coreui component uses it yet.
   static List<BoxShadow> doubleExtraLarge = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey18,
@@ -86,8 +92,8 @@ class CoreShadows {
     ),
   ];
 
-  // Floating Shadow: lifts a dark surface off the page, such as
-  // [Toast.acknowledgement]
+  /// Floating shadow: one layer 8 px down with a 24 px blur. It lifts a dark
+  /// surface off the page, such as [Toast.acknowledgement].
   static List<BoxShadow> floating = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey28,
@@ -96,6 +102,8 @@ class CoreShadows {
     ),
   ];
 
+  /// Sticky shadow: two layers 2 and 4 px up, for a bar pinned to the bottom
+  /// of the screen, such as the calculator keyboard.
   static List<BoxShadow> sticky = [
     BoxShadow(
       color: CoreShadowColors.shadowGrey6,

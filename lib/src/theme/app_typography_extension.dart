@@ -7,38 +7,122 @@ import 'typography.dart';
 /// with different weights (Regular, Medium, SemiBold)
 class AppTypographyExtension extends ThemeExtension<AppTypographyExtension> {
   // Headline Large
+  /// 32/40 px, regular (400). Used for the date picker header.
+  /// Built by [CoreTypography.headlineLargeRegular]; light color
+  /// [CoreTextColors.headline], dark [CoreDarkTextColors.headline].
   final TextStyle headlineLargeRegular;
+
+  /// 32/40 px, semi-bold (600). Used for large amounts, such as the display
+  /// area value and the estimate summary card.
+  /// Built by [CoreTypography.headlineLargeSemiBold]; light color
+  /// [CoreTextColors.headline], dark [CoreDarkTextColors.headline].
   final TextStyle headlineLargeSemiBold;
 
   // Headline Medium
+  /// 24/32 px, regular (400). No coreui component uses it yet.
+  /// Built by [CoreTypography.headlineMediumRegular]; light color
+  /// [CoreTextColors.headline], dark [CoreDarkTextColors.headline].
   final TextStyle headlineMediumRegular;
+
+  /// 24/32 px, semi-bold (600). Used for the value of a large underline text
+  /// field.
+  /// Built by [CoreTypography.headlineMediumSemiBold]; light color
+  /// [CoreTextColors.headline], dark [CoreDarkTextColors.headline].
   final TextStyle headlineMediumSemiBold;
 
   // Title Large
+  /// 20/28 px, regular (400). No coreui component uses it yet.
+  /// Built by [CoreTypography.titleLargeRegular]; light color
+  /// [CoreTextColors.dark], dark [CoreDarkTextColors.dark].
   final TextStyle titleLargeRegular;
+
+  /// 20/28 px, medium (500). Used for the digit keys of the keyboard and the
+  /// number keypad.
+  /// Built by [CoreTypography.titleLargeMedium]; light color
+  /// [CoreTextColors.dark], dark [CoreDarkTextColors.dark].
   final TextStyle titleLargeMedium;
+
+  /// 20/28 px, semi-bold (600). Used for the large app bar title, keyboard keys
+  /// and the estimate summary card.
+  /// Built by [CoreTypography.titleLargeSemiBold]; light color
+  /// [CoreTextColors.dark], dark [CoreDarkTextColors.dark].
   final TextStyle titleLargeSemiBold;
 
   // Title Medium
+  /// 18/26 px, regular (400). No coreui component uses it yet.
+  /// Built by [CoreTypography.titleMediumRegular]; light color
+  /// [CoreTextColors.dark], dark [CoreDarkTextColors.dark].
   final TextStyle titleMediumRegular;
+
+  /// 18/26 px, medium (500). No coreui component uses it yet.
+  /// Built by [CoreTypography.titleMediumMedium]; light color
+  /// [CoreTextColors.dark], dark [CoreDarkTextColors.dark].
   final TextStyle titleMediumMedium;
+
+  /// 18/26 px, semi-bold (600). Used for titles, such as the app bar, the
+  /// multi-select sheet and the function key sheet.
+  /// Built by [CoreTypography.titleMediumSemiBold]; light color
+  /// [CoreTextColors.dark], dark [CoreDarkTextColors.dark].
   final TextStyle titleMediumSemiBold;
 
   // Body Large
+  /// 16/24 px, regular (400). Used for text in a text field and in the sheet
+  /// search box.
+  /// Built by [CoreTypography.bodyLargeRegular]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyLargeRegular;
+
+  /// 16/24 px, medium (500). Used for labels, such as a social button, a check
+  /// row, the selected calendar day and the weekday names.
+  /// Built by [CoreTypography.bodyLargeMedium]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyLargeMedium;
+
+  /// 16/24 px, semi-bold (600). Used for a large or medium button label and
+  /// toast text.
+  /// Built by [CoreTypography.bodyLargeSemiBold]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyLargeSemiBold;
 
   // Body Medium
+  /// 14/20 px, regular (400). Used for most body text, such as tab labels, chip
+  /// labels and details rows.
+  /// Built by [CoreTypography.bodyMediumRegular]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyMediumRegular;
+
+  /// 14/20 px, medium (500). Used for toast text and chip labels.
+  /// Built by [CoreTypography.bodyMediumMedium]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyMediumMedium;
+
+  /// 14/20 px, semi-bold (600). Used for tab labels, button labels and
+  /// preferences sheet values.
+  /// Built by [CoreTypography.bodyMediumSemiBold]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodyMediumSemiBold;
 
   // Body Small
+  /// 12/16 px, regular (400). Used for helper and error lines under a field,
+  /// and tooltips.
+  /// Built by [CoreTypography.bodySmallRegular]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodySmallRegular;
+
+  /// 12/16 px, medium (500). Used for bottom nav bar labels and small keyboard
+  /// labels.
+  /// Built by [CoreTypography.bodySmallMedium]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodySmallMedium;
+
+  /// 12/16 px, semi-bold (600). Used for the status badge, the switch and the
+  /// suggestion area toggle.
+  /// Built by [CoreTypography.bodySmallSemiBold]; light color
+  /// [CoreTextColors.body], dark [CoreDarkTextColors.body].
   final TextStyle bodySmallSemiBold;
 
+  /// Creates the set from one style per field. Use [create] or [createDark]
+  /// rather than filling every field by hand.
   const AppTypographyExtension({
     required this.headlineLargeRegular,
     required this.headlineLargeSemiBold,
