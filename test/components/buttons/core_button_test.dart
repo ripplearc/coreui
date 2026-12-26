@@ -30,6 +30,7 @@ void main() {
       await tester.pumpWidget(
         _wrapWithTheme(
           const CoreButton(
+            semanticsLabel: 'Add',
             child: Icon(Icons.add, key: Key('custom_child')),
           ),
         ),

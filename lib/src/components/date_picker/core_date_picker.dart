@@ -22,6 +22,11 @@ DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 ///
 /// Use [CoreDatePicker.show] to present this inside a themed dialog.
 class CoreDatePicker extends StatefulWidget {
+  /// Finds the layer the cell for [day] of the shown month draws its fill
+  /// and pressed ink on.
+  static Key dayInkLayerKey(int day) =>
+      ValueKey('core_date_picker_day_ink_layer_$day');
+
   /// The currently selected date.
   final DateTime selectedDate;
 
@@ -118,17 +123,21 @@ class CoreDatePicker extends StatefulWidget {
                 borderRadius: BorderRadius.circular(CoreSpacing.space3),
                 child: ColoredBox(
                   color: colors.pageBackground,
-                  child: CoreDatePicker(
-                    selectedDate: selected,
-                    firstDate: firstDate,
-                    lastDate: lastDate,
-                    label: label,
-                    cancelLabel: cancelLabel,
-                    confirmLabel: confirmLabel,
-                    onDateChanged: (date) => setState(() => selected = date),
-                    onCancel: () => Navigator.of(dialogContext).pop(),
-                    onConfirm: () =>
-                        Navigator.of(dialogContext).pop(selected),
+                  // With large text the picker can be taller than the screen;
+                  // it scrolls so the buttons can still be reached.
+                  child: SingleChildScrollView(
+                    child: CoreDatePicker(
+                      selectedDate: selected,
+                      firstDate: firstDate,
+                      lastDate: lastDate,
+                      label: label,
+                      cancelLabel: cancelLabel,
+                      confirmLabel: confirmLabel,
+                      onDateChanged: (date) => setState(() => selected = date),
+                      onCancel: () => Navigator.of(dialogContext).pop(),
+                      onConfirm: () =>
+                          Navigator.of(dialogContext).pop(selected),
+                    ),
                   ),
                 ),
               );
@@ -265,7 +274,7 @@ class _CoreDatePickerState extends State<CoreDatePicker> {
     final monthLabelBuilder = widget.monthLabelBuilder ?? _defaultMonthLabel;
     final weekdayLabels = widget.weekdayLabels ?? _defaultWeekdayLabels;
 
-    return Column(
+    final picker = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _DatePickerHeader(
@@ -313,5 +322,9 @@ class _CoreDatePickerState extends State<CoreDatePicker> {
         ),
       ],
     );
+
+    // Its own Material, so the picker's text keeps its style when nothing
+    // above it is a Material (show() puts it in a Dialog, which is one).
+    return Material(type: MaterialType.transparency, child: picker);
   }
 }

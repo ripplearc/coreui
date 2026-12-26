@@ -96,8 +96,8 @@ CoreUnderlineTextField(
 - The value row grows with its text, one line at a time (24px, or 32px at
   `large`), up to `maxLines` lines. Past that the text scrolls inside the
   field.
-- The underline sits 8px under the last line of text. With `labelTrailing`
-  at the `regular` or `compact` size it is 4px, as on one line.
+- The underline sits 8px under the last line of text, at every size and with
+  or without `labelTrailing`, as on one line.
 - The return key adds a new line, so `onSubmitted` does not fire on it. Pass
   `textInputAction` to change that.
 - A hint or error line sits under the underline as usual. An error line
@@ -153,9 +153,9 @@ owns their position and spacing, not their look. Pass a style to a `Text` in a
 slot: the field's own `Material` sets the default text style below it, so a
 `DefaultTextStyle` above the field does not reach the slot.
 
-- `labelTrailing` sits 4px after the label. It makes the label row 20px tall
-  and takes the 4px back from the gap above the underline, so the field keeps
-  its height.
+- `labelTrailing` sits 8px after the label. It makes the label row 20px tall,
+  so at the `regular` or `compact` size the field is 4px taller than without
+  it. The gap above the underline stays 8px.
 - `inlineAccessory` sits 12px after the value and unit.
 - `trailing` sits at the far end, flush with the field's edge.
 

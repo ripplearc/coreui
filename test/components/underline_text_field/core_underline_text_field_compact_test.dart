@@ -153,7 +153,7 @@ void main() {
       expect(tester.widget<Container>(underline).color, colors.statusError);
     });
 
-    testWidgets('a label badge keeps the field 53px tall', (tester) async {
+    testWidgets('a label badge makes the field 57px tall', (tester) async {
       await pumpField(
         tester,
         const CoreUnderlineTextField(
@@ -163,7 +163,7 @@ void main() {
         ),
       );
 
-      expect(tester.getSize(fieldFinder).height, 53);
+      expect(tester.getSize(fieldFinder).height, 57);
     });
 
     testWidgets('a helper or error line adds the same 24px', (tester) async {

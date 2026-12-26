@@ -42,7 +42,7 @@ class UnderlineFieldMetrics {
   static const double caretWidth = 2;
 
   /// The space between the label and the widget after it.
-  static const double labelTrailingGap = CoreSpacing.space1;
+  static const double labelTrailingGap = CoreSpacing.space2;
 
   /// The space between the value and the inline accessory.
   static const double inlineAccessoryGap = CoreSpacing.space3;
@@ -85,11 +85,6 @@ class UnderlineFieldMetrics {
   double labelRowHeightFor({required bool hasTrailing}) => hasTrailing
       ? math.max(labelRowHeight, CoreSpacing.space5)
       : labelRowHeight;
-
-  /// The space above the underline, reduced by the height a trailing label
-  /// widget added to the label row.
-  double lineGapFor({required bool hasTrailing}) =>
-      lineGap - (labelRowHeightFor(hasTrailing: hasTrailing) - labelRowHeight);
 
   /// The measurements for [size].
   factory UnderlineFieldMetrics.of(CoreUnderlineTextFieldSize size) {

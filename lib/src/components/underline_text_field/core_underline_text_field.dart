@@ -39,8 +39,7 @@ import 'underline_field_metrics.dart';
 /// ### Several lines
 /// [maxLines] above 1 lets the text wrap. The value row grows with the text
 /// up to [maxLines] lines, then the text scrolls inside the field. The
-/// underline sits 8px under the last line of text (4px with
-/// [labelTrailing] at the regular or compact size), and the return key adds
+/// underline sits 8px under the last line of text, and the return key adds
 /// a new line, so [onSubmitted] does not fire on return unless
 /// [textInputAction] says so.
 /// The default, 1, keeps one line that scrolls sideways.
@@ -203,7 +202,7 @@ class CoreUnderlineTextField extends StatefulWidget {
   /// The most lines the value shows before it scrolls. Above 1 the text wraps
   /// and the field grows with it, one line at a time, up to this many lines;
   /// the return key adds a new line and the underline sits 8px under the last
-  /// line (4px with [labelTrailing] at the regular or compact size).
+  /// line.
   /// Defaults to 1, a single line that does not wrap.
   ///
   /// As on one line, the screen reader node is at least 48px tall while the
@@ -213,9 +212,9 @@ class CoreUnderlineTextField extends StatefulWidget {
   /// Whether the field takes focus when it is first built.
   final bool autofocus;
 
-  /// A widget beside the label, such as a badge. It makes the label row 20px
-  /// tall and takes that height back from the gap above the underline, so the
-  /// field keeps its height.
+  /// A widget beside the label, such as a badge, 8px after it. It makes the
+  /// label row 20px tall, so at the regular or compact size the field is 4px
+  /// taller than without it. Null draws nothing beside the label.
   final Widget? labelTrailing;
 
   /// Fixed text drawn before the value, such as `$`. It is part of the field,
@@ -486,7 +485,7 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
             SizedBox(height: metrics.labelGap),
           ],
           _buildValueRow(metrics, typography, colors),
-          SizedBox(height: metrics.lineGapFor(hasTrailing: hasLabelTrailing)),
+          SizedBox(height: metrics.lineGap),
           Container(
             key: CoreUnderlineTextField.underlineKey,
             height: metrics.strokeWidth,

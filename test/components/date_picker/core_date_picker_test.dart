@@ -1,7 +1,12 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../../utils/press_pixels.dart';
 import '../../utils/test_harness.dart';
 
 void main() {
@@ -64,6 +69,255 @@ void main() {
       await tester.pump();
 
       expect(changedTo, DateTime(2025, 8, 12));
+    });
+
+    testWidgets('pressing the selected day draws ink above its circle',
+        (tester) async {
+      final colors = CoreTheme.light().coreColors;
+      await tester.pumpWidget(
+        buildTestApp(
+          CoreDatePicker(
+            selectedDate: DateTime(2025, 8, 17),
+            today: DateTime(2025, 8, 5),
+            onDateChanged: (_) {},
+            onCancel: () {},
+            onConfirm: () {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final inkLayer = find.byKey(CoreDatePicker.dayInkLayerKey(17));
+      expect(
+          inkLayer,
+          isNot(paints
+            ..circle(color: colors.outlineFocus)
+            ..circle()));
+
+      final gesture = await tester.startGesture(tester.getCenter(inkLayer));
+      await tester.pump(kPressTimeout);
+
+      expect(
+        inkLayer,
+        paints
+          ..circle(color: colors.outlineFocus, radius: 20)
+          ..circle(radius: 20),
+        reason: 'the press is drawn after, so on top of, the selected '
+            'circle, and is the same 40 dp circle, not the whole slot',
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('pressing a day outside the bounds draws no ink',
+        (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          CoreDatePicker(
+            selectedDate: DateTime(2025, 8, 17),
+            today: DateTime(2025, 8, 5),
+            firstDate: DateTime(2025, 8, 10),
+            onDateChanged: (_) {},
+            onCancel: () {},
+            onConfirm: () {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final inkLayer = find.byKey(CoreDatePicker.dayInkLayerKey(3));
+
+      final gesture = await tester.startGesture(tester.getCenter(inkLayer));
+      await tester.pump(kPressTimeout);
+
+      expect(
+          inkLayer,
+          isNot(paints
+            ..circle()
+            ..circle()),
+          reason: 'only the transparent day circle, no press circle');
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets("a tap on the edge of today's ring selects it", (tester) async {
+      DateTime? changedTo;
+      await tester.pumpWidget(
+        buildTestApp(
+          CoreDatePicker(
+            selectedDate: DateTime(2025, 8, 17),
+            today: DateTime(2025, 8, 5),
+            onDateChanged: (date) => changedTo = date,
+            onCancel: () {},
+            onConfirm: () {},
+          ),
+          theme: CoreTheme.light(),
+        ),
+      );
+      final ring = tester.getRect(find.byKey(CoreDatePicker.dayInkLayerKey(5)));
+
+      // Half a dp inside the 1 dp ring, on its left edge.
+      await tester.tapAt(Offset(ring.left + 0.5, ring.center.dy));
+      await tester.pump();
+
+      expect(changedTo, DateTime(2025, 8, 5));
+    });
+
+    // In the dialog the grid is the screen width less the dialog's 24 dp
+    // insets and the grid's 12 dp padding on each side, in seven columns.
+    for (final screenWidth in [360.0, 375.0, 412.0]) {
+      testWidgets(
+          "a day's tap area is its whole grid slot in the dialog on a "
+          '$screenWidth dp screen', (tester) async {
+        tester.view.devicePixelRatio = 2;
+        tester.view.physicalSize = Size(screenWidth * 2, 1334);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CoreTheme.light(),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => CoreDatePicker.show(
+                      context: context,
+                      initialDate: DateTime(2025, 8, 17),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        final day = find.byKey(CoreDatePicker.dayInkLayerKey(12));
+        final slot = tester.getRect(day);
+
+        expect(slot.width, closeTo((screenWidth - 48 - 24) / 7, 0.01));
+        expect(slot.height, 48);
+
+        await tester.tapAt(Offset(slot.left + 1, slot.top + 1));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(day).flagsCollection.isSelected,
+          ui.Tristate.isTrue,
+          reason: 'a tap 1 dp inside the slot corner picks the day',
+        );
+      });
+    }
+
+    // The whole slot takes the tap, but the press must stay on the drawn
+    // circle: Android's InkSparkle grows to 2.3 times its radius and the
+    // iOS InkRipple past it, so only a clip keeps them off the slot.
+    final splashes = {
+      'InkSparkle': (ThemeData theme) => theme,
+      'InkRipple': (ThemeData theme) =>
+          theme.copyWith(splashFactory: InkRipple.splashFactory),
+    };
+    final themes = {'light': CoreTheme.light(), 'dark': CoreTheme.dark()};
+    for (final screenWidth in [360.0, 375.0]) {
+      for (final MapEntry(key: splash, value: withSplash) in splashes.entries) {
+        for (final MapEntry(key: themeName, value: theme) in themes.entries) {
+          testWidgets(
+              'holding a day draws its press only inside its circle, '
+              '$splash, $themeName, on a $screenWidth dp screen',
+              (tester) async {
+            tester.view.devicePixelRatio = 2;
+            tester.view.physicalSize = Size(screenWidth * 2, 1334);
+            addTearDown(tester.view.reset);
+            const shotKey = Key('date_picker_dialog_shot');
+            await tester.pumpWidget(
+              RepaintBoundary(
+                key: shotKey,
+                child: MaterialApp(
+                  theme: withSplash(theme),
+                  home: Builder(
+                    builder: (context) => Scaffold(
+                      body: Center(
+                        child: TextButton(
+                          onPressed: () => CoreDatePicker.show(
+                            context: context,
+                            initialDate: DateTime(2025, 8, 17),
+                          ),
+                          child: const Text('Open'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.tap(find.text('Open'));
+            await tester.pumpAndSettle();
+            final slot =
+                tester.getRect(find.byKey(CoreDatePicker.dayInkLayerKey(12)));
+            final radius = (slot.shortestSide - 8) / 2;
+            final shot = find.byKey(shotKey);
+
+            for (final MapEntry(key: where, value: point) in {
+              'corner': slot.topLeft + const Offset(1, 1),
+              'centre': slot.center,
+            }.entries) {
+              final atRest = await BoundaryShot.take(tester, shot);
+              final gesture = await tester.startGesture(point);
+              var changed = 0;
+              for (final step in [0, 50, 50, 100, 100]) {
+                await tester.pump(Duration(milliseconds: step));
+                final held = await BoundaryShot.take(tester, shot);
+                final pressed = held.changedFrom(atRest);
+                changed += pressed.length;
+                final outside = pressed
+                    .where((p) => (p - slot.center).distance > radius + 1)
+                    .toList();
+                expect(
+                  outside,
+                  isEmpty,
+                  reason: '$where press: ${outside.length} px drawn more than '
+                      '1 dp outside the ${radius * 2} dp circle',
+                );
+              }
+              expect(changed, greaterThan(0), reason: '$where press shows');
+              await gesture.up();
+              await tester.pumpAndSettle();
+            }
+          });
+        }
+      }
+    }
+
+    testWidgets(
+        'draws its text without the fallback style when no Material is above '
+        'it', (tester) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = const Size(750, 1600);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Center(
+            child: CoreDatePicker(
+              selectedDate: DateTime(2025, 8, 17),
+              today: DateTime(2025, 8, 5),
+              onDateChanged: (_) {},
+              onCancel: () {},
+              onConfirm: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      for (final text in ['Select date', '17']) {
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text(text))
+              .text
+              .style!
+              .decorationStyle,
+          isNot(TextDecorationStyle.double),
+          reason: '$text: no yellow double underline',
+        );
+      }
     });
 
     testWidgets('next month arrow advances the displayed month',

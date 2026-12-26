@@ -490,7 +490,7 @@ void main() {
   });
 
   group('CoreUnderlineTextField – labelTrailing', () {
-    testWidgets('sits 4px after the label in a 20px label row', (tester) async {
+    testWidgets('sits 8px after the label in a 20px label row', (tester) async {
       await pumpField(
         tester,
         CoreUnderlineTextField(label: 'Rate', labelTrailing: badge()),
@@ -499,30 +499,63 @@ void main() {
       expect(
         rectOf(tester, find.byKey(badgeKey)).left -
             rectOf(tester, find.text('Rate')).right,
-        4,
+        8,
       );
       expect(rectOf(tester, find.byKey(badgeKey)).height, 20);
     });
 
-    testWidgets('keeps the field as tall as it is without it', (tester) async {
+    testWidgets('keeps the 8px gap above the underline and grows 4px',
+        (tester) async {
       await pumpField(
         tester,
         const CoreUnderlineTextField(label: 'Rate'),
       );
+      double underlineFromTop() =>
+          rectOf(tester, find.byKey(CoreUnderlineTextField.underlineKey)).top -
+          rectOf(tester, fieldFinder).top;
       final without = tester.getSize(fieldFinder).height;
-      final underlineWithout =
-          tester.getTopLeft(find.byKey(CoreUnderlineTextField.underlineKey)).dy;
+      final underlineWithout = underlineFromTop();
 
       await pumpField(
         tester,
         CoreUnderlineTextField(label: 'Rate', labelTrailing: badge()),
       );
 
-      expect(tester.getSize(fieldFinder).height, without);
-      expect(
-        tester.getTopLeft(find.byKey(CoreUnderlineTextField.underlineKey)).dy,
-        underlineWithout,
+      expect(tester.getSize(fieldFinder).height, without + 4);
+      expect(underlineFromTop(), underlineWithout + 4);
+      // 20px label row, 4px label gap, 24px value row, then the 8px gap.
+      expect(underlineFromTop(), 20 + 4 + 24 + 8);
+    });
+
+    testWidgets('keeps 8px after the label and adds no height at text size 2.0',
+        (tester) async {
+      Future<void> pumpScaled(CoreUnderlineTextField field) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: SizedBox(width: 372, child: field),
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pumpScaled(const CoreUnderlineTextField(label: 'Rate'));
+      final without = tester.getSize(fieldFinder).height;
+
+      await pumpScaled(
+        CoreUnderlineTextField(label: 'Rate', labelTrailing: badge()),
       );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        rectOf(tester, find.byKey(badgeKey)).left -
+            rectOf(tester, find.text('Rate')).right,
+        8,
+      );
+      expect(tester.getSize(fieldFinder).height, without);
     });
 
     testWidgets('keeps the large field 66px tall', (tester) async {
