@@ -63,7 +63,7 @@ The top 48 dp of the child, 48 dp wide and centred, then takes the handle's tap 
 ## Accessibility
 
 - The tap area is at least 48 x 48 dp.
-- `CoreDragHandleArea` adds no semantics node. The widget that owns the handle gives it a label: the keypad's handle is announced as `CoreKeyboardSemantics.dragHandle`. The Function keys sheet closes from screen readers through the modal barrier, like any Material sheet.
+- `CoreDragHandleArea` adds no semantics node. The widget that owns the handle gives it a label: the keypad's handle is announced as `CoreKeyboardSemantics.dragHandle`, and its node is 48 dp tall from the top of the handle, the same area as the touch area, while the bar's row stays 20 dp. Where content lies under that area, as the function key strip does on the open keypad, the content's own nodes come first, as its taps do, so touch exploration finds the handle on its 20 dp row there. The Function keys sheet closes from screen readers through the modal barrier, like any Material sheet.
 - Focus ring contrast against the keyboard: 7.53:1 light, 13.94:1 dark.
 - On the keypad the press band is `backgroundGrayMid`, so the mark stays readable while pressed: mark to band 2.34:1 light, 2.10:1 dark (at rest the mark is 2.58:1 and 3.57:1 on the keyboard).
 

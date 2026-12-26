@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// A comprehensive keyboard widget for calculator input with unit selection, operators, and function keys.
@@ -359,20 +360,27 @@ class _CoreKeyboardState extends State<CoreKeyboard>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Semantics(
-                      label: widget.semantics.dragHandle,
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          onTap: _toggleCollapsed,
-                          focusColor: colors.transparent,
-                          // backgroundGrayMid keeps the iconGrayLight mark
-                          // readable on the band while pressed.
-                          highlightColor: colors.backgroundGrayMid,
-                          splashColor: colors.backgroundGrayMid,
-                          onFocusChange: (focused) =>
-                              setState(() => _isHandleFocused = focused),
-                          child: CoreDragHandle(focused: _isHandleFocused),
+                    // The touch area is CoreDragHandleArea's 48 dp, taller
+                    // than the drawn handle, and the screen reader node
+                    // covers the same area. Where the function key strip
+                    // lies under it, the strip's nodes come first, as its
+                    // taps do.
+                    _TapAreaSemanticsBounds(
+                      child: Semantics(
+                        label: widget.semantics.dragHandle,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            onTap: _toggleCollapsed,
+                            focusColor: colors.transparent,
+                            // backgroundGrayMid keeps the iconGrayLight mark
+                            // readable on the band while pressed.
+                            highlightColor: colors.backgroundGrayMid,
+                            splashColor: colors.backgroundGrayMid,
+                            onFocusChange: (focused) =>
+                                setState(() => _isHandleFocused = focused),
+                            child: CoreDragHandle(focused: _isHandleFocused),
+                          ),
                         ),
                       ),
                     ),
@@ -880,5 +888,29 @@ class _FunctionKeyStrip extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+class _TapAreaSemanticsBounds extends SingleChildRenderObjectWidget {
+  const _TapAreaSemanticsBounds({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTapAreaSemanticsBounds();
+}
+
+class _RenderTapAreaSemanticsBounds extends RenderProxyBox {
+  @override
+  Rect get semanticBounds => Rect.fromLTWH(
+        0,
+        0,
+        size.width,
+        max(size.height, CoreDragHandleArea.minTapTargetSize),
+      );
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
   }
 }

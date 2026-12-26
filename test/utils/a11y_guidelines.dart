@@ -15,22 +15,26 @@ final List<ThemeData> kA11yTestThemes = [
   CoreTheme.dark(),
 ];
 
-/// Configures the test surface size for accessibility tests and registers
-/// tear-down to restore the original surface size after the test.
+/// Pixel ratio of the test phone: [kDefaultA11yScreenSize] is an iPhone SE
+/// (2nd and 3rd gen) screen, which is 750 x 1334 px at 2x.
+const double kDefaultA11yDevicePixelRatio = 2;
+
+/// Sets the test view to a real phone screen for accessibility tests and
+/// registers a tear-down that puts the view back after the test.
 ///
-/// Use this at the start of an a11y test so tap target and layout checks
-/// run against a consistent viewport. If [screenSize] is omitted,
+/// The view itself gets the size, not only the drawn surface. The tap target
+/// guidelines skip any node that touches or crosses the edge of the view, so
+/// with the test default view (800 x 600 dp) a too-small target past the edge
+/// of the phone screen would pass unchecked. If [screenSize] is omitted,
 /// [kDefaultA11yScreenSize] is used.
 Future<void> setupA11yTest(
   WidgetTester tester, {
   Size? screenSize,
 }) async {
   final size = screenSize ?? kDefaultA11yScreenSize;
-  await tester.binding.setSurfaceSize(size);
-
-  addTearDown(() async {
-    await tester.binding.setSurfaceSize(null);
-  });
+  tester.view.devicePixelRatio = kDefaultA11yDevicePixelRatio;
+  tester.view.physicalSize = size * kDefaultA11yDevicePixelRatio;
+  addTearDown(tester.view.reset);
 }
 
 /// Asserts that the widget found by [target] meets accessibility guidelines

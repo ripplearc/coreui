@@ -313,6 +313,44 @@ void main() {
     );
 
     testWidgets(
+      'the drag handle node is 48 dp tall over the 20 dp handle, open and '
+      'collapsed',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          buildTestApp(buildTestKeyboard(), theme: CoreTheme.light()),
+        );
+        await tester.pumpAndSettle();
+        final node = find.bySemanticsLabel('Keyboard drag handle');
+
+        for (final state in ['open', 'collapsed']) {
+          final drawn = tester.getRect(find.byType(CoreDragHandle));
+          final rect = tester.getSemantics(node).rect;
+          expect(drawn.height, CoreDragHandle.height, reason: state);
+          expect(rect.top, 0, reason: state);
+          expect(
+            rect.height,
+            CoreDragHandleArea.minTapTargetSize,
+            reason: '$state: the node covers the touch area, not the bar',
+          );
+          expect(
+            tester.getSemantics(node),
+            matchesSemantics(
+              label: 'Keyboard drag handle',
+              hasTapAction: true,
+              hasFocusAction: true,
+              isFocusable: true,
+            ),
+            reason: state,
+          );
+          await tester.tap(node);
+          await tester.pumpAndSettle();
+        }
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
       'collapsed drag handle meets tap target and label guidelines',
       (tester) async {
         await setupA11yTest(

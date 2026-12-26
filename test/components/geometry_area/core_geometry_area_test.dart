@@ -1583,10 +1583,10 @@ void main() {
               'the rows, so the titles do not move when the first row lands',
         );
         expect(
-          oneRow,
-          builtIn,
-          reason: "onEdit's pencil takes the same header width as the "
-              "built-in sheet's",
+          (oneRow.left, oneRow.right),
+          (builtIn.left, builtIn.right),
+          reason: "onEdit's pencil takes the built-in sheet's header width; "
+              "Add size makes that header taller, so only the sides",
         );
       });
 

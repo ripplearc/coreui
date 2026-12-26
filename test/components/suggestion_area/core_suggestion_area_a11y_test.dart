@@ -200,11 +200,7 @@ void main() {
 
     testWidgets('collapsed expand toggle meets tap target and label guidelines',
         (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const ui.Size(200, 800));
-
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await setupA11yTest(tester);
+      await setupA11yTest(tester, screenSize: const ui.Size(200, 800));
 
       await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
         tester,
