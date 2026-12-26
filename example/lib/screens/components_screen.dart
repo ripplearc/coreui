@@ -5,6 +5,7 @@ import 'package:example/screens/button_showcase_screen.dart';
 import 'package:example/screens/calculator_chip_showcase_screen.dart';
 import 'package:example/screens/check_row_item_showcase_screen.dart';
 import 'package:example/screens/chip_showcase_screen.dart';
+import 'package:example/screens/choice_chip_showcase_screen.dart';
 import 'package:example/screens/date_filter_chip_showcase_screen.dart';
 import 'package:example/screens/date_picker_showcase_screen.dart';
 import 'package:example/screens/date_range_sheet_showcase_screen.dart';
@@ -93,6 +94,12 @@ class ComponentsScreen extends StatelessWidget {
                 context,
                 'Chip Components',
                 const ChipShowcaseScreen(),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              _buildShowcaseButton(
+                context,
+                'Choice Chip Component',
+                const ChoiceChipShowcaseScreen(),
               ),
               const SizedBox(height: CoreSpacing.space4),
               _buildShowcaseButton(
