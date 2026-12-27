@@ -101,7 +101,8 @@ class WrappingAppBar extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: height),
                     child: TitleAndActionsLayout(
-                      titleRow: _titleRow(theme, appBarTheme, spacing, titleInsets),
+                      titleRow:
+                          _titleRow(theme, appBarTheme, spacing, titleInsets),
                       // Wrap, not Row: an action gets at most the bar's width,
                       // so a wide pill at large text cannot overflow it.
                       actions: Wrap(

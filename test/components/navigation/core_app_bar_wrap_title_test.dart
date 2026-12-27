@@ -324,6 +324,7 @@ void main() {
 
       expect(_bar(tester).height, 80);
       expect(tester.getRect(find.byKey(_searchKey)).top, _bar(tester).top);
+      expect(_title(tester, 'Projects').center.dy, _bar(tester).center.dy);
     });
 
     testWidgets('a tall bar shares its spare height above and below a stack',
