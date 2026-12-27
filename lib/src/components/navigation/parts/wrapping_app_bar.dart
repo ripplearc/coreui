@@ -135,6 +135,8 @@ class WrappingAppBar extends StatelessWidget {
   ) {
     final leading = this.leading;
     final titleText = this.titleText;
+    final titleStyle = theme.coreTypography.titleMediumSemiBold
+        .copyWith(color: theme.coreColors.textHeadline);
     return Row(
       children: [
         if (leading != null)
@@ -160,12 +162,8 @@ class WrappingAppBar extends StatelessWidget {
                     child: DefaultTextStyle(
                       style: appBarTheme.titleTextStyle ??
                           theme.textTheme.titleLarge ??
-                          const TextStyle(),
-                      child: Text(
-                        titleText,
-                        style: theme.coreTypography.titleMediumSemiBold
-                            .copyWith(color: theme.coreColors.textHeadline),
-                      ),
+                          titleStyle,
+                      child: Text(titleText, style: titleStyle),
                     ),
                   ),
                 ),

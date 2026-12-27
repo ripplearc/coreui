@@ -1064,8 +1064,9 @@ void main() {
     testWidgets('the title text style is as in the one-line bar',
         (tester) async {
       final themed = _theme.copyWith(
-        appBarTheme: const AppBarTheme(
-          titleTextStyle: TextStyle(fontStyle: FontStyle.italic),
+        appBarTheme: AppBarTheme(
+          titleTextStyle: _theme.coreTypography.bodySmallRegular
+              .copyWith(fontStyle: FontStyle.italic),
         ),
       );
 
