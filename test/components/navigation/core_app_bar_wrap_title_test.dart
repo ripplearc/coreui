@@ -421,7 +421,7 @@ void main() {
     });
 
     testWidgets('a wider pill on rebuild re-wraps the title', (tester) async {
-      const title = 'What Bartholomew gets';
+      const title = 'What Bartholomew Lee gets';
       await _pumpBar(tester, _previewBar(title: title));
       expect(_lines(tester, title), 1);
 
@@ -1060,6 +1060,88 @@ void main() {
       expect(looks.last.$2, const BeveledRectangleBorder());
     });
 
+    testWidgets('the title text style is as in the one-line bar',
+        (tester) async {
+      final themed = _theme.copyWith(
+        appBarTheme: const AppBarTheme(
+          titleTextStyle: TextStyle(fontStyle: FontStyle.italic),
+        ),
+      );
+
+      for (final theme in [_theme, _darkTheme, themed]) {
+        final styles = <TextStyle?>[];
+        for (final wraps in [false, true]) {
+          await _pumpBar(
+            tester,
+            CoreAppBar(wrapTitle: wraps, titleText: 'Projects'),
+            theme: theme,
+          );
+          styles.add(_paragraph(tester, 'Projects').text.style);
+        }
+
+        expect(styles.last, styles.first);
+      }
+    });
+
+    testWidgets('an AppBarTheme above the bar applies as in the one-line bar',
+        (tester) async {
+      const shape = StadiumBorder();
+      final looks = <(double, double, SystemUiOverlayStyle, ShapeBorder?)>[];
+      for (final wraps in [false, true]) {
+        await tester.pumpWidget(
+          _app(
+            AppBarTheme(
+              data: const AppBarThemeData(
+                titleSpacing: CoreSpacing.space6,
+                leadingWidth: CoreSpacing.space16,
+                systemOverlayStyle: SystemUiOverlayStyle.light,
+                shape: shape,
+              ),
+              child: Scaffold(
+                appBar: CoreAppBar(
+                  wrapTitle: wraps,
+                  titleText: 'Projects',
+                  leading: _back(),
+                ),
+              ),
+            ),
+          ),
+        );
+        looks.add((
+          tester.getSize(find.byKey(_backKey)).width,
+          _title(tester, 'Projects').left,
+          _overlayStyle(tester),
+          _surface(tester, _colors.pageBackground).shape,
+        ));
+      }
+
+      expect(looks.last, looks.first);
+      expect(looks.last, (64, 64 + 24, SystemUiOverlayStyle.light, shape));
+    });
+
+    testWidgets('the material shadow stays when content scrolls under the bar',
+        (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            appBar: const CoreAppBar(
+              wrapTitle: true,
+              titleText: 'Projects',
+              elevation: CoreAppBarElevation.material,
+            ),
+            body: ListView(
+              key: _bodyKey,
+              children: const [SizedBox(height: 3000)],
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.byKey(_bodyKey), const Offset(0, -300));
+      await tester.pumpAndSettle();
+
+      expect(_surface(tester, _colors.pageBackground).elevation, 2);
+    });
+
     testWidgets('the status bar style follows the bar colour', (tester) async {
       final themed = _theme.copyWith(
         appBarTheme: const AppBarTheme(
@@ -1169,6 +1251,33 @@ void main() {
         expect(pill.left, 16);
         expect(title.right, lessThanOrEqualTo(back.left - 8));
       }
+    });
+
+    testWidgets('right-to-left text is read as back, then title, then pill',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+
+      for (final width in [412.0, 200.0]) {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        // A right-to-left locale sets the reading direction on a semantics
+        // node above the page, as here.
+        await tester.pumpWidget(
+          _app(
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              textDirection: TextDirection.rtl,
+              child: Scaffold(appBar: _previewBar(title: _twoLineTitle)),
+            ),
+            direction: TextDirection.rtl,
+          ),
+        );
+
+        expect(_readingOrder(tester), ['Back', _twoLineTitle, 'Draft']);
+      }
+      semantics.dispose();
     });
   });
 }

@@ -13,8 +13,8 @@ import 'title_and_actions_layout.dart';
 ///
 /// Material's app bar lays its content out at a fixed toolbar height, so this
 /// one lays it out itself, at least [height] tall, and copies the rest: the
-/// status-bar style, the icon colour, the elevation and the title's
-/// semantics.
+/// status-bar style, the icon colour, the elevation, the shape, the title's
+/// base text style and its semantics.
 class WrappingAppBar extends StatelessWidget {
   /// The title, wrapped onto as many lines as it needs.
   final String? titleText;
@@ -60,9 +60,10 @@ class WrappingAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appBarTheme = AppBarTheme.of(context);
     final colors = theme.coreColors;
     final spacing = titleSpacing ??
-        theme.appBarTheme.titleSpacing ??
+        appBarTheme.titleSpacing ??
         NavigationToolbar.kMiddleSpacing;
     final outer = outerPadding.resolve(Directionality.of(context));
     // A wrapped title keeps 8 dp of the bar above and below it, counting the
@@ -76,13 +77,14 @@ class WrappingAppBar extends StatelessWidget {
     return Semantics(
       container: true,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: theme.appBarTheme.systemOverlayStyle ??
+        value: appBarTheme.systemOverlayStyle ??
             _overlayStyle(theme, colors.transparent),
         child: Material(
           color: barColor,
           elevation: elevation,
           shadowColor: shadowColor,
           surfaceTintColor: colors.transparent,
+          shape: appBarTheme.shape,
           child: Semantics(
             explicitChildNodes: true,
             child: SafeArea(
@@ -99,7 +101,7 @@ class WrappingAppBar extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: height),
                     child: TitleAndActionsLayout(
-                      titleRow: _titleRow(theme, spacing, titleInsets),
+                      titleRow: _titleRow(theme, appBarTheme, spacing, titleInsets),
                       // Wrap, not Row: an action gets at most the bar's width,
                       // so a wide pill at large text cannot overflow it.
                       actions: Wrap(
@@ -124,14 +126,19 @@ class WrappingAppBar extends StatelessWidget {
     );
   }
 
-  Widget _titleRow(ThemeData theme, double spacing, EdgeInsets titleInsets) {
+  Widget _titleRow(
+    ThemeData theme,
+    AppBarThemeData appBarTheme,
+    double spacing,
+    EdgeInsets titleInsets,
+  ) {
     final leading = this.leading;
     final titleText = this.titleText;
     return Row(
       children: [
         if (leading != null)
           SizedBox(
-            width: theme.appBarTheme.leadingWidth ?? kToolbarHeight,
+            width: appBarTheme.leadingWidth ?? kToolbarHeight,
             height: height,
             child: leading is IconButton ? Center(child: leading) : leading,
           ),
@@ -147,10 +154,17 @@ class WrappingAppBar extends StatelessWidget {
                       TargetPlatform.iOS || TargetPlatform.macOS => null,
                       _ => true,
                     },
-                    child: Text(
-                      titleText,
-                      style: theme.coreTypography.titleMediumSemiBold
-                          .copyWith(color: theme.coreColors.textHeadline),
+                    // The Material above sets bodyMedium, which would add its
+                    // letter spacing to the title.
+                    child: DefaultTextStyle(
+                      style: appBarTheme.titleTextStyle ??
+                          theme.textTheme.titleLarge ??
+                          const TextStyle(),
+                      child: Text(
+                        titleText,
+                        style: theme.coreTypography.titleMediumSemiBold
+                            .copyWith(color: theme.coreColors.textHeadline),
+                      ),
                     ),
                   ),
                 ),

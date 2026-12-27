@@ -233,7 +233,9 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// mode and [Scaffold] gives the bar the height it needs. It takes
   /// [titleText] only, and no [title], [centerTitle] or [implyLeading].
   /// It also adds no end-drawer button for a [Scaffold.endDrawer], and does
-  /// not read the theme's `actionsPadding` or `actionsIconTheme`.
+  /// not read the theme's `actionsPadding` or `actionsIconTheme`. With
+  /// [CoreAppBarElevation.material] it keeps its shadow when content scrolls
+  /// under it, where the one-line bar drops it.
   final bool wrapTitle;
 
   /// The widget shown before the title, typically a close or back icon.
