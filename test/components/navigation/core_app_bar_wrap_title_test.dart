@@ -294,6 +294,85 @@ void main() {
       expect(_drawsEveryLine(tester, _twoLineTitle), isTrue);
     });
 
+    testWidgets('a broken word with no actions adds no space under the title',
+        (tester) async {
+      final word = 'Kitchenextensionandloftconversion' * 2;
+      await _pumpBar(
+        tester,
+        CoreAppBar(wrapTitle: true, titleText: word),
+        width: 320,
+      );
+
+      expect(
+        _bar(tester).height,
+        _title(tester, word).height + CoreSpacing.space4,
+      );
+    });
+
+    testWidgets('an action taller than the title makes the bar grow',
+        (tester) async {
+      await _pumpBar(
+        tester,
+        const CoreAppBar(
+          wrapTitle: true,
+          titleText: 'Projects',
+          actions: [
+            SizedBox(key: _searchKey, width: 48, height: 80),
+          ],
+        ),
+      );
+
+      expect(_bar(tester).height, 80);
+      expect(tester.getRect(find.byKey(_searchKey)).top, _bar(tester).top);
+    });
+
+    testWidgets('a tall bar shares its spare height above and below a stack',
+        (tester) async {
+      await _pumpBar(
+        tester,
+        CoreAppBar(
+          wrapTitle: true,
+          titleText: _twoLineTitle,
+          height: 240,
+          actions: [_pill('Sent April 22, 2025')],
+        ),
+        width: 200,
+      );
+      final title = _title(tester, _twoLineTitle);
+      final pill = tester.getRect(find.byKey(_pillKey));
+      final above = title.top - _bar(tester).top;
+
+      expect(_bar(tester).height, 240);
+      expect(pill.top, title.bottom + 8);
+      expect(above, greaterThan(8));
+      expect(_bar(tester).bottom - pill.bottom, above);
+    });
+
+    testWidgets('actions on two lines keep to the end and centre on their line',
+        (tester) async {
+      await _pumpBar(
+        tester,
+        const CoreAppBar(
+          wrapTitle: true,
+          titleText: 'Projects',
+          actions: [
+            SizedBox(key: _searchKey, width: 100, height: 48),
+            SizedBox(key: _moreKey, width: 100, height: 20),
+            SizedBox(key: _pillKey, width: 250, height: 20),
+          ],
+        ),
+        width: 320,
+      );
+      final first = tester.getRect(find.byKey(_searchKey));
+      final second = tester.getRect(find.byKey(_moreKey));
+      final third = tester.getRect(find.byKey(_pillKey));
+
+      expect(second.center.dy, first.center.dy);
+      expect(second.right, 320);
+      expect(third.top, greaterThanOrEqualTo(first.bottom));
+      expect(third.right, 320);
+    });
+
     testWidgets('the title starts where the one-line bar starts it',
         (tester) async {
       final themed = _theme.copyWith(
@@ -434,6 +513,26 @@ void main() {
         sizes.add(tester.getSize(find.byKey(_backKey)));
       }
 
+      expect(sizes.last, sizes.first);
+    });
+
+    testWidgets('a leading that fills its slot is as in the one-line bar',
+        (tester) async {
+      final sizes = <Size>[];
+      for (final wraps in [false, true]) {
+        await _pumpBar(
+          tester,
+          CoreAppBar(
+            wrapTitle: wraps,
+            titleText: 'Projects',
+            height: CoreSpacing.space16,
+            leading: Container(key: _backKey, color: _colors.lineOrange),
+          ),
+        );
+        sizes.add(tester.getSize(find.byKey(_backKey)));
+      }
+
+      expect(sizes.last, const Size(56, CoreSpacing.space16));
       expect(sizes.last, sizes.first);
     });
 
@@ -581,6 +680,34 @@ void main() {
       expect(_bar(tester).height, 24 + 64);
       expect(_title(tester, _shortTitle).top, greaterThanOrEqualTo(24 + 8));
       expect(tester.getTopLeft(find.byKey(_bodyKey)).dy, 24 + 64);
+    });
+
+    testWidgets('a bottom inset adds nothing under the bar', (tester) async {
+      tester.view.physicalSize = const Size(412, 900);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _app(Column(children: [_previewBar()])),
+      );
+
+      expect(_bar(tester).height, 64);
+    });
+
+    testWidgets('the narrowest width makes room for a wide action',
+        (tester) async {
+      await _pumpBar(
+        tester,
+        const CoreAppBar(
+          wrapTitle: true,
+          titleText: 'Projects',
+          actions: [SizedBox(width: 200, height: 48)],
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(find.byType(CoreAppBar));
+
+      expect(box.getMinIntrinsicWidth(double.infinity), 200);
     });
 
     testWidgets(
@@ -897,6 +1024,42 @@ void main() {
       }
     });
 
+    testWidgets('a themed IconButton looks and presses as in the one-line bar',
+        (tester) async {
+      final themed = _theme.copyWith(
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            foregroundColor: _colors.lineOrange,
+            shape: const BeveledRectangleBorder(),
+          ),
+        ),
+      );
+      final looks = <(Color?, OutlinedBorder?)>[];
+      for (final wraps in [false, true]) {
+        await _pumpBar(
+          tester,
+          CoreAppBar(
+            wrapTitle: wraps,
+            titleText: 'Projects',
+            leading: IconButton(
+              key: _backKey,
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () {},
+            ),
+          ),
+          theme: themed,
+        );
+        final style = IconButtonTheme.of(tester.element(find.byKey(_backKey)))
+            .style as ButtonStyle;
+        final overlay = style.overlayColor as WidgetStateProperty<Color?>;
+        final shape = style.shape as WidgetStateProperty<OutlinedBorder?>;
+        looks.add((overlay.resolve({WidgetState.pressed}), shape.resolve({})));
+      }
+
+      expect(looks.last, looks.first);
+      expect(looks.last.$2, const BeveledRectangleBorder());
+    });
+
     testWidgets('the status bar style follows the bar colour', (tester) async {
       final themed = _theme.copyWith(
         appBarTheme: const AppBarTheme(
@@ -947,6 +1110,10 @@ void main() {
         }
 
         expect(surfaces.last.elevation, surfaces.first.elevation);
+        expect(
+          surfaces.last.surfaceTintColor,
+          surfaces.first.surfaceTintColor,
+        );
         if (elevation == CoreAppBarElevation.material) {
           expect(surfaces.last.shadowColor, surfaces.first.shadowColor);
         }
