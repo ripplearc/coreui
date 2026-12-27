@@ -6,17 +6,23 @@ It is its own part of the design library (**Calculator Unit Switch**), not a for
 
 ## Usage
 
-`CoreUnitSwitch` is controlled: a tap reports the unit, and the check moves once the parent passes the new `selectedIndex`.
+`CoreUnitSwitch` is controlled: a tap reports the unit, and the check moves once the parent passes the new `selectedIndex`. Place it beside the result title with `CoreDisplayArea.labelTrailing`.
 
 ```dart
-CoreUnitSwitch(
-  semanticsLabel: 'Show the answer in',
-  units: const [
-    CoreUnitOption(label: '80ft³', semanticsLabel: '80 cubic feet'),
-    CoreUnitOption(label: '2.96yd³', semanticsLabel: '2.96 cubic yards'),
-  ],
-  selectedIndex: 1,
-  onChanged: (index) => bloc.add(UnitPicked(index)),
+CoreDisplayArea(
+  closeSemanticLabel: l10n.closeButton,
+  historyPlaceholder: l10n.historyPlaceholder,
+  label: 'Volume',
+  value: '2.96yd³',
+  labelTrailing: CoreUnitSwitch(
+    semanticsLabel: 'Show the answer in',
+    units: const [
+      CoreUnitOption(label: '80ft³', semanticsLabel: '80 cubic feet'),
+      CoreUnitOption(label: '2.96yd³', semanticsLabel: '2.96 cubic yards'),
+    ],
+    selectedIndex: 1,
+    onChanged: (index) => bloc.add(UnitPicked(index)),
+  ),
 )
 ```
 
