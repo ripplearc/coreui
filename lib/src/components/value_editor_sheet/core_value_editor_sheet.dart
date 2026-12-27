@@ -121,6 +121,9 @@ typedef SizeEntryBottomSheet = CoreValueEditorSheet;
 ///   [showSingleValue]. [onSaved] is an additional notification on the way
 ///   past, for a sheet embedded outside a modal route.
 ///
+/// [validator] refuses one field at a time, [rowValidator] the row for what
+/// its fields say together.
+///
 /// A commit can wait for the app's answer through [onSubmit] or
 /// [onSubmitValue] before the sheet closes.
 ///
@@ -182,6 +185,7 @@ class CoreValueEditorSheet extends StatefulWidget {
     this.keyboardSemantics = CoreKeyboardSemantics.english,
     this.keyboardLabels = CoreKeyboardLabels.english,
     this.validator,
+    this.rowValidator,
     this.onSubmit,
     this.nameLabel,
     this.initialName,
@@ -248,6 +252,7 @@ class CoreValueEditorSheet extends StatefulWidget {
         addSizeTitle = '',
         editSizeTitle = '',
         onSubmit = null,
+        rowValidator = null,
         isSingleValue = true;
 
   /// The initial size data to populate the form with if editing an existing
@@ -320,6 +325,24 @@ class CoreValueEditorSheet extends StatefulWidget {
   ///
   /// Runs against every field in multi-column mode.
   final String? Function(String value)? validator;
+
+  /// Multi-column mode: rejects the row for what its fields say together, such
+  /// as a size already in the list, when it returns a message for the values of
+  /// all fields, in order.
+  ///
+  /// It gets the same texts [validator] and the commit do. It is asked when the
+  /// user leaves a number field for another field, and on the commit once every
+  /// field passed [validator]. The message shows beneath the field the user
+  /// left, or the one last typed in on a commit, in the form of a [validator]
+  /// message.
+  ///
+  /// A commit with the message showing keeps the sheet open, asks [onSubmit]
+  /// nothing and moves focus to that field; the next digit, unit or control key
+  /// in any number field clears it. On leaving a field the values may not be
+  /// finished, so it should return `null` for values it cannot read. One that
+  /// throws shows no message, keeps the sheet open on a commit, and its error
+  /// goes to [FlutterError.reportError]. An empty message counts as none.
+  final String? Function(List<String> values)? rowValidator;
 
   /// Called with the committed value and unit in single-value mode, just
   /// before the sheet pops, and so only once [onSubmitValue], when set, has
@@ -404,6 +427,7 @@ class CoreValueEditorSheet extends StatefulWidget {
     CoreKeyboardSemantics keyboardSemantics = CoreKeyboardSemantics.english,
     CoreKeyboardLabels keyboardLabels = CoreKeyboardLabels.english,
     String? Function(String value)? validator,
+    String? Function(List<String> values)? rowValidator,
     CoreSizeEntrySubmit? onSubmit,
     String? nameLabel,
     String? initialName,
@@ -425,6 +449,7 @@ class CoreValueEditorSheet extends StatefulWidget {
         keyboardSemantics: keyboardSemantics,
         keyboardLabels: keyboardLabels,
         validator: validator,
+        rowValidator: rowValidator,
         onSubmit: onSubmit,
         nameLabel: nameLabel,
         initialName: initialName,
@@ -503,6 +528,8 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
   late List<FocusNode> _focusNodes;
   late List<String?> _errors;
   int _activeIndex = 0;
+  String? _rowError;
+  int _rowErrorIndex = 0;
   late GroupNameType _unitGroupName;
   late List<FunctionGroup> _unitGroups;
   String? _selectedUnit;
@@ -562,6 +589,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
       setState(() {
         _nameHasFocus = node.hasFocus;
       });
+      if (node.hasFocus) _checkRowOnLeaving(_activeIndex);
     });
     _nameController = controller;
     _nameFocusNode = node;
@@ -591,12 +619,38 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     final node = FocusNode();
     node.addListener(() {
       if (node.hasFocus) {
+        final previousIndex = _activeIndex;
         setState(() {
           _activeIndex = index;
         });
+        if (previousIndex != index) _checkRowOnLeaving(previousIndex);
       }
     });
     return node;
+  }
+
+  List<String> get _values =>
+      [for (final controller in _controllers) controller.text];
+
+  String? _rowMessage() {
+    final message = widget.rowValidator?.call(_values);
+    return message == null || message.isEmpty ? null : message;
+  }
+
+  void _checkRowOnLeaving(int index) {
+    if (_isSubmitting || _rowError != null) return;
+    final String? error;
+    try {
+      error = _rowMessage();
+    } catch (exception, stack) {
+      _reportAppError(exception, stack, 'while CoreValueEditorSheet validated');
+      return;
+    }
+    if (error == null) return;
+    setState(() {
+      _rowError = error;
+      _rowErrorIndex = index;
+    });
   }
 
   // The field lists are sized from titles, so a rebuild that changes their
@@ -659,6 +713,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     }
     // List.filled is fixed-length, so it is replaced rather than resized.
     _errors = List.filled(length, null);
+    _rowError = null;
     _activeIndex = _activeIndex.clamp(0, length == 0 ? 0 : length - 1);
   }
 
@@ -680,9 +735,10 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     final hasFieldError = _activeIndex >= 0 &&
         _activeIndex < _errors.length &&
         _errors[_activeIndex] != null;
-    if (!hadSubmitError && !hasFieldError) return;
+    if (!hadSubmitError && !hasFieldError && _rowError == null) return;
     setState(() {
       _submitError = null;
+      _rowError = null;
       if (hasFieldError) _errors[_activeIndex] = null;
     });
   }
@@ -753,6 +809,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     final nameController = _nameController;
     final String? nameError;
     final List<String?> errors;
+    final String? rowError;
     try {
       nameError = nameController == null
           ? null
@@ -761,6 +818,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
         for (final controller in _controllers)
           validator == null ? null : validator(controller.text),
       ];
+      rowError = errors.any((error) => error != null) ? null : _rowMessage();
     } catch (exception, stack) {
       _reportAppError(exception, stack, 'while CoreValueEditorSheet validated');
       return false;
@@ -768,12 +826,18 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     setState(() {
       _nameError = nameError;
       _errors = errors;
+      // A message that already shows stays under its field, also when the user
+      // presses the commit key from another one.
+      if (_rowError == null) _rowErrorIndex = _activeIndex;
+      _rowError = rowError;
     });
     if (nameError != null) {
       _nameFocusNode?.requestFocus();
       return false;
     }
-    final firstError = errors.indexWhere((error) => error != null);
+    final firstError = rowError != null
+        ? _rowErrorIndex
+        : errors.indexWhere((error) => error != null);
     if (firstError == -1) return true;
     _focusNodes[firstError].requestFocus();
     return false;
@@ -796,7 +860,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     }
 
     final result = SizeEntryResult(
-      values: _controllers.map((c) => c.text).toList(),
+      values: _values,
       intent: widget.initialData == null
           ? SizeOperationIntent.add
           : SizeOperationIntent.edit,
@@ -846,7 +910,8 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
   }
 
   Widget _buildTextField(int index) {
-    final error = _errors[index];
+    final error =
+        _errors[index] ?? (index == _rowErrorIndex ? _rowError : null);
     return CoreTextField(
       label: '${widget.titles[index]}*',
       controller: _controllers[index],

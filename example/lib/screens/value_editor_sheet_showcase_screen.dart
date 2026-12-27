@@ -44,6 +44,9 @@ class _ValueEditorSheetShowcaseScreenState
         values: ['47.24in', '94.49in'],
       ),
       initialIndex: 0,
+      rowValidator: (values) => values.join(' x ') == '48Inch x 108Inch'
+          ? '48Inch x 108Inch is already in the list.'
+          : null,
       onSubmit: _storeRefusesAZeroSideAfterASecond,
       keyboardSemantics: showcaseKeyboardSemantics,
       keyboardLabels: showcaseKeyboardLabels,
