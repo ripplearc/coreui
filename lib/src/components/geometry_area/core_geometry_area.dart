@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../../ripplearc_coreui.dart';
+import '../drawn_text_style.dart';
 
 part 'parts/attachments_section.dart';
 part 'parts/dimension_card.dart';
