@@ -214,7 +214,7 @@ class CoreAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Convenience title rendered in `textHeadline`: `titleLargeSemiBold` when
   /// [leading] is set or [implyLeading] is true, `titleMediumSemiBold`
-  /// otherwise.
+  /// otherwise. With [wrapTitle] the style is always `titleMediumSemiBold`.
   ///
   /// Mutually exclusive with [title]; supply the widget form when you need
   /// control over styling or layout.
