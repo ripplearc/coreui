@@ -1132,6 +1132,45 @@ void main() {
       expect(sheetRect(tester).bottom, phone.height);
     });
 
+    testWidgets('topGap holds in a nested navigator above a bottom bar',
+        (WidgetTester tester) async {
+      const barHeight = 80.0;
+      tester.view.physicalSize = phone;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 30);
+      tester.view.viewPadding = const FakeViewPadding(top: 30);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: Scaffold(
+            bottomNavigationBar: const SizedBox(height: barHeight),
+            body: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (context) => Center(
+                  child: TextButton(
+                    onPressed: () => CoreQuickSheet.show<void>(
+                      context: context,
+                      topGap: 44,
+                      child: const SingleChildScrollView(
+                        child: SizedBox(height: 2000),
+                      ),
+                    ),
+                    child: const Text('Open Sheet'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+
+      expect(sheetRect(tester).top, 44);
+      expect(sheetRect(tester).bottom, phone.height - barHeight);
+    });
+
     testWidgets(
         'a short sheet with topGap is as tall as its handle and content',
         (WidgetTester tester) async {

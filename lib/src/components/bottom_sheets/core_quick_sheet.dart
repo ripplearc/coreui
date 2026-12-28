@@ -148,7 +148,7 @@ class _CoreQuickSheetContent extends StatelessWidget {
   final double? topGap;
   final bool enableHandleSwipe;
 
-  double _maxHeight(BuildContext context, double bottomInset) {
+  double _maxHeight(BuildContext context, double availableHeight) {
     final screenHeight = MediaQuery.of(context).size.height;
     final topGap = this.topGap;
     if (topGap == null) return screenHeight * CoreQuickSheet._maxHeightRatio;
@@ -156,8 +156,7 @@ class _CoreQuickSheetContent extends StatelessWidget {
     // MediaQuery, so the status bar height is read from the view.
     final statusBarHeight =
         MediaQueryData.fromView(View.of(context)).viewPadding.top;
-    final heightUnderGap =
-        screenHeight - max(topGap, statusBarHeight) - bottomInset;
+    final heightUnderGap = availableHeight - max(topGap, statusBarHeight);
     return max(heightUnderGap, CoreDragHandle.height);
   }
 
@@ -186,16 +185,19 @@ class _CoreQuickSheetContent extends StatelessWidget {
       ),
     );
 
+    final sheet = content;
     content = isFixedHeight
         ? SizedBox(
             height: screenHeight * fixedHeightRatio - bottomInset,
             child: content,
           )
-        : ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: _maxHeight(context, bottomInset),
+        : LayoutBuilder(
+            builder: (context, constraints) => ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: _maxHeight(context, constraints.maxHeight),
+              ),
+              child: sheet,
             ),
-            child: content,
           );
 
     if (useSafeArea) {
