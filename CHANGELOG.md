@@ -12,6 +12,9 @@
 - **CoreDocumentRow**: the rows of the Preview price list, with one constructor per type: `summary`, `category`, `line`, `subtotal` and `markup`. An amount is always one line and is never cut (CA-1628)
 - **CoreEstimateTotalBar**: the total at the bottom of an estimate, with an optional `note` line and slots for `actions` and `trailing`. `CoreEstimateTotalBar.documentPreview` is the total at the end of a document (CA-1615)
 - **CoreSelectButton**: `fullWidth` gives every tab the same width across the space given. `groupSemanticsLabel` makes the tabs one radio group for a screen reader, and `positionSemanticsLabelBuilder` translates "1 of 3". Without them nothing changes (CA-1617)
+- **CoreAppBar.wrapTitle**: `titleText` wraps onto as many lines as it needs and the bar grows to fit it. The actions move under the title when its longest word does not fit beside them. Off by default (CA-1618)
+- **CoreStatusBadgeVariant.info**: a blue badge for a sent status, with the size and shape of the neutral one (CA-1616)
+- **CoreQuickSheet.show**: `enableHandleSwipe` lets a swipe down on the handle ask a `PopScope` before the sheet closes; it needs `enableDrag: false`. `topGap` stops a tall sheet this far below the top of the screen, in place of the 90% cap. Both are off by default (CA-1317)
 
 ### ⚠️ Changes to check when you update
 
@@ -19,6 +22,7 @@
 - **CoreUnderlineTextField** with `labelTrailing`: the tag sits 8 dp after the label (4 before). At the regular and compact sizes the underline sits 8 dp under the value (4 before), so the field is 4 dp taller. The `large` size keeps its height, and so does a field without `labelTrailing` (CA-1432)
 - **CoreGeometryArea**: the dimensions header is 48 dp high (32 before), and so are a table header with "Add size" and the attachments title row with "View all". A row builder that returns a blank screen reader label for the pencil or the trash fails an assert (CA-1434)
 - **CoreInlineErrorRow**: an empty or blank `actionLabel` fails an assert (CA-1510)
+- **CoreEstimateSummaryCard** with an `extraCharge`: the charge row has no 24 dp minimum height, so the card is 144 dp high (150 before). A long charge label wraps instead of ending in "…" (CA-1379)
 
 ### 🔧 Fixes
 
@@ -30,7 +34,8 @@
 - **CoreInputChip**: the chip is 48 dp high in a parent with room to grow, where it took the parent's height before (CA-1432)
 - **CoreCheckRowItem**: a blank `subtitle` counts as none; it drew an empty second line before (CA-1508)
 - **CoreInlineErrorRow**: disabling the action while a finger holds it no longer throws (CA-1510)
-- **Text with no `Material` above it**: `CoreInlineErrorRow`, `CoreInputChip`, `CoreDatePicker`, `CoreGeometryArea` and `CoreKeyboard` no longer draw Flutter's yellow underline (CA-1432, CA-1434, CA-1510)
+- **CoreStatusBadge**: the label keeps the same letter spacing wherever the badge sits; before, it took the spacing of the text around it, such as an app bar title (CA-1616)
+- **Text with no `Material` above it**: `CoreInlineErrorRow`, `CoreInputChip`, `CoreDatePicker`, `CoreGeometryArea`, `CoreKeyboard`, `CoreEstimateSummaryCard` and `CoreStatusBadge` no longer draw Flutter's yellow underline (CA-1379, CA-1432, CA-1434, CA-1510, CA-1616)
 
 ### 📝 Docs
 
@@ -39,7 +44,7 @@
 ### 🧪 Tests
 
 - New and updated widget tests, accessibility tests and goldens for the parts above. `setupA11yTest` runs on a real 375 x 667 dp phone view, so a small tap target near the edge no longer passes unchecked (CA-1434)
-- See #310 to #313, #315 to #317, #319, #320, #322, #327 to #330, #332 to #334, #338, #339 and #341
+- See #310 to #313, #315 to #317, #319, #320, #322, #327 to #330, #332 to #334, #337 to #339, #341, #343, #344 and #346
 
 ## [0.122.0] - One flat drag handle on the sheets and the keypad, and two fixes
 

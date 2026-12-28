@@ -6,7 +6,7 @@ The drag handle at the top of a sheet or of the calculator keypad. The coreui sh
 - 8 dp above and 8 dp below the bar (`CoreSpacing.space2`), so the handle row is 20 dp high (`CoreDragHandle.height`).
 - Focused: a 3 dp `outlineFocus` ring 5 dp outside the bar, the same width and gap as `CoreButton`.
 
-`CoreQuickSheet`, `SingleItemSelector`, `CoreFunctionKeyBottomSheet`, `CoreValueEditorSheet` and `CoreKeyboard` draw it. A sheet built on `CoreQuickSheet` already draws it.
+`CoreQuickSheet`, `SingleItemSelector`, `CoreFunctionKeyBottomSheet`, `CoreValueEditorSheet` and `CoreKeyboard` draw it. A sheet built on `CoreQuickSheet` already draws it. With `enableHandleSwipe: true`, `CoreQuickSheet` also puts it in a full-width `CoreDragHandleArea`, and a swipe down there asks the sheet to close through `Navigator.maybePop`.
 
 ## Usage
 
@@ -58,7 +58,7 @@ The top 48 dp of the child, 48 dp wide and centred, then takes the handle's tap 
 | `child` | `Widget` | Yes | — | The handle and the content under it. |
 | `onTap` | `VoidCallback?` | No | `null` | A tap in the area that the content does not take. |
 | `onVerticalDragStart` / `onVerticalDragUpdate` / `onVerticalDragEnd` | drag callbacks | No | `null` | A vertical drag that starts in the area. |
-| `tapAreaWidth` | `double` | No | `48` | The width of the area, centred. `double.infinity` takes the full width, as on the keypad. |
+| `tapAreaWidth` | `double` | No | `48` | The width of the area, centred. `double.infinity` takes the full width, as on the keypad and for `CoreQuickSheet`'s handle swipe. |
 
 ## Accessibility
 

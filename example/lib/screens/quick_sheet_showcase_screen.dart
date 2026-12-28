@@ -14,44 +14,51 @@ class QuickSheetShowcaseScreen extends StatelessWidget {
         title: const Text('CoreQuickSheet Examples'),
       ),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ElevatedButton(
-              onPressed: () => _showBasicSheet(context),
-              child: const Text('Basic Bottom Sheet'),
-            ),
-            const SizedBox(height: CoreSpacing.space4),
-            ElevatedButton(
-              onPressed: () => _showListSheet(context),
-              child: const Text('List Bottom Sheet'),
-            ),
-            const SizedBox(height: CoreSpacing.space4),
-            ElevatedButton(
-              onPressed: () => _showFormSheet(context),
-              child: const Text('Form Bottom Sheet'),
-            ),
-            const SizedBox(height: CoreSpacing.space4),
-            ElevatedButton(
-              onPressed: () => _showCustomColorSheet(context),
-              child: const Text('Custom Background Sheet'),
-            ),
-            const SizedBox(height: CoreSpacing.space4),
-            ElevatedButton(
-              onPressed: () => _showNonDismissibleSheet(context),
-              child: const Text('Non-Dismissible Sheet'),
-            ),
-            const SizedBox(height: CoreSpacing.space4),
-            ElevatedButton(
-              onPressed: () => _showSafeAreaSheet(context),
-              child: const Text('Safe Area Sheet'),
-            ),
-            const SizedBox(height: CoreSpacing.space4),
-            ElevatedButton(
-              onPressed: () => _showFixedHeightSheet(context),
-              child: const Text('Fixed Height Sheet'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ElevatedButton(
+                onPressed: () => _showBasicSheet(context),
+                child: const Text('Basic Bottom Sheet'),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              ElevatedButton(
+                onPressed: () => _showListSheet(context),
+                child: const Text('List Bottom Sheet'),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              ElevatedButton(
+                onPressed: () => _showFormSheet(context),
+                child: const Text('Form Bottom Sheet'),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              ElevatedButton(
+                onPressed: () => _showCustomColorSheet(context),
+                child: const Text('Custom Background Sheet'),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              ElevatedButton(
+                onPressed: () => _showNonDismissibleSheet(context),
+                child: const Text('Non-Dismissible Sheet'),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              ElevatedButton(
+                onPressed: () => _showSafeAreaSheet(context),
+                child: const Text('Safe Area Sheet'),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              ElevatedButton(
+                onPressed: () => _showFixedHeightSheet(context),
+                child: const Text('Fixed Height Sheet'),
+              ),
+              const SizedBox(height: CoreSpacing.space4),
+              ElevatedButton(
+                onPressed: () => _showAskBeforeClosingSheet(context),
+                child: const Text('Ask Before Closing Sheet'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -309,6 +316,94 @@ class QuickSheetShowcaseScreen extends StatelessWidget {
       fixedHeightRatio: 0.64,
       useSafeArea: true,
       child: const _FixedHeightDemo(),
+    );
+  }
+
+  void _showAskBeforeClosingSheet(BuildContext context) {
+    CoreQuickSheet.show(
+      context: context,
+      enableDrag: false,
+      enableHandleSwipe: true,
+      topGap: 44,
+      useSafeArea: true,
+      child: const _AskBeforeClosingDemo(),
+    );
+  }
+}
+
+class _AskBeforeClosingDemo extends StatefulWidget {
+  const _AskBeforeClosingDemo();
+
+  @override
+  State<_AskBeforeClosingDemo> createState() => _AskBeforeClosingDemoState();
+}
+
+class _AskBeforeClosingDemoState extends State<_AskBeforeClosingDemo> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _askToDiscard() async {
+    final isDiscarded = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard this line?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
+        ],
+      ),
+    );
+    if (isDiscarded == true && mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = Theme.of(context).extension<AppTypographyExtension>();
+
+    final form = Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(CoreSpacing.space6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Type a name, then swipe the handle down.',
+              style: typography?.bodyLargeMedium,
+            ),
+            const SizedBox(height: CoreSpacing.space4),
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return ValueListenableBuilder(
+      valueListenable: _name,
+      builder: (context, name, _) => PopScope(
+        canPop: name.text.trim().isEmpty,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _askToDiscard();
+        },
+        child: form,
+      ),
     );
   }
 }
