@@ -82,7 +82,7 @@ void main() {
       expect(tester.getSize(find.byKey(cardKey)).height, 125);
     });
 
-    testWidgets('shows the extra charge in a 24 px row under the amount',
+    testWidgets('shows the extra charge in its own row under the amount',
         (tester) async {
       await pump(
         tester,
@@ -97,12 +97,151 @@ void main() {
 
       expect(find.text('incl. delivery'), findsOneWidget);
       expect(find.text(r'+$85.00'), findsOneWidget);
-      expect(tester.getSize(find.byKey(cardKey)).height, 125 + 1 + 24);
+      expect(tester.getSize(find.byKey(cardKey)).height, 125 + 1 + 18);
       expect(
         tester.getTopLeft(find.text('incl. delivery')).dy,
         greaterThan(tester.getBottomLeft(find.text(r'$520.00')).dy),
       );
     });
+
+    testWidgets(
+        'with a charge is 144 dp, the divider 99 dp and the charge text 73 dp '
+        'from the top, as in the storyboard Verify frame', (tester) async {
+      await pump(
+        tester,
+        totalsCard(
+          extraCharge: const CoreEstimateSummaryCharge(
+            label: 'incl. 10% waste',
+            amount: r'+$15.60',
+          ),
+        ),
+        theme: CoreTheme.light(),
+      );
+
+      final cardTop = tester.getTopLeft(find.byKey(cardKey)).dy;
+      expect(tester.getSize(find.byKey(cardKey)).height, 144);
+      expect(tester.getTopLeft(find.byType(CoreDivider)).dy - cardTop, 99);
+      expect(
+        tester.getTopLeft(find.text('incl. 10% waste')).dy - cardTop,
+        73,
+      );
+      expect(
+        tester.getTopLeft(find.byType(CoreDivider)).dy -
+            tester.getBottomLeft(find.text('incl. 10% waste')).dy,
+        10,
+      );
+    });
+
+    for (final textScale in [0.8, 2.0]) {
+      testWidgets(
+          'at text size $textScale the charge text keeps 3 dp above it and '
+          '10 dp to the divider, and the totals row at least 24 dp',
+          (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+              child: SizedBox(
+                width: 372,
+                child: totalsCard(
+                  extraCharge: const CoreEstimateSummaryCharge(
+                    label: 'incl. delivery',
+                    amount: r'+$85.00',
+                  ),
+                ),
+              ),
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+
+        final chargeRect = tester.getRect(find.text('incl. delivery'));
+        final dividerRect = tester.getRect(find.byType(CoreDivider));
+        final cardBottom = tester.getBottomLeft(find.byKey(cardKey)).dy;
+        final titleRect = tester.getRect(find.text('Adds to this estimate'));
+        final amountRect = tester.getRect(find.text(r'$520.00'));
+        final amountSlotBottom = titleRect.bottom +
+            1 +
+            (amountRect.height > 40 ? amountRect.height : 40);
+        // Each row sits under the card's 1 dp gap; the charge row adds 2 dp.
+        expect(chargeRect.top - amountSlotBottom, 1 + 2);
+        expect(dividerRect.top - chargeRect.bottom, 1 + 9);
+        expect(
+          cardBottom - dividerRect.bottom,
+          greaterThanOrEqualTo(7 + 1 + 24 + 12),
+        );
+        expect(
+          chargeRect.height,
+          tester
+              .renderObject<RenderParagraph>(find.text('incl. delivery'))
+              .getMaxIntrinsicHeight(chargeRect.width),
+        );
+      });
+    }
+
+    testWidgets(
+        'a long charge label wraps onto a second line, with its amount on the '
+        'first, as in the storyboard Verify card', (tester) async {
+      const label =
+          'incl. delivery to the north site, a crane for two hours and a skip';
+      await pump(
+        tester,
+        totalsCard(
+          extraCharge: const CoreEstimateSummaryCharge(
+            label: label,
+            amount: r'+$85.00',
+          ),
+        ),
+        theme: CoreTheme.light(),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      final labelRect = tester.getRect(find.text(label));
+      final amountRect = tester.getRect(find.text(r'+$85.00'));
+      // So the test needs a wrap: on one line the label is wider than its room.
+      expect(
+        paragraph.getMaxIntrinsicWidth(double.infinity),
+        greaterThan(labelRect.width),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(labelRect.height, greaterThanOrEqualTo(2 * 16));
+      expect(amountRect.top, labelRect.top);
+      expect(tester.getTopRight(find.byKey(cardKey)).dx - amountRect.right, 15);
+    });
+
+    for (final textScale in [1.5, 2.0]) {
+      testWidgets(
+          'at text size $textScale "incl. 10% waste" wraps instead of being '
+          'cut, with its amount on the first line', (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+              child: SizedBox(
+                width: 372,
+                child: totalsCard(
+                  extraCharge: const CoreEstimateSummaryCharge(
+                    label: 'incl. 10% waste',
+                    amount: r'+$15.60',
+                  ),
+                ),
+              ),
+            ),
+            theme: CoreTheme.light(),
+          ),
+        );
+
+        final labelRect = tester.getRect(find.text('incl. 10% waste'));
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text('incl. 10% waste'))
+              .didExceedMaxLines,
+          isFalse,
+        );
+        expect(labelRect.height, greaterThanOrEqualTo(2 * 16 * textScale));
+        expect(tester.getTopLeft(find.text(r'+$15.60')).dy, labelRect.top);
+      });
+    }
 
     testWidgets('puts the new total at the right edge, inside the padding',
         (tester) async {
@@ -297,6 +436,53 @@ void main() {
           tester.widget<Text>(find.text('Bedroom 2')).style!.color,
           colors.textBody,
         );
+      });
+    }
+
+    for (final (name, card) in [
+      (
+        'totals card',
+        totalsCard(
+          extraCharge: const CoreEstimateSummaryCharge(
+            label: 'incl. 10% waste',
+            amount: r'+$15.60',
+          ),
+        ),
+      ),
+      ('empty card', emptyCard),
+    ]) {
+      testWidgets(
+          'with no Material above it, every text on the $name draws as it '
+          'does on a Scaffold, not in the fallback style', (tester) async {
+        final theme = CoreTheme.light();
+        Map<String, TextStyle> drawnStyles() => {
+              for (final text in tester.widgetList<RichText>(
+                find.descendant(
+                  of: find.byKey(cardKey),
+                  matching: find.byType(RichText),
+                ),
+              ))
+                text.text.toPlainText(): text.text.style!,
+            };
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Center(child: SizedBox(width: 372, child: card)),
+          ),
+        );
+        final withoutMaterial = drawnStyles();
+        await tester.pumpWidget(
+          buildTestApp(SizedBox(width: 372, child: card), theme: theme),
+        );
+        final onScaffold = drawnStyles();
+
+        expect(withoutMaterial, isNotEmpty);
+        expect(
+          withoutMaterial.values.map((style) => style.decorationStyle),
+          everyElement(isNot(TextDecorationStyle.double)),
+        );
+        expect(withoutMaterial, onScaffold);
       });
     }
   });
@@ -815,6 +1001,34 @@ void main() {
           );
         }
       }
+    });
+
+    testWidgets(
+        'a long charge label wraps whole under an ancestor DefaultTextStyle '
+        'with maxLines 1 and an ellipsis', (tester) async {
+      const label =
+          'incl. delivery to the north site, a crane for two hours and a skip';
+      await pump(
+        tester,
+        DefaultTextStyle.merge(
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          child: totalsCard(
+            extraCharge: const CoreEstimateSummaryCharge(
+              label: label,
+              amount: r'+$85.00',
+            ),
+          ),
+        ),
+        theme: CoreTheme.light(),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getSize(find.text(label)).height,
+        greaterThanOrEqualTo(2 * 16),
+      );
     });
 
     testWidgets(
