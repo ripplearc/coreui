@@ -61,8 +61,8 @@ text styles and the pressed fill follow the review of the Markup sheet's chip
 
 ## Grid spacing
 
-A one-line chip's box is 48 dp: 2 dp above and below the 44 dp pill. In a grid,
-At normal text size, 8 dp between columns and 4 dp between rows gives the
+A one-line chip's box is 48 dp: 2 dp above and below the 44 dp pill. In a grid
+at normal text size, 8 dp between columns and 4 dp between rows gives the
 storyboard's 8 dp between pills. Larger text fills the box, so the pills come
 closer. The 52 dp chip has no extra space, so its rows need 8 dp.
 

@@ -86,6 +86,8 @@ class _CoreChoiceChipState extends State<CoreChoiceChip> {
     super.initState();
     FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
     FocusManager.instance.addListener(_syncFocus);
+    // A new chip can take a node that already has focus.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncFocus());
   }
 
   @override

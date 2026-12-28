@@ -8,7 +8,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import 'package:ripplearc_coreui/src/components/chips/parts/word_fit.dart';
 
 import '../../load_fonts.dart';
-import '../../painted_pixels.dart';
+import '../../painted_pixels.dart' hide pixelAt;
 import '../../utils/pixel_reader.dart';
 import '../../utils/test_harness.dart';
 
@@ -1422,6 +1422,40 @@ void main() {
         }
       });
     }
+
+    testWidgets('a new chip that takes a focused node draws the ring', (
+      tester,
+    ) async {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(() => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic);
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      Widget chip(String label) => buildTestApp(
+            _cell(
+              CoreChoiceChip(
+                key: ValueKey(label),
+                label: label,
+                selected: false,
+                focusNode: node,
+                onTap: () {},
+              ),
+            ),
+            theme: _theme(),
+          );
+      await tester.pumpWidget(chip('20%'));
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(find.byKey(CoreChoiceChip.focusRingKey), findsOneWidget);
+
+      await tester.pumpWidget(chip('18%'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('18%'), findsOneWidget);
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(find.byKey(CoreChoiceChip.focusRingKey), findsOneWidget);
+    });
 
     testWidgets('disabling a focused chip drops the focus ring', (
       tester,
