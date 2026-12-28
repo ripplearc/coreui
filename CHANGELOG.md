@@ -15,9 +15,10 @@
 
 ### ⚠️ Changes to check when you update
 
-- **CoreButton**: a button with a `child` and no `label` or `semanticsLabel`, or with a blank one, fails an assert in debug builds. Pass a `semanticsLabel` (CA-1432)
+- **CoreButton**: a button with a `child` and no `label` or `semanticsLabel`, or with a blank one, fails an assert in debug builds. Pass a `semanticsLabel`. A blank `semanticsLabel` also fails an assert on a button with no `child` (CA-1432)
 - **CoreUnderlineTextField** with `labelTrailing`: the tag sits 8 dp after the label (4 before). At the regular and compact sizes the underline sits 8 dp under the value (4 before), so the field is 4 dp taller. The `large` size keeps its height, and so does a field without `labelTrailing` (CA-1432)
 - **CoreGeometryArea**: the dimensions header is 48 dp high (32 before), and so are a table header with "Add size" and the attachments title row with "View all". A row builder that returns a blank screen reader label for the pencil or the trash fails an assert (CA-1434)
+- **CoreInlineErrorRow**: an empty or blank `actionLabel` fails an assert (CA-1510)
 
 ### 🔧 Fixes
 
