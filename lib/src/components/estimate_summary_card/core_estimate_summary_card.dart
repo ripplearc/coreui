@@ -23,8 +23,9 @@ class CoreEstimateSummaryCharge {
 /// Figma "Estimate Change" (`66335:151611`), shared by the material, labor
 /// and equipment forms. Every string arrives formatted and localised, so the
 /// card never formats money. Its padding, radius and gaps are Figma's own
-/// measurements; none of them is a CoreSpacing step. The amount and the rows
-/// grow with the text size rather than clip.
+/// measurements, except the 2 dp top padding of the charge row, which comes
+/// from the storyboard; none of them is a CoreSpacing step. The amount and the
+/// rows grow with the text size rather than clip.
 ///
 /// The totals row stays on one line while both totals fit there at full
 /// size: the new total in at most half the row, and the " total … →" suffix
