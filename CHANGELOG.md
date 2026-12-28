@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.123.0] - Six new parts for the estimate screens, and fixes for presses, tap areas and large text
+
+### ✨ Features
+
+- **CoreTextLink**: the inline error row's "Try again" link made public, a text link with a 48 dp tap area, a focus ring and a disabled look (`onPressed: null`). An empty or blank `label` or `semanticsLabel` fails an assert. `CoreInlineErrorRow` uses it (CA-1510)
+- **CoreAlertNote**: a note box with no button. `CoreAlertNoteVariant.warning` is the orange note; `CoreAlertNoteVariant.info` is the light blue one with the info icon (CA-1510, CA-1626)
+- **CoreListRow.valueSubtitle**: a second line under the value, such as `$0.13/ft²`. A blank `value` or `subtitle` now counts as none (CA-1510)
+- **CoreOptionRow**: the library's Option row, a radio with a label and an optional description at the end, 54 dp high. A screen reader reads it as one radio button of a group (CA-1508)
+- **CoreProgressBar**: a thin bar, 4 dp high, that shows a search is running while the old results stay on screen. `semanticLabel` is required. It stands still when the platform asks for less motion (CA-1482)
+- **CoreDocumentRow**: the rows of the Preview price list, with one constructor per type: `summary`, `category`, `line`, `subtotal` and `markup`. An amount is always one line and is never cut (CA-1628)
+- **CoreEstimateTotalBar**: the total at the bottom of an estimate, with an optional `note` line and slots for `actions` and `trailing`. `CoreEstimateTotalBar.documentPreview` is the total at the end of a document (CA-1615)
+- **CoreSelectButton**: `fullWidth` gives every tab the same width across the space given. `groupSemanticsLabel` makes the tabs one radio group for a screen reader, and `positionSemanticsLabelBuilder` translates "1 of 3". Without them nothing changes (CA-1617)
+
+### ⚠️ Changes to check when you update
+
+- **CoreButton**: a button with a `child` and no `label` or `semanticsLabel`, or with a blank one, fails an assert in debug builds. Pass a `semanticsLabel`. A blank `semanticsLabel` also fails an assert on a button with no `child` (CA-1432)
+- **CoreUnderlineTextField** with `labelTrailing`: the tag sits 8 dp after the label (4 before). At the regular and compact sizes the underline sits 8 dp under the value (4 before), so the field is 4 dp taller. The `large` size keeps its height, and so does a field without `labelTrailing` (CA-1432)
+- **CoreGeometryArea**: the dimensions header is 48 dp high (32 before), and so are a table header with "Add size" and the attachments title row with "View all". A row builder that returns a blank screen reader label for the pencil or the trash fails an assert (CA-1434)
+- **CoreInlineErrorRow**: an empty or blank `actionLabel` fails an assert (CA-1510)
+
+### 🔧 Fixes
+
+- **CoreEstimateSummaryCard**: when the totals do not fit on one line, the name and the old total wrap and the new total goes on the line below. Before, the name was cut to one letter at text size 2.0 on a 320 dp phone (CA-1575)
+- **Press looks**: a press now shows on a bottom nav tab, a selected row of the preference option sheet, `CoreInputChip`, a selected day of the date picker, and the geometry area's header buttons, pencil, trash and size rows. `CoreBottomNavBar.tabInkLayerKey`, `CoreInputChip.fillKey` and `CoreDatePicker.dayInkLayerKey` find these layers in tests (CA-1432, CA-1434)
+- **Tap areas**: a bottom nav tab and a date picker day take a tap anywhere in their slot. "Expand", "View all" and "Add size" in the geometry area are 48 dp high (CA-1432, CA-1434)
+- **Keyboard and screen reader**: Tab reaches the × of `CoreInputChip` and the geometry area's header buttons, pencil and trash. A screen reader can pick a date picker day, change the month, and use "Expand" and "View all". The keypad's drag handle has a 48 dp screen reader area (CA-1432, CA-1434)
+- **Large text**: the bottom nav label shrinks to fit, down to 10 dp. The date picker's grid text stops growing at 1.3x, its month name wraps, and its dialog scrolls. The geometry area's Media and Document buttons stack when they do not fit, its dimension cards grow, and the keyboard's key labels fit their keys (CA-1432, CA-1434)
+- **CoreInputChip**: the chip is 48 dp high in a parent with room to grow, where it took the parent's height before (CA-1432)
+- **CoreCheckRowItem**: a blank `subtitle` counts as none; it drew an empty second line before (CA-1508)
+- **CoreInlineErrorRow**: disabling the action while a finger holds it no longer throws (CA-1510)
+- **Text with no `Material` above it**: `CoreInlineErrorRow`, `CoreInputChip`, `CoreDatePicker`, `CoreGeometryArea` and `CoreKeyboard` no longer draw Flutter's yellow underline (CA-1432, CA-1434, CA-1510)
+
+### 📝 Docs
+
+- Every public member has a `///` doc, and `public_member_api_docs` is on: `flutter analyze` and CI fail on a public member without one (CA-1386)
+
+### 🧪 Tests
+
+- New and updated widget tests, accessibility tests and goldens for the parts above. `setupA11yTest` runs on a real 375 x 667 dp phone view, so a small tap target near the edge no longer passes unchecked (CA-1434)
+- See #310 to #313, #315 to #317, #319, #320, #322, #327 to #330, #332 to #334, #338, #339 and #341
+
 ## [0.122.0] - One flat drag handle on the sheets and the keypad, and two fixes
 
 ### ✨ Features
