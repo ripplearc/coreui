@@ -79,6 +79,14 @@ class StatusBadgeShowcaseScreen extends StatelessWidget {
             ),
             _section(
               context,
+              'Info',
+              const CoreStatusBadge(
+                label: 'Sent Apr 22',
+                variant: CoreStatusBadgeVariant.info,
+              ),
+            ),
+            _section(
+              context,
               'Squeezed: the label is cut with an ellipsis',
               const SizedBox(
                 width: 80,
