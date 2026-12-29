@@ -43,6 +43,10 @@ void main() {
     );
   }
 
+  test('size12 is 12 dp', () {
+    expect(CoreIconSize.size12, 12.0);
+  });
+
   test('size14 is 14 dp', () {
     expect(CoreIconSize.size14, 14.0);
   });

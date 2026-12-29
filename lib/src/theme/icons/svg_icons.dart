@@ -77,6 +77,10 @@ class CoreSvgIcons {
   /// [CoreIcons.emptyEstimation].
   static const String emptyEstimation = '$_basePath/empty_estimation.svg';
 
+  /// Asset path of the filled check drawn for 12 dp SVG. Use it through
+  /// [CoreIcons.check12].
+  static const String check12 = '$_basePath/check_12.svg';
+
   // Calculation Icons
   /// Asset path of the calculator with a plus sign SVG. Use it through
   /// [CoreIcons.calculator].

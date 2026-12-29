@@ -39,7 +39,8 @@ coreui/
 │           ├── switches/
 │           ├── tabs/
 │           ├── text_fields/
-│           └── tooltips/
+│           ├── tooltips/
+│           └── unit_switch/
 │
 ├── test/                          # Tests
 │   ├── theme/
@@ -61,7 +62,7 @@ coreui/
   - Chips (filter, calculator, input)
   - Date picker
   - Search (search box, search row item)
-  - Select button, selects (single item selector)
+  - Select button, selects (single item selector), unit switch
   - Keyboard, bottom sheets, navigation, tabs, tooltips
   - Display area, geometry area
 - Comprehensive testing (unit, widget, golden, and accessibility tests)
