@@ -12,6 +12,7 @@ A robust, self-contained, and gesture-driven multi-stage display area component 
 - **Rich State Management**: Natively supports `isTyping` indicators, comprehensive error states (`hasError`, `errorMessage`, `errorTitle`), and a row of dependent-key pills under the value (e.g. `Rate: $12.3/ft²` and `Waste: 10%` beneath a cost, or `Shown as: in/12in` beneath a pitch).
 - **Haptic Feedback Integration**: Provides subtle physical cues (`HapticFeedback.lightImpact`/`mediumImpact`) as the user crosses different expansion thresholds.
 - **Stage Callback Hooks**: Exposes `onStageChanged` to seamlessly synchronize and drive external spatial animations.
+- **Stage Input**: `stage` hands the stage to the consumer, so a control outside the area can open the history.
 
 ---
 
@@ -95,6 +96,28 @@ The expansion logic uses a smart threshold logic (`chipsList.length > 5`) to det
 
 *Note: Swiping up with a negative velocity reverses the progression stage-by-stage back to `collapsed`.*
 
+### Who owns the stage
+
+Without `stage` the area keeps its own stage: a swipe moves it and `onStageChanged` reports the move.
+
+With `stage` the consumer owns it. The area always shows the stage it is given, and a swipe only reports the stage it asks for; the area moves once that stage comes back in. One owner, for example the calculator's BLoC, then decides the stage for the display and for the keypad beside it:
+
+```dart
+CoreDisplayArea(
+  stage: state.historyStage,
+  onStageChanged: (stage) => bloc.add(HistoryStageChanged(stage)),
+  // ...
+)
+
+// View on the "Saved to history" card
+onView: () => bloc.add(const HistoryStageChanged(DisplayAreaStage.fullScreen)),
+```
+
+- A new `stage` animates over the same 300 ms as a swipe. It gives no haptic feedback and is not reported back.
+- Any stage can follow any other: `collapsed` to `fullScreen` is one move.
+- A stage the consumer sets is shown even when `previousSessions` is empty. A swipe still never opens `expandedPrevious` or `fullScreen` over an empty history, and a swipe up from such a `fullScreen` skips the empty peek.
+- When the last session goes while `expandedPrevious` or `fullScreen` is shown, the area asks for the stage under it (`expandedCurrent` for more than 5 chips, `collapsed` otherwise) after that frame, unless the same build also sets a new `stage`.
+
 ### Large text
 
 The collapsed area is 228 dp tall at the default text size and at any smaller one. At a larger text size it grows with what it shows, up to 228 dp times the scale of the text, so the value stays visible: at 200% a chip, a two-line label and the value need about 240 dp, and the area is that tall. Past that limit the area still cuts what does not fit. The scale is read from the chips' value text (`bodyMediumSemiBold`, 14 dp), because small text grows the most. A widget in `labelTrailing` moves the limit up by what it adds to a one-line title row, 22 dp at the default text size: two rows of chips, the value and a row of pills under it then need 240 dp. Each of the two chip rows the collapsed tape shows is as tall as a chip's 48 dp box, or as the chip's visible pill once the text makes that taller, from about 190% text up. The close icon of the collapsed area is centred on the first row at every text size and stays beside that row when the chips wrap onto more rows. In `expandedCurrent` the icon is not centred on the chips, which have 12 dp of padding above them there: it stays at the top of the row, where it is at the default text size, at every text size.
@@ -172,7 +195,8 @@ TweenAnimationBuilder<double>(
 ### Callbacks & Actions
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `onStageChanged` | `void Function(DisplayAreaStage)?` | `null` | Triggered precisely when the expansion stage transitions. |
+| `stage` | `DisplayAreaStage?` | `null` | The stage to show, owned by the consumer. `null` leaves it to the area and its swipes. See [Who owns the stage](#who-owns-the-stage). |
+| `onStageChanged` | `void Function(DisplayAreaStage)?` | `null` | Triggered when the expansion stage transitions. With `stage` set, triggered when the area asks for another stage. |
 | `onPreviousSessionTapped` | `ValueChanged<String>?` | `null` | Called with a session's `id` when its card is tapped, so the consumer can restore that tape. Only sessions carrying an `id` are tappable. Requires `restoreSemanticsLabel`. |
 | `onClose` | `VoidCallback?` | `null` | Triggered when the user taps the top-right close icon (which is hidden in `expandedPrevious` and `fullScreen` modes). |
 | `onPressedDependentKey` | `VoidCallback?` | `null` | **Deprecated** — action fired when the legacy single dependent-key pill is tapped. Use `CoreDependentKeyData.onPressed`. |

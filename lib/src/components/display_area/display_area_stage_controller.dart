@@ -26,21 +26,25 @@ class DisplayAreaStageController {
     }
   }
 
-  /// Returns the next stage when swiping up.
+  /// Returns the next stage when swiping up. Without a previous session
+  /// there is nothing to peek at, so the full-screen stage goes straight to
+  /// the current tape.
   static DisplayAreaStage previous(
     DisplayAreaStage current, {
     required bool exceedsTwoRows,
+    required bool hasPreviousSessions,
   }) {
+    final currentTape = exceedsTwoRows
+        ? DisplayAreaStage.expandedCurrent
+        : DisplayAreaStage.collapsed;
     switch (current) {
       case DisplayAreaStage.fullScreen:
-        return DisplayAreaStage.expandedPrevious;
+        return hasPreviousSessions
+            ? DisplayAreaStage.expandedPrevious
+            : currentTape;
 
       case DisplayAreaStage.expandedPrevious:
-        if (exceedsTwoRows) {
-          return DisplayAreaStage.expandedCurrent;
-        } else {
-          return DisplayAreaStage.collapsed;
-        }
+        return currentTape;
 
       case DisplayAreaStage.expandedCurrent:
         return DisplayAreaStage.collapsed;

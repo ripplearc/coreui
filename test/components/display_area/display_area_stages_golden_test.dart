@@ -79,7 +79,10 @@ void main() {
     ),
   ];
 
-  Widget buildTestWidget({void Function(DisplayAreaStage)? onStageChanged}) {
+  Widget buildTestWidget({
+    DisplayAreaStage? stage,
+    void Function(DisplayAreaStage)? onStageChanged,
+  }) {
     final colors = AppColorsExtension.create();
 
     return MaterialApp(
@@ -112,6 +115,7 @@ void main() {
             ],
             chipsList: mockChips,
             previousSessions: mockPreviousSessions,
+            stage: stage,
             onStageChanged: onStageChanged,
           ),
         ),
@@ -155,6 +159,28 @@ void main() {
       find.byType(CoreDisplayArea),
       matchesGoldenFile('goldens/core_display_area_stage_3_fullscreen.png'),
     );
+  });
+
+  testWidgets('a stage set by the consumer looks like the same stage swiped to',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+    await tester.binding.setSurfaceSize(const Size(412, 892));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    for (final (stage, golden) in const [
+      (DisplayAreaStage.fullScreen, 'core_display_area_stage_3_fullscreen'),
+      (DisplayAreaStage.expandedCurrent, 'core_display_area_stage_1_current'),
+      (DisplayAreaStage.expandedPrevious, 'core_display_area_stage_2_previous'),
+    ]) {
+      await tester.pumpWidget(buildTestWidget(stage: stage));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(CoreDisplayArea),
+        matchesGoldenFile('goldens/$golden.png'),
+      );
+    }
   });
 
   testWidgets('CoreDisplayArea 2-Stage Expansion Path Golden Test',
