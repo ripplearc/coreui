@@ -157,7 +157,11 @@ slot: the field's own `Material` sets the default text style below it, so a
   so at the `regular` or `compact` size the field is 4px taller than without
   it. The gap above the underline stays 8px.
 - `inlineAccessory` sits 12px after the value and unit.
-- `trailing` sits at the far end, flush with the field's edge.
+- `trailing` sits at the far end, flush with the field's edge. When the value
+  has a suffix, a unit or an accessory and does not fit beside it, for instance
+  at a large text size, it moves 4px under the value, still at the far end. A
+  widget wider than the field is held to the field's width. Next to a plain
+  value it always stays on the same line.
 
 The widgets you pass are responsible for their own tap targets and semantics.
 

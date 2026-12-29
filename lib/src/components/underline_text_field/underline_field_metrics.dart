@@ -47,6 +47,10 @@ class UnderlineFieldMetrics {
   /// The space between the value and the inline accessory.
   static const double inlineAccessoryGap = CoreSpacing.space3;
 
+  /// The space between the value and the trailing widget when that widget is
+  /// under the value.
+  static const double trailingStackedGap = CoreSpacing.space1;
+
   /// The space between the underline and the helper or error line.
   static const double messageTopGap = CoreSpacing.space2;
 
