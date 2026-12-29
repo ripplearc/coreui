@@ -5,13 +5,18 @@ import 'package:flutter/widgets.dart';
 
 /// The title row and the actions of a bar whose title wraps.
 ///
-/// The actions sit at the end, centred on the title row, while the title's
-/// longest word still fits beside them. Otherwise they move under it, at the
-/// end, inside [stackedPadding]. Extra height is shared above and below. It
-/// answers intrinsic and dry layout questions with the sizes it lays out at.
+/// The actions sit at the end, centred on the title row, or in line with its
+/// top when [centered] is false, while the title's longest word still fits
+/// beside them. Otherwise they move under it, at the end, inside
+/// [stackedPadding]. Extra height is shared above and below. It answers
+/// intrinsic and dry layout questions with the sizes it lays out at.
 class TitleAndActionsLayout extends MultiChildRenderObjectWidget {
   /// The space above and below the actions when they are under the title row.
   final EdgeInsets stackedPadding;
+
+  /// Whether the title row and the actions are centred on each other when side
+  /// by side, as by default. When false, their tops line up.
+  final bool centered;
 
   /// Creates the layout.
   TitleAndActionsLayout({
@@ -19,17 +24,23 @@ class TitleAndActionsLayout extends MultiChildRenderObjectWidget {
     required Widget titleRow,
     required Widget actions,
     required this.stackedPadding,
+    this.centered = true,
   }) : super(children: [titleRow, actions]);
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderTitleAndActions(Directionality.of(context), stackedPadding);
+      _RenderTitleAndActions(
+        Directionality.of(context),
+        stackedPadding,
+        centered,
+      );
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as _RenderTitleAndActions)
       ..textDirection = Directionality.of(context)
-      ..stackedPadding = stackedPadding;
+      ..stackedPadding = stackedPadding
+      ..centered = centered;
   }
 }
 
@@ -39,7 +50,11 @@ class _RenderTitleAndActions extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TitleAndActionsParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _TitleAndActionsParentData> {
-  _RenderTitleAndActions(this._textDirection, this._stackedPadding);
+  _RenderTitleAndActions(
+    this._textDirection,
+    this._stackedPadding,
+    this._centered,
+  );
 
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
@@ -52,6 +67,13 @@ class _RenderTitleAndActions extends RenderBox
   set stackedPadding(EdgeInsets value) {
     if (value == _stackedPadding) return;
     _stackedPadding = value;
+    markNeedsLayout();
+  }
+
+  bool _centered;
+  set centered(bool value) {
+    if (value == _centered) return;
+    _centered = value;
     markNeedsLayout();
   }
 
@@ -103,16 +125,17 @@ class _RenderTitleAndActions extends RenderBox
             _stackedPadding.vertical -
             actionsSize.height) /
         2;
-    double centredTop(Size child) => (size.height - child.height) / 2;
+    double sideBySideTop(Size child) =>
+        _centered ? (size.height - child.height) / 2 : 0;
     (_titleRow.parentData as _TitleAndActionsParentData).offset = Offset(
       isRtl ? size.width - titleSize.width : 0,
-      stacked ? stackedTop : centredTop(titleSize),
+      stacked ? stackedTop : sideBySideTop(titleSize),
     );
     (_actions.parentData as _TitleAndActionsParentData).offset = Offset(
       isRtl ? 0 : size.width - actionsSize.width,
       stacked
           ? stackedTop + titleSize.height + _stackedPadding.top
-          : centredTop(actionsSize),
+          : sideBySideTop(actionsSize),
     );
   }
 

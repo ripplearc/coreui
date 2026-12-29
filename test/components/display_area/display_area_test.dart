@@ -1774,7 +1774,7 @@ void main() {
                   fullWidth: false,
                   semanticsLabel: 'System of units: Imperial',
                   onPressed: () {},
-                  child: const Text('Imperial'),
+                  child: const Text('ft'),
                 ),
               ),
             ),

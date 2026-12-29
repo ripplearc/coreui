@@ -282,42 +282,49 @@ class _HistoryPanel extends StatelessWidget {
       historyPlaceholder,
       style: typography.bodyMediumRegular.copyWith(color: colors.textHeadline),
     );
+    final closeRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          startsAtRowTop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        if (startsAtRowTop) _centredAtRowTop(closeIcon) else closeIcon,
+        const SizedBox(width: CoreSpacing.space2),
+        if (chipsList.isEmpty && !startsAtRowTop) Flexible(child: placeholder),
+        if (startsAtRowTop)
+          Expanded(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: _trailingRowMinHeight,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [placeholder],
+              ),
+            ),
+          ),
+      ],
+    );
     return AnimatedSize(
       duration: _kDisplayAreaAnimationDuration,
       curve: Curves.easeInOut,
       alignment: Alignment.centerLeft,
-      child: _showCloseIcon
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: startsAtRowTop
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
-              children: [
-                if (startsAtRowTop) _centredAtRowTop(closeIcon) else closeIcon,
-                const SizedBox(width: CoreSpacing.space2),
-                if (chipsList.isEmpty && !startsAtRowTop)
-                  Flexible(child: placeholder),
-                if (startsAtRowTop)
-                  Expanded(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: _trailingRowMinHeight,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [placeholder],
-                      ),
+      child: !_showCloseIcon
+          ? const SizedBox.shrink()
+          : trailing == null
+              ? closeRow
+              : TitleAndActionsLayout(
+                  titleRow: closeRow,
+                  actions: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: CoreSpacing.space2,
                     ),
+                    child: _centredAtRowTop(trailing),
                   ),
-                if (trailing != null) ...[
-                  const SizedBox(width: CoreSpacing.space2),
-                  _centredAtRowTop(trailing),
-                ],
-              ],
-            )
-          : const SizedBox.shrink(),
+                  stackedPadding: EdgeInsets.zero,
+                  centered: false,
+                ),
     );
   }
 

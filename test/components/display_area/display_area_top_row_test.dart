@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -45,6 +45,8 @@ void main() {
   late DisplayAreaStage stage;
   late List<CoreHistorySessionData> shownSessions;
   late int chips;
+  late String? value;
+  late Widget emptyState;
   late StateSetter update;
 
   setUpAll(() async {
@@ -58,6 +60,8 @@ void main() {
     stage = DisplayAreaStage.collapsed;
     shownSessions = sessions;
     chips = 0;
+    value = '9';
+    emptyState = const Text('No calculations yet', key: emptyKey);
   });
 
   tearDown(() {
@@ -81,7 +85,7 @@ void main() {
           child: CoreDisplayArea(
             closeSemanticLabel: testCloseSemanticLabel,
             historyPlaceholder: testHistoryPlaceholder,
-            value: '9',
+            value: value,
             chipsList: tapeOf(chips),
             previousSessions: shownSessions,
             onPreviousSessionTapped: (_) {},
@@ -90,9 +94,7 @@ void main() {
             onStageChanged: (next) => setState(() => stage = next),
             historyTitle: title,
             historyTitleFocusNode: hasTitleFocus ? titleFocus : null,
-            historyEmptyState: hasEmptyState
-                ? const Text('No calculations yet', key: emptyKey)
-                : null,
+            historyEmptyState: hasEmptyState ? emptyState : null,
             emptyTapeTrailing: hasPill
                 ? CoreButton(
                     key: pillKey,
@@ -161,6 +163,23 @@ void main() {
   Future<void> showStage(WidgetTester tester, DisplayAreaStage next) async {
     update(() => stage = next);
     await tester.pumpAndSettle();
+  }
+
+  List<String> wordsBrokenInside(WidgetTester tester, String text) {
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+    return [
+      for (final word in RegExp(r'\S+').allMatches(text))
+        if (paragraph
+                .getBoxesForSelection(TextSelection(
+                  baseOffset: word.start,
+                  extentOffset: word.end,
+                ))
+                .map((box) => box.top)
+                .toSet()
+                .length >
+            1)
+          word.group(0) as String,
+    ];
   }
 
   Rect historyRect(WidgetTester tester) =>
@@ -237,16 +256,41 @@ void main() {
       );
     });
 
-    testWidgets(
-        'on a 320 dp phone with text at twice the size nothing overflows or '
-        'reaches under the button', (tester) async {
-      await pumpDisplay(tester, size: const Size(320, 640), textScale: 2);
+    for (final (name, shownValue) in [('a value', '9'), ('no value', null)]) {
+      testWidgets(
+          'on a 320 dp phone with text at twice the size nothing overflows, '
+          'is cut or reaches under the button, with $name', (tester) async {
+        value = shownValue;
+        await pumpDisplay(tester, size: const Size(320, 640), textScale: 2);
 
-      expect(tester.takeException(), isNull);
-      expect(
-        tester.getRect(find.byKey(pillKey)).right,
-        lessThanOrEqualTo(historyRect(tester).left),
-      );
+        expect(tester.takeException(), isNull);
+        final history = historyRect(tester);
+        final pill = tester.getRect(find.byKey(pillKey));
+        final hint = tester.getRect(find.text(testHistoryPlaceholder));
+        final area = tester.getRect(find.byType(CoreDisplayArea));
+        expect(pill.right, lessThanOrEqualTo(history.left));
+        expect(hint.right, lessThanOrEqualTo(history.left));
+        expect(hint.overlaps(pill), isFalse);
+        expect(wordsBrokenInside(tester, testHistoryPlaceholder), isEmpty);
+        expect(pill.bottom, lessThanOrEqualTo(area.bottom));
+        if (shownValue == null) return;
+        final valueRect =
+            tester.getRect(find.byKey(const Key('display_area_value')));
+        expect(valueRect.top, greaterThanOrEqualTo(pill.bottom));
+        expect(valueRect.bottom, lessThanOrEqualTo(area.bottom));
+      });
+    }
+
+    testWidgets(
+        'the units pill stays on the button\'s line beside a placeholder that '
+        'wraps past it', (tester) async {
+      await pumpDisplay(tester, textScale: 2);
+
+      final hint = tester.getRect(find.text(testHistoryPlaceholder));
+      final pill = tester.getRect(find.byKey(pillKey));
+      expect(hint.height, greaterThan(48));
+      expect(hint.right, lessThanOrEqualTo(pill.left));
+      expect(pill.center.dy, historyRect(tester).center.dy);
     });
 
     testWidgets('no chip of the tape and no date of the peek is under it',
@@ -358,6 +402,45 @@ void main() {
       for (final next in DisplayAreaStage.values) {
         await showStage(tester, next);
         expect(focusOfTheButton().hasFocus, isTrue, reason: next.name);
+      }
+    });
+
+    testWidgets('a key under the value keeps the focus from stage to stage',
+        (tester) async {
+      Widget area(DisplayAreaStage stage) => MaterialApp(
+            theme: CoreTheme.light(),
+            home: Scaffold(
+              body: CoreDisplayArea(
+                closeSemanticLabel: testCloseSemanticLabel,
+                historyPlaceholder: testHistoryPlaceholder,
+                value: '9ft',
+                dependentKeys: [
+                  CoreDependentKeyData(
+                    kind: CoreDependentKeyKind.editable,
+                    label: 'Rate',
+                    value: '5',
+                    onPressed: () {},
+                  ),
+                ],
+                stage: stage,
+              ),
+            ),
+          );
+      await tester.pumpWidget(area(DisplayAreaStage.collapsed));
+      await tester.pumpAndSettle();
+      FocusNode focus() => Focus.of(tester.element(find
+          .descendant(
+            of: find.byKey(CoreDisplayArea.dependentKeyTestKey(0)),
+            matching: find.byType(RichText),
+          )
+          .first));
+      focus().requestFocus();
+      await tester.pumpAndSettle();
+
+      for (final next in DisplayAreaStage.values) {
+        await tester.pumpWidget(area(next));
+        await tester.pumpAndSettle();
+        expect(focus().hasFocus, isTrue, reason: next.name);
       }
     });
   });
@@ -539,6 +622,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(emptyKey), findsNothing);
       expect(find.text('Today'), findsOneWidget);
+    });
+
+    testWidgets('an empty state taller than its room scrolls', (tester) async {
+      shownSessions = const [];
+      stage = DisplayAreaStage.fullScreen;
+      emptyState = const Column(
+        children: [SizedBox(key: emptyKey, height: 600, width: 100)],
+      );
+      await pumpDisplay(tester, size: const Size(320, 400));
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(emptyKey), findsOneWidget);
     });
 
     testWidgets(

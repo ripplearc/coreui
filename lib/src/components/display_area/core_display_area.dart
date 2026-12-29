@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../ripplearc_coreui.dart';
 import '../calculator_chips/core_calculator_chip_theme.dart';
+import '../navigation/parts/title_and_actions_layout.dart';
 import 'dependent_key_label.dart';
 import 'display_area_stage_controller.dart' as logic;
 
@@ -87,7 +88,7 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// 228 dp times the scale of the text, so the value stays visible: at 200%
 /// a chip, a two-line label and the value need about 240 dp, and the area
 /// is that tall. Past that limit the area still cuts what does not fit, as
-/// a placeholder that wraps onto many lines at 300% does. The scale is read
+/// a long placeholder that wraps onto many lines can. The scale is read
 /// from the chips' value text (`bodyMediumSemiBold`, 14 dp), because small
 /// text grows the most. A widget in [labelTrailing] moves the limit up by
 /// what it adds to a one-line title row, 22 dp at the default text size.
@@ -188,12 +189,12 @@ class CoreDisplayArea extends StatefulWidget {
   /// The row makes room for it: the placeholder takes the width that is left
   /// between the close icon and the widget and wraps when it needs to, so the
   /// two never overlap on a narrow phone. The widget is laid out at its own
-  /// width, so keep it to a short word: one wider than the space beside the
-  /// close icon overflows the row rather than wrapping its own text. It
-  /// leaves with the placeholder: not rendered once the tape has a chip, nor
-  /// in [DisplayAreaStage.expandedPrevious] and [DisplayAreaStage.fullScreen],
-  /// where the close icon and its row are hidden. The widget brings its own
-  /// semantics; a tappable one should carry a label.
+  /// width, so keep it to a short word: a wide one leaves the placeholder
+  /// little room. It leaves with the placeholder: not rendered once the tape
+  /// has a chip, nor in [DisplayAreaStage.expandedPrevious] and
+  /// [DisplayAreaStage.fullScreen], where the close icon and its row are
+  /// hidden. The widget brings its own semantics; a tappable one should carry
+  /// a label.
   ///
   /// With a widget in the slot the row is at least 48 dp tall, the library's
   /// tap target, 8 dp more than the 40 dp close icon alone, and the area
@@ -205,10 +206,11 @@ class CoreDisplayArea extends StatefulWidget {
   /// at the top of the row. A widget taller than 48 dp, such as a small
   /// [CoreButton] at the largest text size, starts at the top of the row
   /// instead, and the close icon stays centred on the first 48 dp, a few dp
-  /// above the widget's centre. A placeholder that wraps past it, as it does
-  /// beside a wide widget at a large text size, grows the row downward and
-  /// moves neither of them, so both stay inside the collapsed area and can
-  /// be tapped.
+  /// above the widget's centre. A placeholder that wraps past it at a large
+  /// text size grows the row downward and moves neither of them. When the
+  /// placeholder's longest word no longer fits beside the widget, the widget
+  /// moves under the placeholder, at the end, so no word breaks and the value
+  /// stays in the collapsed area.
   /// ```dart
   /// emptyTapeTrailing: CoreButton(
   ///   size: CoreButtonSize.small,

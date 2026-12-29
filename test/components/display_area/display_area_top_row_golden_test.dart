@@ -42,8 +42,11 @@ void main() {
     required DisplayAreaStage stage,
     required List<CoreCalculatorChip> chips,
     required List<CoreHistorySessionData> previousSessions,
+    double width = 390,
+    double textScale = 1,
+    bool hasValue = true,
   }) async {
-    tester.view.physicalSize = const Size(780, 1200);
+    tester.view.physicalSize = Size(width * 2, 1200);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() => tester.view.resetPhysicalSize());
     addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -57,6 +60,11 @@ void main() {
         theme: theme.copyWith(
           textTheme: ThemeData.light().textTheme.apply(fontFamily: 'Roboto'),
         ),
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          minScaleFactor: textScale,
+          maxScaleFactor: textScale,
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: Scaffold(
           backgroundColor: theme.coreColors.pageBackground,
           body: SingleChildScrollView(
@@ -66,7 +74,11 @@ void main() {
               historyPlaceholder: testHistoryPlaceholder,
               chipsList: chips,
               label: chips.isEmpty ? null : 'Width',
-              value: chips.isEmpty ? '0' : '10ft',
+              value: !hasValue
+                  ? null
+                  : chips.isEmpty
+                      ? '0'
+                      : '10ft',
               previousSessions: previousSessions,
               stage: stage,
               historyTitle: 'History',
@@ -130,5 +142,27 @@ void main() {
         );
       });
     }
+
+    testWidgets(
+        'CoreDisplayArea top row Golden Test - empty display on a 320 dp '
+        'phone at 200% text $brightness', (WidgetTester tester) async {
+      await pumpDisplay(
+        tester,
+        theme: theme,
+        stage: DisplayAreaStage.collapsed,
+        chips: const [],
+        previousSessions: sessions,
+        width: 320,
+        textScale: 2,
+        hasValue: false,
+      );
+
+      await expectLater(
+        find.byType(CoreDisplayArea),
+        matchesGoldenFile(
+          'goldens/core_display_area_top_row_large_text_$brightness.png',
+        ),
+      );
+    });
   }
 }
