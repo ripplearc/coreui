@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.126.0] - The app can open the history of the calculator's display, with a History button and screen reader actions
+
+### ✨ Features
+
+- **CoreDisplayArea.stage**: the app can set the stage of the display, so that a control outside it can open the history. With `stage` set, a swipe only asks for a stage through `onStageChanged`, and the display moves when the app passes that stage back. Without it the display keeps its own stage, as before (CA-1594)
+- **CoreDisplayArea.topRowTrailing**: a fixed place for one 48 dp control at the end of the top row, such as the History button. It stays in the same place in every stage and keeps its focus. The tape and the hint leave 44 dp free for it (CA-1629)
+- **CoreDisplayArea.historyTitle**, **historyTitleFocusNode** and **historyEmptyState**: a heading over the full list, a way to move the focus to it, and what to show while there is no session. With `historyEmptyState` the full list stays open when its last session goes (CA-1629)
+- **CoreDisplayArea.stageActions**: three screen reader actions in place of the swipes: show the whole tape, show the earlier session and open the history. `CoreDisplayStageActions` takes the names of the actions, the message read after each one, and `displayLabel`, a name for the display, which must not be empty. Without it nothing changes (CA-1629)
+- **CoreStandardIconButton**: a 24 dp icon in a 48 dp square, with no fill and no edge, and a look for pressed, disabled and focused. `semanticLabel` is required and must not be empty: a screen reader reads it, and a long press shows it as a tooltip (CA-1629)
+
+### ⚠️ Changes to check when you update
+
+- **CoreDisplayArea.onStageChanged**: when the last session goes while the history is open, the display closes it and reports this after the frame. Before, it reported during the build, and an app that rebuilt there got an exception (CA-1594)
+- **CoreDisplayArea.emptyTapeTrailing**: at large text on a narrow phone, the widget moves under the hint when the longest word of the hint does not fit beside it. Without `topRowTrailing` this starts at text size 2.28 on a 320 dp screen and 2.75 on 360 dp, measured with the units pill and "Here will show what you type". Before, the words of the hint broke and the value could be pushed out of the display (CA-1629)
+
+### 🧪 Tests
+
+- New widget tests, accessibility tests and goldens for the parts above. No existing golden changed
+- See #348, #349 and #350
+
 ## [0.125.0] - A sizes table shows the row that was just changed, and no value is cut
 
 ### ✨ Features
