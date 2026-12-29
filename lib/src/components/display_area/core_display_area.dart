@@ -46,8 +46,9 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// history. Each one moves the display, then reads the new stage politely;
 /// the focus stays on the value at every stage. While there is no value to
 /// read and no [errorTitle] in its place, the display itself is that stop:
-/// it reads [label], or [historyPlaceholder] without one, and carries the
-/// actions.
+/// it reads [label] and carries the actions. Without a label it reads
+/// [historyPlaceholder] over an empty tape, and
+/// [CoreDisplayStageActions.displayLabel] once the tape has a chip.
 ///
 /// ## Test keys
 ///
@@ -268,8 +269,9 @@ class CoreDisplayArea extends StatefulWidget {
   /// last session goes there.
   final Widget? historyEmptyState;
 
-  /// The words of the three screen-reader actions of the display. Defaults
-  /// to `null`, no actions.
+  /// The words of the three screen-reader actions of the display, and its
+  /// name while the tape has chips but there is nothing else to read.
+  /// Defaults to `null`, no actions.
   ///
   /// "Show earlier session" is left out while [previousSessions] is empty,
   /// and "Open history" while it is empty and there is no
@@ -561,6 +563,9 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
         hasValue || (widget.hasError && widget.errorTitle.isNotEmpty);
     final stageActions = _stageActions;
     final displayHasTheActions = !readsValue && stageActions.isNotEmpty;
+    final nameWithNoLabel = widget.chipsList.isEmpty
+        ? widget.historyPlaceholder
+        : widget.stageActions?.displayLabel;
 
     final columnChildren = <Widget>[
       Flexible(
@@ -685,7 +690,7 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
           actions: displayHasTheActions ? stageActions : const {},
           label: (widget.label?.isNotEmpty ?? false)
               ? widget.label
-              : widget.historyPlaceholder,
+              : nameWithNoLabel,
           child: Container(
             width: double.infinity,
             height: _stage == DisplayAreaStage.fullScreen

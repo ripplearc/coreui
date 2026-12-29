@@ -22,6 +22,7 @@ void main() {
     wholeTapeAnnouncement: 'Whole tape',
     earlierSessionAnnouncement: 'Earlier session',
     historyAnnouncement: 'History',
+    displayLabel: 'Display',
   );
   const sessions = [
     CoreHistorySessionData(
@@ -795,6 +796,7 @@ void main() {
         wholeTapeAnnouncement: '',
         earlierSessionAnnouncement: '',
         historyAnnouncement: '',
+        displayLabel: 'Display',
       );
       await pumpDisplay(tester);
       expect(actionLabels(tester), ['Open history']);
@@ -812,6 +814,7 @@ void main() {
         wholeTapeAnnouncement: 'Whole tape',
         earlierSessionAnnouncement: 'Earlier session',
         historyAnnouncement: 'History',
+        displayLabel: 'Display',
       );
       await pumpDisplay(tester);
       expect(
@@ -1003,20 +1006,62 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-        'a key that waits for its number is read by its name, once, and an '
-        'open bracket with nothing in it by the hint', (tester) async {
+    testWidgets('a key that waits for its number is read by its name, once',
+        (tester) async {
       final handle = tester.ensureSemantics();
       chips = 1;
       label = 'Length';
       await pumpDisplay(tester);
+
       expect(stopsWithActions().single.label, 'Length');
       expect(find.semantics.byLabel('Length'), findsOne);
-
-      update(() => label = '');
-      await tester.pumpAndSettle();
-      expect(stopsWithActions().single.label, testHistoryPlaceholder);
       handle.dispose();
+    });
+
+    for (final noLabel in [null, '']) {
+      testWidgets(
+          'with chips but no value and ${noLabel == null ? 'no' : 'an empty'} '
+          'label, as after an open bracket, the display is read by its own '
+          'name at every stage, and the hint only over an empty tape',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        chips = 2;
+        value = null;
+        label = noLabel;
+        await pumpDisplay(tester);
+
+        for (final next in DisplayAreaStage.values) {
+          await showStage(tester, next);
+          final stop = stopsWithActions().single;
+          expect(stop.label, 'Display', reason: next.name);
+          expect(actionsOf(stop), allActions, reason: next.name);
+          expect(
+            find.semantics.byLabel(RegExp(testHistoryPlaceholder)),
+            findsNothing,
+            reason: next.name,
+          );
+        }
+
+        update(() => chips = 0);
+        await tester.pumpAndSettle();
+        expect(stopsWithActions().single.label, testHistoryPlaceholder);
+        handle.dispose();
+      });
+    }
+
+    test('an empty name of the display is refused', () {
+      expect(
+        () => CoreDisplayStageActions(
+          showWholeTapeLabel: 'Show whole tape',
+          showEarlierSessionLabel: 'Show earlier session',
+          openHistoryLabel: 'Open history',
+          wholeTapeAnnouncement: 'Whole tape',
+          earlierSessionAnnouncement: 'Earlier session',
+          historyAnnouncement: 'History',
+          displayLabel: [''].single,
+        ),
+        throwsAssertionError,
+      );
     });
 
     testWidgets('what stands under the display is not read with its stop',

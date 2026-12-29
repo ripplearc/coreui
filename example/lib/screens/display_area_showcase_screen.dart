@@ -221,6 +221,7 @@ class _DisplayAreaShowcaseScreenState extends State<DisplayAreaShowcaseScreen> {
                             wholeTapeAnnouncement: 'Whole tape',
                             earlierSessionAnnouncement: 'Earlier session',
                             historyAnnouncement: 'History',
+                            displayLabel: 'Display',
                           ),
                           workedFirstBand: chips.length > 2
                               ? const CoreWorkedFirstBand(
