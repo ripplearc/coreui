@@ -104,15 +104,14 @@ final result = await CoreValueEditorSheet.showSingleValue(
   by a paste or a physical keyboard. With `showInline: false` the sheet stays
   open the same way and draws and announces nothing. The app then shows the
   words itself, such as in a `Toast.error` above the sheet, and announces them
-  itself too, for example with `SemanticsService.sendAnnouncement`: a `Toast`
-  is not a live region. A
-  callback or future that throws keeps the sheet open the same way with no
-  message, and the error goes to `FlutterError.reportError`. The user can
-  dismiss the sheet while the app is still answering; the answer then goes
-  nowhere and the `show` future resolves with `null`, though an error the
-  future throws later is still reported. In single-value mode `onSaved` is
-  called only once the answer is `null`. Without a callback the sheet closes
-  on the commit as before.
+  itself too, for example with `SemanticsService.sendAnnouncement`: a
+  `Toast.error` is not a live region. A callback or future that throws keeps
+  the sheet open the same way with no message, and the error goes to
+  `FlutterError.reportError`. The user can dismiss the sheet while the app is
+  still answering; the answer then goes nowhere and the `show` future resolves
+  with `null`, though an error the future throws later is still reported. In
+  single-value mode `onSaved` is called only once the answer is `null`.
+  Without a callback the sheet closes on the commit as before.
 
   ```dart
   final result = await CoreValueEditorSheet.show(

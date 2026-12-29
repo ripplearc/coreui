@@ -97,8 +97,8 @@ class CoreValueEditorError {
   /// sheet stays open just the same, with every value as typed and the commit
   /// key ready, and draws and announces nothing. The app then shows [title]
   /// and [message] itself, such as in a [Toast.error] above the sheet, and
-  /// announces them itself too: a [Toast] is not a live region, so a screen
-  /// reader says nothing when it appears.
+  /// announces them itself too: a [Toast.error] is not a live region, so a
+  /// screen reader says nothing when it appears.
   final bool showInline;
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -57,17 +59,24 @@ class _ValueEditorSheetShowcaseScreenState
   }
 
   Future<void> _openSizeSheetWithTheAppsOwnAlert() async {
-    final result = await CoreValueEditorSheet.show(
+    final result = await showModalBottomSheet<SizeEntryResult>(
       context: context,
-      titles: const ['Length', 'Width'],
-      addSizeTitle: 'Add size',
-      editSizeTitle: 'Edit size',
-      resultLabel: 'Add',
-      unitOptions: _unitOptions,
-      unitGroupLabel: _unitGroupLabel,
-      onSubmit: _appShowsTheRefusalOfAZeroSide,
-      keyboardSemantics: showcaseKeyboardSemantics,
-      keyboardLabels: showcaseKeyboardLabels,
+      isScrollControlled: true,
+      backgroundColor: AppColorsExtension.of(context).transparent,
+      elevation: 0,
+      builder: (_) => _RefusalToastAboveSheet(
+        sheetBuilder: (onSubmit) => CoreValueEditorSheet(
+          titles: const ['Length', 'Width'],
+          addSizeTitle: 'Add size',
+          editSizeTitle: 'Edit size',
+          resultLabel: 'Add',
+          unitOptions: _unitOptions,
+          unitGroupLabel: _unitGroupLabel,
+          onSubmit: onSubmit,
+          keyboardSemantics: showcaseKeyboardSemantics,
+          keyboardLabels: showcaseKeyboardLabels,
+        ),
+      ),
     );
     if (result == null) return;
     _report('Size committed: ${result.values.join(' x ')}');
@@ -99,25 +108,6 @@ class _ValueEditorSheetShowcaseScreenState
     return CoreValueEditorError(
       title: 'Size not added',
       message: 'This size was not added. Try again.',
-    );
-  }
-
-  Future<CoreValueEditorError?> _appShowsTheRefusalOfAZeroSide(
-    SizeEntryResult result,
-  ) async {
-    if (!result.values.any((value) => value.trim() == '0')) return null;
-    const title = 'Size not added';
-    const message = 'This size was not added. Try again.';
-    CoreToast.showError(context, message, 'Close', title: title);
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      '$title. $message',
-      Directionality.of(context),
-    );
-    return CoreValueEditorError(
-      title: title,
-      message: message,
-      showInline: false,
     );
   }
 
@@ -221,6 +211,84 @@ class _ValueEditorSheetShowcaseScreenState
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RefusalToastAboveSheet extends StatefulWidget {
+  const _RefusalToastAboveSheet({required this.sheetBuilder});
+
+  final Widget Function(CoreSizeEntrySubmit onSubmit) sheetBuilder;
+
+  @override
+  State<_RefusalToastAboveSheet> createState() =>
+      _RefusalToastAboveSheetState();
+}
+
+class _RefusalToastAboveSheetState extends State<_RefusalToastAboveSheet> {
+  static const _title = 'Size not added';
+
+  static const _message = 'This size was not added. Try again.';
+
+  static const _toastDuration = Duration(seconds: 3);
+
+  Timer? _hideTimer;
+  bool _showsToast = false;
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showToast() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(_toastDuration, _hideToast);
+    setState(() {
+      _showsToast = true;
+    });
+  }
+
+  void _hideToast() {
+    _hideTimer?.cancel();
+    setState(() {
+      _showsToast = false;
+    });
+  }
+
+  Future<CoreValueEditorError?> _refuseAZeroSide(SizeEntryResult result) async {
+    if (!result.values.any((value) => value.trim() == '0')) return null;
+    _showToast();
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      '$_title. $_message',
+      Directionality.of(context),
+    );
+    return CoreValueEditorError(
+      title: _title,
+      message: _message,
+      showInline: false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_showsToast)
+          Padding(
+            padding: const EdgeInsets.all(CoreSpacing.space3),
+            child: Toast.error(
+              title: _title,
+              description: _message,
+              closeLabel: 'Close',
+              onClose: _hideToast,
+            ),
+          ),
+        Flexible(child: widget.sheetBuilder(_refuseAZeroSide)),
+      ],
     );
   }
 }
