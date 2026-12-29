@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
-/// Shows [CoreUnitSwitch] with units that fit and units that do not.
+/// Shows [CoreUnitSwitch] in the title row of a [CoreDisplayArea], with units
+/// that fit and units that do not, and a cost, which has no other unit.
 class UnitSwitchShowcaseScreen extends StatefulWidget {
   const UnitSwitchShowcaseScreen({super.key});
 
@@ -34,20 +35,27 @@ class _UnitSwitchShowcaseScreenState extends State<UnitSwitchShowcaseScreen> {
 
   Widget _answer({
     required String title,
+    required String label,
     required String value,
-    required Widget unitSwitch,
+    Widget? labelTrailing,
   }) {
     final typography = AppTypographyExtension.of(context);
     return Padding(
-      padding: const EdgeInsets.all(CoreSpacing.space4),
+      padding: const EdgeInsets.only(bottom: CoreSpacing.space6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: typography.titleMediumSemiBold),
-          const SizedBox(height: CoreSpacing.space4),
-          unitSwitch,
-          const SizedBox(height: CoreSpacing.space4),
-          Text(value, style: typography.bodyMediumRegular),
+          Padding(
+            padding: const EdgeInsets.all(CoreSpacing.space4),
+            child: Text(title, style: typography.titleMediumSemiBold),
+          ),
+          CoreDisplayArea(
+            closeSemanticLabel: 'Close',
+            historyPlaceholder: 'Here will show what you type',
+            label: label,
+            value: value,
+            labelTrailing: labelTrailing,
+          ),
         ],
       ),
     );
@@ -61,12 +69,12 @@ class _UnitSwitchShowcaseScreenState extends State<UnitSwitchShowcaseScreen> {
       appBar: AppBar(title: const Text('Unit Switch Showcase')),
       body: SingleChildScrollView(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _answer(
               title: 'Units that fit',
+              label: 'Volume',
               value: _volumeUnits[_volumeIndex].label,
-              unitSwitch: CoreUnitSwitch(
+              labelTrailing: CoreUnitSwitch(
                 semanticsLabel: 'Show the answer in',
                 units: _volumeUnits,
                 selectedIndex: _volumeIndex,
@@ -75,13 +83,20 @@ class _UnitSwitchShowcaseScreenState extends State<UnitSwitchShowcaseScreen> {
             ),
             _answer(
               title: 'Units that do not fit',
+              label: 'Calc',
               value: _areaUnits[_areaIndex].label,
-              unitSwitch: CoreUnitSwitch(
+              labelTrailing: CoreUnitSwitch(
                 semanticsLabel: 'Show the answer in',
                 units: _areaUnits,
                 selectedIndex: _areaIndex,
                 onChanged: (index) => setState(() => _areaIndex = index),
               ),
+            ),
+            _answer(
+              title: 'A cost has no other unit',
+              label: 'Cost',
+              value: '\$444.00',
+              labelTrailing: const SizedBox.shrink(),
             ),
           ],
         ),

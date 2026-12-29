@@ -70,7 +70,8 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// is that tall. Past that limit the area still cuts what does not fit, as
 /// a placeholder that wraps onto many lines at 300% does. The scale is read
 /// from the chips' value text (`bodyMediumSemiBold`, 14 dp), because small
-/// text grows the most.
+/// text grows the most. A widget in [labelTrailing] moves the limit up by
+/// what it adds to a one-line title row, 22 dp at the default text size.
 ///
 /// Each of the two chip rows the collapsed tape shows is as tall as a chip's
 /// 48 dp box, or as the chip's visible pill once the text makes that taller,
@@ -99,6 +100,7 @@ class CoreDisplayArea extends StatefulWidget {
     required this.historyPlaceholder,
     this.label,
     this.isTyping = false,
+    this.labelTrailing,
     this.value,
     this.hasError = false,
     this.errorMessage = '',
@@ -228,6 +230,26 @@ class CoreDisplayArea extends StatefulWidget {
   /// Whether to display a typing-animation indicator next to [label].
   /// Defaults to `false`.
   final bool isTyping;
+
+  /// A widget at the end of the title row, right of [label]: a
+  /// [CoreUnitSwitch] with the answer in its other units. Defaults to `null`,
+  /// which leaves the row as it was.
+  ///
+  /// It gets the width the label leaves, less a 16 dp gap, and sits at the end
+  /// of it, so it must take less than its own width when there is not enough,
+  /// as [CoreUnitSwitch] does by scrolling. The label keeps its width first
+  /// and leaves at least 48 dp. With a widget in the slot the row is at least
+  /// 48 dp tall, the library's tap target, where the label alone is 26 dp. The
+  /// collapsed area may grow by that difference past its 228 dp, so two rows of
+  /// chips, the value and its pills still fit: they need 240 dp together.
+  ///
+  /// The widget shows in every [DisplayAreaStage], also with no [label], and
+  /// brings its own semantics. Pass `null` for a display that never shows
+  /// other units. When some answers have other units and some have none, such
+  /// as a cost, pass an empty box (`const SizedBox.shrink()`) for those that
+  /// have none. The row then stays 48 dp high, and the value does not
+  /// move.
+  final Widget? labelTrailing;
 
   /// Main value text shown in the value section. Defaults to `null`.
   final String? value;
@@ -414,8 +436,14 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
                   band: widget.workedFirstBand,
                 ),
               ],
-              if ((widget.label?.isNotEmpty ?? false) || widget.isTyping)
-                _LabelSection(label: widget.label, isTyping: widget.isTyping),
+              if ((widget.label?.isNotEmpty ?? false) ||
+                  widget.isTyping ||
+                  widget.labelTrailing != null)
+                _LabelSection(
+                  label: widget.label,
+                  isTyping: widget.isTyping,
+                  trailing: widget.labelTrailing,
+                ),
               if ((widget.value?.isNotEmpty ?? false) ||
                   widget.hasError ||
                   dependentKeys.isNotEmpty)
@@ -482,7 +510,10 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
               ? BoxConstraints(
                   minHeight: CoreSpacing.space57,
                   maxHeight: CoreSpacing.space57 *
-                      _HistoryChips.largeTextFactor(context, typography),
+                          _HistoryChips.largeTextFactor(context, typography) +
+                      (widget.labelTrailing == null
+                          ? 0
+                          : _LabelSection.extraHeightOfTrailing(context)),
                 )
               : null,
           decoration: BoxDecoration(

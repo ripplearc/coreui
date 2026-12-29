@@ -51,15 +51,20 @@ class CoreUnitOption {
 /// There is no disabled look: an answer that has no other unit has no switch,
 /// and fewer than two [units] with a label draw nothing.
 ///
+/// Place it beside the result title with [CoreDisplayArea.labelTrailing]:
 /// ```dart
-/// CoreUnitSwitch(
-///   semanticsLabel: l10n.showTheAnswerIn,
-///   units: const [
-///     CoreUnitOption(label: '80ft³', semanticsLabel: '80 cubic feet'),
-///     CoreUnitOption(label: '2.96yd³', semanticsLabel: '2.96 cubic yards'),
-///   ],
-///   selectedIndex: 1,
-///   onChanged: (index) => bloc.add(UnitPicked(index)),
+/// CoreDisplayArea(
+///   label: 'Volume',
+///   value: '2.96yd³',
+///   labelTrailing: CoreUnitSwitch(
+///     semanticsLabel: l10n.showTheAnswerIn,
+///     units: const [
+///       CoreUnitOption(label: '80ft³', semanticsLabel: '80 cubic feet'),
+///       CoreUnitOption(label: '2.96yd³', semanticsLabel: '2.96 cubic yards'),
+///     ],
+///     selectedIndex: 1,
+///     onChanged: (index) => bloc.add(UnitPicked(index)),
+///   ),
 /// )
 /// ```
 class CoreUnitSwitch extends StatefulWidget {
