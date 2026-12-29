@@ -423,6 +423,40 @@ void main() {
     });
 
     testWidgets(
+        'dropping the input after a swipe the consumer did not accept leaves '
+        'the area on the last stage it was given', (tester) async {
+      await tester.pumpWidget(area(stage: DisplayAreaStage.collapsed));
+      await swipe(tester, down: true);
+      await tester.pumpWidget(area());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(historyList), findsNothing);
+    });
+
+    testWidgets(
+        'dropping the input in the build that takes the last session closes '
+        'the history and reports the collapsed stage', (tester) async {
+      final reported = <DisplayAreaStage>[];
+      await tester.pumpWidget(area(
+        stage: DisplayAreaStage.fullScreen,
+        sessions: const [session],
+        onStageChanged: reported.add,
+      ));
+      await tester.pumpAndSettle();
+      expect(heightOf(tester), 600);
+
+      await tester.pumpWidget(area(
+        sessions: const [],
+        onStageChanged: reported.add,
+      ));
+      await tester.pumpAndSettle();
+
+      expect(reported, [DisplayAreaStage.collapsed]);
+      expect(find.byKey(historyList), findsNothing);
+      expect(heightOf(tester), lessThan(600));
+    });
+
+    testWidgets(
         'without the input, a consumer that rebuilds when the last session '
         'goes at the peek hears of the collapsed stage after the frame',
         (tester) async {

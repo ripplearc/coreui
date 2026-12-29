@@ -408,7 +408,8 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
   @override
   void didUpdateWidget(CoreDisplayArea oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final consumerMovedTheStage = widget.stage != oldWidget.stage;
+    final consumerMovedTheStage =
+        widget.stage != null && widget.stage != oldWidget.stage;
     _ownStage = _stage;
     if (widget.previousSessions.isEmpty &&
         oldWidget.previousSessions.isNotEmpty &&
