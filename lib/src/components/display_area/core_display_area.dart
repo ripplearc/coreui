@@ -244,8 +244,11 @@ class CoreDisplayArea extends StatefulWidget {
   /// chips, the value and its pills still fit: they need 240 dp together.
   ///
   /// The widget shows in every [DisplayAreaStage], also with no [label], and
-  /// brings its own semantics. Pass `null` for an answer that has no other
-  /// unit, such as a cost.
+  /// brings its own semantics. Pass `null` for a display that never shows
+  /// other units. When some answers have other units and some have none, such
+  /// as a cost, pass an empty box (`const SizedBox.shrink()`) for those that
+  /// have none. The row then stays 48 dp high, and the value does not
+  /// move.
   final Widget? labelTrailing;
 
   /// Main value text shown in the value section. Defaults to `null`.

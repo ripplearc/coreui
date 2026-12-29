@@ -96,6 +96,7 @@ class _UnitSwitchShowcaseScreenState extends State<UnitSwitchShowcaseScreen> {
               title: 'A cost has no other unit',
               label: 'Cost',
               value: '\$444.00',
+              labelTrailing: const SizedBox.shrink(),
             ),
           ],
         ),

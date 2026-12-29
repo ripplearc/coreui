@@ -66,11 +66,12 @@ void main() {
     WidgetTester tester,
     Widget area, {
     double width = 412,
+    double height = 900,
     double textScale = 1,
     ThemeData? theme,
   }) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = Size(width, 900);
+    tester.view.physicalSize = Size(width, height);
     addTearDown(tester.view.reset);
     final baseTheme = theme ?? CoreTheme.light();
     await tester.pumpWidget(
@@ -157,6 +158,29 @@ void main() {
       expect(tester.getRect(find.byKey(valueKey)).top, titleTop + 48);
       expect(tester.getRect(find.byKey(slotKey)).center.dy, titleTop + 24);
     });
+
+    for (final textScale in [1.0, 2.0]) {
+      testWidgets(
+          'an empty box keeps the value in its place when the units go and '
+          'come back, at text scale $textScale', (tester) async {
+        Future<Rect> valueRect(String label, Widget labelTrailing) async {
+          await pumpArea(
+            tester,
+            area(label: label, value: '444', labelTrailing: labelTrailing),
+            textScale: textScale,
+          );
+          await tester.pumpAndSettle();
+          return tester.getRect(find.byKey(valueKey));
+        }
+
+        final withUnits = await valueRect('Volume', unitSwitch());
+        final withEmptyBox = await valueRect('Cost', const SizedBox.shrink());
+        final withUnitsAgain = await valueRect('Volume', unitSwitch());
+
+        expect(withEmptyBox, withUnits);
+        expect(withUnitsAgain, withUnits);
+      });
+    }
 
     testWidgets('a title too long for the row wraps and leaves 48 for it',
         (tester) async {
@@ -349,7 +373,7 @@ void main() {
           const SizedBox(height: CoreSpacing.space4),
           area(
             label: 'Calc',
-            value: '16.0624acre',
+            value: '3.168acre',
             labelTrailing: unitSwitch(units: testAreaUnits, selectedIndex: 3),
           ),
         ],
@@ -372,5 +396,48 @@ void main() {
       (tester) async {
     await expectGolden(tester, CoreTheme.dark(),
         'goldens/display_area_label_trailing_dark.png');
+  });
+
+  Future<void> expectSameValuePlaceGolden(
+    WidgetTester tester,
+    ThemeData theme,
+    String golden,
+  ) async {
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    await pumpArea(
+      tester,
+      Row(
+        children: [
+          Expanded(child: area(labelTrailing: unitSwitch())),
+          const SizedBox(width: CoreSpacing.space4),
+          Expanded(
+            child: area(
+              label: 'Cost',
+              value: r'$444.00',
+              labelTrailing: const SizedBox.shrink(),
+            ),
+          ),
+        ],
+      ),
+      width: 736,
+      height: 228,
+      theme: theme,
+    );
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile(golden));
+    debugDisableShadows = true;
+  }
+
+  testWidgets('DisplayArea value with and without units Golden Test - Light',
+      (tester) async {
+    await expectSameValuePlaceGolden(tester, CoreTheme.light(),
+        'goldens/display_area_label_trailing_no_units_light.png');
+  });
+
+  testWidgets('DisplayArea value with and without units Golden Test - Dark',
+      (tester) async {
+    await expectSameValuePlaceGolden(tester, CoreTheme.dark(),
+        'goldens/display_area_label_trailing_no_units_dark.png');
   });
 }
