@@ -193,6 +193,7 @@ An answer keeps its assumption on screen. `dependentKeys` renders an end-aligned
 | `onPressed` | `VoidCallback?` | No | Tap handler. `null` renders the pill disabled. |
 | `semanticsLabel` | `String?` | No | Overrides the announced label; defaults to the visible label and value. |
 | `semanticsHint` | `String?` | No | Screen-reader hint announced after the label — what a tap does (`Edits the rate`, `Changes how the pitch is shown`), the spoken counterpart of the trailing icon. Pass a localised string; no default. |
+| `look` | `CoreDependentKeyLook` | No | `pill` (the default) or `textLabel` — see Looks below. |
 | `testKey` | `Key?` | No | The key the pill carries for Patrol and widget tests (`ValueKey('calc_dep_pill_sheet_size')`). `null` takes `CoreDisplayArea.dependentKeyTestKey(index)` — `calc_dep_pill_<index>` by position in the rendered row. |
 
 #### Kinds
@@ -202,7 +203,15 @@ An answer keeps its assumption on screen. `dependentKeys` renders an end-aligned
 | `toggle` | Cycles or swaps a reading of the value already on screen without changing it. | ⇄ `CoreIcons.swapHorizontal` | `Shown as: in/12in` → degrees → grade |
 | `offer` | A one-time offer that rewrites the number; the app removes it once accepted. | none | `Re-input 38.30° as 38°30′` |
 
-Every pill is a `CoreButton` (medium, secondary, small shadow, a 1 px `lineMid` hairline instead of the secondary button's 2 px outline) exposing `button: true` with its label, so the three kinds are distinct both visually and to screen readers. All strings come from the consumer — the row holds no defaults.
+#### Looks
+| Look | Drawn as |
+| :--- | :--- |
+| `pill` | The white pill below. The default. |
+| `textLabel` | Text and the trailing icon, with no box, no border and no shadow: the price and the waste of a cost (`$12.30/ft²`, `Add waste`, `Waste: 7%`). |
+
+A `textLabel` is 44 dp tall in a 48 dp tap box, with 4 dp inside each end. Two labels stand 8 dp apart, as two pills do. The name is `bodyMediumRegular` and the value `bodyMediumSemiBold` in `textHeadline`, 4 dp before the 20 dp icon in `iconDark`. A name with an empty `value` gets no colon (`Add waste`). Pressed, it shows an 8% layer; focused by the keyboard, a 3 dp `outlineFocus` ring inside its edge; without `onPressed` the text is `textDisable` and the icon `iconGrayLight`. Kinds, semantics and test keys are the same for both looks, and one row can hold both.
+
+Every `pill` is a `CoreButton` (medium, secondary, small shadow, a 1 px `lineMid` hairline instead of the secondary button's 2 px outline) exposing `button: true` with its label, so the three kinds are distinct both visually and to screen readers. All strings come from the consumer — the row holds no defaults.
 
 The pill follows the Figma **Dependent Key Chip** component set (Design System page, node `66225:151236`, variants `Editable` / `Toggle` / `Offer`): a 40 px pill with a 1 px `#D0D5DD` (`lineMid`) border, a 12 px regular label and 12 px semibold value, the edit icon on `Editable`, the swap-horizontal icon on `Toggle` and no icon on `Offer`; the populated screens (`61948:65013`) render it white with the small shadow, right-aligned under the value.
 

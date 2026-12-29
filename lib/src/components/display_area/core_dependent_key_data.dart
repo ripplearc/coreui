@@ -19,6 +19,16 @@ enum CoreDependentKeyKind {
   offer,
 }
 
+/// How a dependent key under the [CoreDisplayArea] value is drawn.
+enum CoreDependentKeyLook {
+  /// A white pill with a border and a small shadow.
+  pill,
+
+  /// Text with the trailing icon, with no box and no border. The calculator
+  /// draws the price and the waste of a cost this way.
+  textLabel,
+}
+
 /// One pill in [CoreDisplayArea.dependentKeys] — the assumption, reading or
 /// offer that an answer on the display depends on.
 ///
@@ -35,6 +45,7 @@ class CoreDependentKeyData {
     this.semanticsLabel,
     this.semanticsHint,
     this.testKey,
+    this.look = CoreDependentKeyLook.pill,
   });
 
   /// The descriptive prefix (`Rate`, `Shown as`, `Re-input 38.30° as`).
@@ -71,4 +82,12 @@ class CoreDependentKeyData {
   /// (`ValueKey('calc_dep_pill_sheet_size')`). `null` takes
   /// [CoreDisplayArea.dependentKeyTestKey] for the pill's position in the row.
   final Key? testKey;
+
+  /// How the key is drawn. Defaults to [CoreDependentKeyLook.pill].
+  ///
+  /// The two looks read the same to a screen reader and take the same tap
+  /// height of at least 48 dp. With [CoreDependentKeyLook.textLabel] and an
+  /// empty [value], [label] gets no colon, so an offer such as "Add waste"
+  /// reads in the regular weight.
+  final CoreDependentKeyLook look;
 }

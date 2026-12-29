@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.124.0] - The answer in its other units, and the price and waste of a cost as text
+
+### ✨ Features
+
+- **CoreUnitSwitch**: one answer in two or more units, side by side on a grey track. The unit shown has a white shape, a ✓ and a teal value. A tap on another unit reports its index in `units` through `onChanged`, and the check moves when the app passes the new `selectedIndex`. Every unit is a `CoreUnitOption` with a `label` and a `semanticsLabel`, and at least 48 x 48 dp to tap. Units that do not fit swipe sideways. Fewer than two units with a label draw nothing. A screen reader reads the units as one radio group, named by the required `semanticsLabel` (CA-1604)
+- **CoreDisplayArea.labelTrailing**: a place for the unit switch at the end of the result title's row. The title keeps its width first and leaves the widget at least 48 dp. With a widget there the title row is at least 48 dp high (26 without), so the closed display can be up to 22 dp higher than its 228 dp: leave room for that. For an answer with no other units, such as a cost, pass an empty box (`const SizedBox.shrink()`) and not `null`, so that the value does not move. Without `labelTrailing` nothing changes (CA-1604)
+- **CoreDependentKeyData.look**: `CoreDependentKeyLook.textLabel` draws a key under the value as text with its icon, with no box and no border, for the price and the waste of a cost. With an empty `value` the label gets no colon, as in "Add waste". One row can hold both looks. The default is `CoreDependentKeyLook.pill`, the look of today (CA-1633)
+- **CoreIcons.check12** and **CoreIconSize.size12**: a ✓ drawn for 12 dp, and its size (CA-1604)
+
+### 🧪 Tests
+
+- New widget tests, accessibility tests and goldens for the parts above. No existing golden changed
+- See #352, #353 and #356
+
 ## [0.123.0] - Six new parts for the estimate screens, and fixes for presses, tap areas and large text
 
 ### ✨ Features

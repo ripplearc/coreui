@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../ripplearc_coreui.dart';
 import '../calculator_chips/core_calculator_chip_theme.dart';
+import 'dependent_key_label.dart';
 import 'display_area_stage_controller.dart' as logic;
 
 part 'display_area_sections/history_panel/banded_wrap.dart';

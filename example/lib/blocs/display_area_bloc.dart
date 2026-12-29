@@ -260,6 +260,7 @@ class DisplayAreaBloc extends Bloc<DisplayAreaEvent, DisplayAreaState> {
     final cost =
         area * currentState.ratePerSqFt * (1 + currentState.wastePercent / 100);
     final costString = '\$${cost.toStringAsFixed(2)}';
+    final hasWaste = currentState.wastePercent > 0;
 
     return currentState.copyWith(
       isTyping: false,
@@ -273,17 +274,19 @@ class DisplayAreaBloc extends Bloc<DisplayAreaEvent, DisplayAreaState> {
       ),
       dependentKeys: [
         CoreDependentKeyData(
-          label: 'Rate',
-          value: '\$${_trim(currentState.ratePerSqFt)}/ft²',
+          label: '',
+          value: '\$${currentState.ratePerSqFt.toStringAsFixed(2)}/ft²',
           kind: CoreDependentKeyKind.editable,
+          look: CoreDependentKeyLook.textLabel,
           semanticsHint: 'Edits the rate',
           testKey: const ValueKey('calc_dep_pill_rate'),
           onPressed: () => add(const DependentKeyPressed(_ratePillId)),
         ),
         CoreDependentKeyData(
-          label: 'Waste',
-          value: '${_trim(currentState.wastePercent)}%',
+          label: hasWaste ? 'Waste' : 'Add waste',
+          value: hasWaste ? '${_trim(currentState.wastePercent)}%' : '',
           kind: CoreDependentKeyKind.editable,
+          look: CoreDependentKeyLook.textLabel,
           semanticsHint: 'Edits the waste allowance',
           testKey: const ValueKey('calc_dep_pill_waste'),
           onPressed: () => add(const DependentKeyPressed(_wastePillId)),

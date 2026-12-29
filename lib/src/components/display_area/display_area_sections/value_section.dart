@@ -70,9 +70,12 @@ class _DependentKeyPill extends StatelessWidget {
   final CoreDependentKeyData data;
   final int index;
 
+  bool get _isTextLabel => data.look == CoreDependentKeyLook.textLabel;
+
   String get _formattedLabel {
     final label = data.label.trimRight();
     if (label.isEmpty) return '';
+    if (_isTextLabel && data.value.isEmpty) return label;
     if (data.kind == CoreDependentKeyKind.offer) return '$label ';
     return label.endsWith(':') ? '$label ' : '$label: ';
   }
@@ -89,11 +92,26 @@ class _DependentKeyPill extends StatelessWidget {
     final typography = AppTypographyExtension.of(context);
     final formattedLabel = _formattedLabel;
     final trailingIcon = _trailingIcon;
+    final key = data.testKey ?? CoreDisplayArea.dependentKeyTestKey(index);
+    final semanticsLabel =
+        data.semanticsLabel ?? '$formattedLabel${data.value}';
+
+    if (_isTextLabel) {
+      return DependentKeyLabel(
+        key: key,
+        label: formattedLabel,
+        value: data.value,
+        icon: trailingIcon,
+        onPressed: data.onPressed,
+        semanticsLabel: semanticsLabel,
+        semanticsHint: data.semanticsHint,
+      );
+    }
 
     return CoreButton(
-      key: data.testKey ?? CoreDisplayArea.dependentKeyTestKey(index),
+      key: key,
       onPressed: data.onPressed,
-      semanticsLabel: data.semanticsLabel ?? '$formattedLabel${data.value}',
+      semanticsLabel: semanticsLabel,
       semanticsHint: data.semanticsHint,
       size: CoreButtonSize.medium,
       shadows: CoreShadows.small,
