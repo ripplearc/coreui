@@ -10,15 +10,18 @@ const List<CoreUnitOption> testVolumeUnits = [
   CoreUnitOption(label: '2.96yd³', semanticsLabel: '2.96 cubic yards'),
 ];
 
-/// `1234 Feet × 567 Feet =`: four units, which do not fit beside a title.
+/// `345 Feet × 400 Feet =`: four units, which do not fit beside a title.
 const List<CoreUnitOption> testAreaUnits = [
-  CoreUnitOption(label: '699,678ft²', semanticsLabel: '699,678 square feet'),
-  CoreUnitOption(label: '77,742yd²', semanticsLabel: '77,742 square yards'),
+  CoreUnitOption(label: '138,000ft²', semanticsLabel: '138,000 square feet'),
   CoreUnitOption(
-    label: '100,753,632in²',
-    semanticsLabel: '100,753,632 square inches',
+    label: '15,333.33yd²',
+    semanticsLabel: '15,333.33 square yards',
   ),
-  CoreUnitOption(label: '16.0624acre', semanticsLabel: '16.0624 acres'),
+  CoreUnitOption(
+    label: '19,872,000in²',
+    semanticsLabel: '19,872,000 square inches',
+  ),
+  CoreUnitOption(label: '3.168acre', semanticsLabel: '3.168 acres'),
 ];
 
 /// Finds the tap area of the unit at [index].

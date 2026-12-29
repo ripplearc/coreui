@@ -112,7 +112,7 @@ void main() {
         theme: CoreTheme.light(),
       ));
 
-      expect(find.semantics.byLabel('100,753,632 square inches'), findsOne);
+      expect(find.semantics.byLabel('19,872,000 square inches'), findsOne);
       expect(
         find.semantics.byAction(SemanticsAction.scrollLeft),
         findsOne,

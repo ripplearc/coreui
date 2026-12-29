@@ -17,13 +17,16 @@ class _UnitSwitchShowcaseScreenState extends State<UnitSwitchShowcaseScreen> {
   ];
 
   static const List<CoreUnitOption> _areaUnits = [
-    CoreUnitOption(label: '699,678ft²', semanticsLabel: '699,678 square feet'),
-    CoreUnitOption(label: '77,742yd²', semanticsLabel: '77,742 square yards'),
+    CoreUnitOption(label: '138,000ft²', semanticsLabel: '138,000 square feet'),
     CoreUnitOption(
-      label: '100,753,632in²',
-      semanticsLabel: '100,753,632 square inches',
+      label: '15,333.33yd²',
+      semanticsLabel: '15,333.33 square yards',
     ),
-    CoreUnitOption(label: '16.0624acre', semanticsLabel: '16.0624 acres'),
+    CoreUnitOption(
+      label: '19,872,000in²',
+      semanticsLabel: '19,872,000 square inches',
+    ),
+    CoreUnitOption(label: '3.168acre', semanticsLabel: '3.168 acres'),
   ];
 
   int _volumeIndex = 1;
