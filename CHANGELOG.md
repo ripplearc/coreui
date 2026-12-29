@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.125.0] - A sizes table shows the row that was just changed, and no value is cut
+
+### ✨ Features
+
+- **CoreSizesTableData.changedRow**: after an Add or an Update, pass a `CoreSizesRowChange` with the `rowId` and a `changeNumber` that you count up with every change. The table scrolls that row into view and flashes it once, for 1.8 s. No cell moves. A change named before its row arrives waits for the row, and a table first built with a change does not flash. When the platform's animations are off, the table jumps to the row in place of scrolling, and the flash stays. Set `changedRow` after the scroll area has its final height, because the table measures it once. `CoreGeometryArea.rowCardKey` finds the row's card in tests. Without `changedRow` nothing changes (CA-1630)
+
+### ⚠️ Changes to check when you update
+
+- **CoreGeometryArea**: a value in a table row that is too wide for its column wraps between its words, so the row can be higher than before. Before, the value ended in "…" on one line. A value that fits on one line looks the same (CA-1524)
+
+### 🔧 Fixes
+
+- **CoreGeometryArea**: a value in a table row is never cut, also at large text or with Bold Text on. When one word is wider than its column, the whole value gets smaller until that word fits, so "1219mm" does not break into "1219m" and "m" (CA-1524)
+
+### 🧪 Tests
+
+- New widget tests and goldens for the changed row and for the row values at large text. No existing golden changed
+- See #354 and #357
+
 ## [0.124.0] - The answer in its other units, and the price and waste of a cost as text
 
 ### ✨ Features

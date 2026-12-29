@@ -211,13 +211,11 @@ class _SizeCard extends StatelessWidget {
                             padding: const EdgeInsetsDirectional.only(
                               start: CoreSpacing.space1,
                             ),
-                            child: Text(
+                            child: _SizeCardValue(
                               entry.value,
                               style: typography.bodyMediumMedium.copyWith(
                                 color: colors.textDark,
                               ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
                             ),
                           ),
                         ),
@@ -246,5 +244,39 @@ class _SizeCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _SizeCardValue extends StatelessWidget {
+  const _SizeCardValue(this.value, {required this.style});
+
+  final String value;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    // A value wraps between its words and is never cut. A word wider than
+    // the column would break inside itself, and "1219m" over "m" reads as
+    // another size, so the value shrinks until that word fits its line.
+    return LayoutBuilder(
+      builder: (context, constraints) => FittedBox(
+        child: SizedBox(
+          width: math.max(constraints.maxWidth, _widestWord(context)),
+          child: Text(value, style: style),
+        ),
+      ),
+    );
+  }
+
+  double _widestWord(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: value, style: context.drawnTextStyle(style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout();
+    final width = painter.minIntrinsicWidth;
+    painter.dispose();
+    return width.ceilToDouble();
   }
 }
