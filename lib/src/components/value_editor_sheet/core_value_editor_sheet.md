@@ -80,13 +80,15 @@ final result = await CoreValueEditorSheet.showSingleValue(
 - **A row can be refused for what its fields say together.** `rowValidator`
   (multi-column) gets the values of all number fields, in order, as the commit
   reports them (`4Feet6Inch`). It is asked when the user leaves a number
-  field for another field of the sheet, and on the commit once every field
-  passed `validator`. Its message shows beneath the field
-  the user left, or on a commit beneath the one last typed in, and the commit
-  then keeps the sheet open, asks `onSubmit` nothing and moves focus there. An
-  edit of any number field clears it. On leaving a field the row may be half
-  typed, so return `null` for values you cannot read. An empty message counts
-  as none.
+  field for another field of the sheet, and on the commit, both only while no
+  field shows a `validator` or `nameValidator` message. Its message shows
+  beneath the field the user left, or on a commit beneath the one last typed
+  in, and the commit then keeps the sheet open, asks `onSubmit` nothing and
+  moves focus there. It takes the place of an `onSubmit` error, so the two
+  never show together. The next change of the text in any number field clears
+  it: a key of the sheet, a paste or a physical keyboard. Moving the cursor or
+  selecting text does not. On leaving a field the row may be half typed, so
+  return `null` for values you cannot read. An empty message counts as none.
 - **The app can answer the commit before the sheet closes.** `onSubmit`
   (multi-column, with the `SizeEntryResult`) or `onSubmitValue` (single value,
   with the `CoreValueEditorResult`) is awaited on Add or Update once the
@@ -97,7 +99,7 @@ final result = await CoreValueEditorSheet.showSingleValue(
   open with every field and the unit as typed, and the commit key answers
   again at once. Its `title` and `message` show above the fields, inside
   their scroll area, as a `CoreInlineErrorRow`: one live region a screen
-  reader announces. The next digit, control or unit key clears it. A
+  reader announces. The next change of a field's text or unit clears it. A
   callback or future that throws keeps the sheet open the same way with no
   message, and the error goes to `FlutterError.reportError`. The user can
   dismiss the sheet while the app is still answering; the answer then goes

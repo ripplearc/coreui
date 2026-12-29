@@ -331,17 +331,21 @@ class CoreValueEditorSheet extends StatefulWidget {
   /// all fields, in order.
   ///
   /// It gets the same texts [validator] and the commit do. It is asked when the
-  /// user leaves a number field for another field, and on the commit once every
-  /// field passed [validator]. The message shows beneath the field the user
-  /// left, or the one last typed in on a commit, in the form of a [validator]
-  /// message.
+  /// user leaves a number field for another field, and on the commit, both only
+  /// while no field shows a [validator] or [nameValidator] message. The message
+  /// shows beneath the field the user left, or the one last typed in on a
+  /// commit, in the form of a [validator] message. It takes the place of the
+  /// [onSubmit] error, so the two never show together.
   ///
   /// A commit with the message showing keeps the sheet open, asks [onSubmit]
-  /// nothing and moves focus to that field; the next digit, unit or control key
-  /// in any number field clears it. On leaving a field the values may not be
-  /// finished, so it should return `null` for values it cannot read. One that
-  /// throws shows no message, keeps the sheet open on a commit, and its error
-  /// goes to [FlutterError.reportError]. An empty message counts as none.
+  /// nothing and moves focus to that field. The next change of the text in any
+  /// number field clears it: a key of the sheet, a paste or a physical
+  /// keyboard. Moving the cursor or selecting text does not.
+  ///
+  /// On leaving a field the values may not be finished, so it should return
+  /// `null` for values it cannot read. One that throws shows no message, keeps
+  /// the sheet open on a commit, and its error goes to
+  /// [FlutterError.reportError]. An empty message counts as none.
   final String? Function(List<String> values)? rowValidator;
 
   /// Called with the committed value and unit in single-value mode, just
@@ -360,12 +364,12 @@ class CoreValueEditorSheet extends StatefulWidget {
   /// meanwhile, does nothing, so the result is what the fields show. `null`
   /// closes the sheet with that result; a [CoreValueEditorError] keeps it
   /// open with every field and the unit as typed, shows the error above the
-  /// fields until the next key, and the commit key answers again at once. A
-  /// callback or future that throws keeps the sheet open the same way, with
-  /// no message, and its error goes to [FlutterError.reportError]. A sheet
-  /// dismissed while the app answers takes no answer, though an error the
-  /// future throws later is still reported. Without it the sheet closes on
-  /// the commit as before.
+  /// fields until the text of a field or the unit changes, or the next commit,
+  /// and the commit key answers again at once. A callback or future that throws
+  /// keeps the sheet open the same way, with no message, and its error goes to
+  /// [FlutterError.reportError]. A sheet dismissed while the app answers takes
+  /// no answer, though an error the future throws later is still reported.
+  /// Without it the sheet closes on the commit as before.
   final CoreSizeEntrySubmit? onSubmit;
 
   /// Single-value mode: the same question for the [CoreValueEditorResult],
@@ -553,7 +557,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     _errors = List.filled(widget.titles.length, null);
     _controllers = List.generate(
       widget.titles.length,
-      (index) => TextEditingController(text: _initialTextAt(index)),
+      _createNumberController,
     );
     _focusNodes = List.generate(widget.titles.length, _createFocusNode);
     if (widget.nameLabel != null) _buildNameField();
@@ -576,14 +580,30 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     return data != null && index < data.values.length ? data.values[index] : '';
   }
 
-  void _buildNameField() {
-    final controller = TextEditingController(text: widget.initialName ?? '');
-    var textBeforeThisChange = controller.text;
+  TextEditingController _createNumberController(int index) => _createController(
+        text: _initialTextAt(index),
+        onTextChanged: () => _clearNumberErrors(index),
+      );
+
+  TextEditingController _createController({
+    required String text,
+    required VoidCallback onTextChanged,
+  }) {
+    final controller = TextEditingController(text: text);
+    var textBeforeThisChange = text;
     controller.addListener(() {
       if (controller.text == textBeforeThisChange) return;
       textBeforeThisChange = controller.text;
-      _clearNameError();
+      onTextChanged();
     });
+    return controller;
+  }
+
+  void _buildNameField() {
+    final controller = _createController(
+      text: widget.initialName ?? '',
+      onTextChanged: _clearNameError,
+    );
     final node = FocusNode();
     node.addListener(() {
       setState(() {
@@ -637,8 +657,13 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     return message == null || message.isEmpty ? null : message;
   }
 
+  bool get _showsFieldMessage =>
+      _rowError != null ||
+      _nameError != null ||
+      _errors.any((error) => error != null);
+
   void _checkRowOnLeaving(int index) {
-    if (_isSubmitting || _rowError != null) return;
+    if (_isSubmitting || _showsFieldMessage) return;
     final String? error;
     try {
       error = _rowMessage();
@@ -648,6 +673,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     }
     if (error == null) return;
     setState(() {
+      _submitError = null;
       _rowError = error;
       _rowErrorIndex = index;
     });
@@ -707,7 +733,7 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
         // Seeded exactly as initState does. Bare controllers here render the
         // new fields blank even when initialData carries their values, and
         // _submit then writes '' over data the row already had.
-        _controllers.add(TextEditingController(text: _initialTextAt(i)));
+        _controllers.add(_createNumberController(i));
         _focusNodes.add(_createFocusNode(i));
       }
     }
@@ -730,22 +756,19 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
     super.dispose();
   }
 
-  void _clearActiveError() {
-    final hadSubmitError = _submitError != null;
-    final hasFieldError = _activeIndex >= 0 &&
-        _activeIndex < _errors.length &&
-        _errors[_activeIndex] != null;
-    if (!hadSubmitError && !hasFieldError && _rowError == null) return;
+  void _clearNumberErrors(int index) {
+    if (_submitError == null && _rowError == null && _errors[index] == null) {
+      return;
+    }
     setState(() {
       _submitError = null;
       _rowError = null;
-      if (hasFieldError) _errors[_activeIndex] = null;
+      _errors[index] = null;
     });
   }
 
   void _insertText(String input) {
     if (_isSubmitting) return;
-    _clearActiveError();
     if (_activeIndex >= 0 && _activeIndex < _controllers.length) {
       final controller = _controllers[_activeIndex];
       final text = controller.text;
@@ -773,7 +796,6 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
 
   void _onControlAction(ControlAction action) {
     if (_isSubmitting) return;
-    _clearActiveError();
     if (_activeIndex >= 0 && _activeIndex < _controllers.length) {
       final controller = _controllers[_activeIndex];
       final text = controller.text;
@@ -818,12 +840,15 @@ class _CoreValueEditorSheetState extends State<CoreValueEditorSheet> {
         for (final controller in _controllers)
           validator == null ? null : validator(controller.text),
       ];
-      rowError = errors.any((error) => error != null) ? null : _rowMessage();
+      final isRefused =
+          nameError != null || errors.any((error) => error != null);
+      rowError = isRefused ? null : _rowMessage();
     } catch (exception, stack) {
       _reportAppError(exception, stack, 'while CoreValueEditorSheet validated');
       return false;
     }
     setState(() {
+      _submitError = null;
       _nameError = nameError;
       _errors = errors;
       // A message that already shows stays under its field, also when the user
