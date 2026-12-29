@@ -22,6 +22,7 @@ export 'src/components/date_range_sheet/date_range.dart';
 export 'src/components/details_row/core_details_row.dart';
 export 'src/components/display_area/core_dependent_key_data.dart';
 export 'src/components/display_area/core_display_area.dart';
+export 'src/components/display_area/core_display_stage_actions.dart';
 export 'src/components/display_area/core_history_session_data.dart';
 export 'src/components/display_area/core_worked_first_band.dart';
 export 'src/components/display_area/display_area_stage.dart';

@@ -7,12 +7,14 @@ class _ValueSection extends StatelessWidget {
     required this.hasError,
     required this.errorTitle,
     required this.dependentKeys,
+    required this.stageActions,
   });
 
   final String? value;
   final bool hasError;
   final String errorTitle;
   final List<CoreDependentKeyData> dependentKeys;
+  final Map<CustomSemanticsAction, VoidCallback> stageActions;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +29,7 @@ class _ValueSection extends StatelessWidget {
           Semantics(
             container: true,
             liveRegion: true,
+            customSemanticsActions: stageActions,
             child: Text(
               hasError && errorTitle.isNotEmpty ? errorTitle : (value ?? ''),
               key: const Key('display_area_value'),

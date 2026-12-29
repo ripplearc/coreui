@@ -6,6 +6,7 @@ class _LabelSection extends StatelessWidget {
     required this.label,
     this.isTyping = false,
     this.trailing,
+    this.displayReadsLabel = false,
   });
 
   /// The main text label to be displayed.
@@ -16,6 +17,9 @@ class _LabelSection extends StatelessWidget {
   final bool isTyping;
 
   final Widget? trailing;
+
+  /// Whether the display itself reads [label], so that it is no second stop.
+  final bool displayReadsLabel;
 
   static const double _dotsBoxHeight = CoreSpacing.space2 + CoreSpacing.space6;
 
@@ -71,12 +75,15 @@ class _LabelSection extends StatelessWidget {
     final typography = AppTypographyExtension.of(context);
     final style =
         typography.titleMediumSemiBold.copyWith(color: colors.textDark);
-    final text = Text(
-      label ?? '',
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      textWidthBasis: TextWidthBasis.longestLine,
-      style: style,
+    final text = ExcludeSemantics(
+      excluding: displayReadsLabel,
+      child: Text(
+        label ?? '',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textWidthBasis: TextWidthBasis.longestLine,
+        style: style,
+      ),
     );
     if (!isTyping) {
       return Row(

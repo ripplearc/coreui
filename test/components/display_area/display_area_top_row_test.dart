@@ -12,8 +12,18 @@ void main() {
   const pillKey = Key('units_pill');
   const emptyKey = Key('empty_history');
   const titleKey = Key('display_area_history_title');
+  const valueKey = Key('display_area_value');
   const previousKey = Key('display_area_previous_section');
 
+  const words = CoreDisplayStageActions(
+    showWholeTapeLabel: 'Show whole tape',
+    showEarlierSessionLabel: 'Show earlier session',
+    openHistoryLabel: 'Open history',
+    wholeTapeAnnouncement: 'Whole tape',
+    earlierSessionAnnouncement: 'Earlier session',
+    historyAnnouncement: 'History',
+    displayLabel: 'Display',
+  );
   const sessions = [
     CoreHistorySessionData(
       id: 'older',
@@ -45,7 +55,12 @@ void main() {
   late DisplayAreaStage stage;
   late List<CoreHistorySessionData> shownSessions;
   late int chips;
+  late CoreDisplayStageActions? actions;
   late String? value;
+  late String? label;
+  late bool hasError;
+  late String errorTitle;
+  late List<CoreDependentKeyData> dependentKeys;
   late Widget emptyState;
   late StateSetter update;
 
@@ -60,7 +75,12 @@ void main() {
     stage = DisplayAreaStage.collapsed;
     shownSessions = sessions;
     chips = 0;
+    actions = words;
     value = '9';
+    label = null;
+    hasError = false;
+    errorTitle = 'Error';
+    dependentKeys = const [];
     emptyState = const Text('No calculations yet', key: emptyKey);
   });
 
@@ -86,12 +106,18 @@ void main() {
             closeSemanticLabel: testCloseSemanticLabel,
             historyPlaceholder: testHistoryPlaceholder,
             value: value,
+            label: label,
+            hasError: hasError,
+            errorTitle: errorTitle,
+            errorMessage: 'Division by zero',
+            dependentKeys: dependentKeys,
             chipsList: tapeOf(chips),
             previousSessions: shownSessions,
             onPreviousSessionTapped: (_) {},
             restoreSemanticsLabel: testRestoreSemanticsLabel,
             stage: stage,
             onStageChanged: (next) => setState(() => stage = next),
+            stageActions: actions,
             historyTitle: title,
             historyTitleFocusNode: hasTitleFocus ? titleFocus : null,
             historyEmptyState: hasEmptyState ? emptyState : null,
@@ -158,6 +184,17 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+  }
+
+  List<String?> actionLabels(WidgetTester tester) {
+    final ids = tester
+        .getSemantics(find.byKey(valueKey))
+        .getSemanticsData()
+        .customSemanticsActionIds;
+    return [
+      if (ids != null)
+        for (final id in ids) CustomSemanticsAction.getAction(id)!.label,
+    ];
   }
 
   Future<void> showStage(WidgetTester tester, DisplayAreaStage next) async {
@@ -662,26 +699,462 @@ void main() {
     });
   });
 
+  group('CoreDisplayArea screen-reader actions', () {
+    void perform(WidgetTester tester, String label) =>
+        tester.semantics.customAction(
+          find.semantics.byLabel('9').first,
+          CustomSemanticsAction(label: label),
+        );
+
+    for (final (tape, action, expected, message) in [
+      (
+        1,
+        'Show whole tape',
+        DisplayAreaStage.collapsed,
+        'Whole tape',
+      ),
+      (
+        6,
+        'Show whole tape',
+        DisplayAreaStage.expandedCurrent,
+        'Whole tape',
+      ),
+      (
+        1,
+        'Show earlier session',
+        DisplayAreaStage.expandedPrevious,
+        'Earlier session',
+      ),
+      (
+        6,
+        'Show earlier session',
+        DisplayAreaStage.expandedPrevious,
+        'Earlier session',
+      ),
+      (1, 'Open history', DisplayAreaStage.fullScreen, 'History'),
+      (6, 'Open history', DisplayAreaStage.fullScreen, 'History'),
+    ]) {
+      testWidgets(
+          '"$action" with $tape chips goes to ${expected.name} from every '
+          'stage, says "$message" politely, and stays on the value',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        chips = tape;
+        await pumpDisplay(tester);
+        final node = tester.getSemantics(find.byKey(valueKey)).id;
+
+        for (final from in DisplayAreaStage.values) {
+          await showStage(tester, from);
+          tester.takeAnnouncements();
+
+          perform(tester, action);
+          await tester.pumpAndSettle();
+
+          expect(stage, expected, reason: 'from ${from.name}');
+          final spoken = tester.takeAnnouncements().single;
+          expect(spoken.message, message);
+          expect(spoken.assertiveness, Assertiveness.polite);
+          expect(tester.getSemantics(find.byKey(valueKey)).id, node,
+              reason: 'the node the reader is on is still there');
+          expect(buttonFocus.hasFocus || titleFocus.hasFocus, isFalse);
+        }
+        handle.dispose();
+      });
+    }
+
+    testWidgets('the value offers the three actions, and the swipe still works',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpDisplay(tester);
+
+      expect(
+        actionLabels(tester),
+        ['Show whole tape', 'Show earlier session', 'Open history'],
+      );
+      await tester.fling(find.byKey(valueKey), const Offset(0, 200), 1000);
+      await tester.pumpAndSettle();
+      expect(stage, DisplayAreaStage.expandedPrevious);
+      handle.dispose();
+    });
+
+    testWidgets('an app that gives no words gets no actions', (tester) async {
+      final handle = tester.ensureSemantics();
+      actions = null;
+      await pumpDisplay(tester);
+      expect(actionLabels(tester), isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets(
+        'an action with no name is left out, an empty message is not '
+        'read', (tester) async {
+      final handle = tester.ensureSemantics();
+      actions = const CoreDisplayStageActions(
+        showWholeTapeLabel: '',
+        showEarlierSessionLabel: '',
+        openHistoryLabel: 'Open history',
+        wholeTapeAnnouncement: '',
+        earlierSessionAnnouncement: '',
+        historyAnnouncement: '',
+        displayLabel: 'Display',
+      );
+      await pumpDisplay(tester);
+      expect(actionLabels(tester), ['Open history']);
+
+      perform(tester, 'Open history');
+      await tester.pumpAndSettle();
+      expect(stage, DisplayAreaStage.fullScreen);
+      expect(tester.takeAnnouncements(), isEmpty);
+
+      stage = DisplayAreaStage.collapsed;
+      actions = const CoreDisplayStageActions(
+        showWholeTapeLabel: 'Show whole tape',
+        showEarlierSessionLabel: 'Show earlier session',
+        openHistoryLabel: '',
+        wholeTapeAnnouncement: 'Whole tape',
+        earlierSessionAnnouncement: 'Earlier session',
+        historyAnnouncement: 'History',
+        displayLabel: 'Display',
+      );
+      await pumpDisplay(tester);
+      expect(
+        actionLabels(tester),
+        ['Show whole tape', 'Show earlier session'],
+      );
+      handle.dispose();
+    });
+
+    testWidgets('with no session there is no earlier one to show',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      shownSessions = const [];
+      await pumpDisplay(tester);
+      expect(actionLabels(tester), ['Show whole tape', 'Open history']);
+
+      await pumpDisplay(tester, hasEmptyState: false);
+      expect(actionLabels(tester), ['Show whole tape']);
+      handle.dispose();
+    });
+  });
+
+  group('CoreDisplayArea screen-reader actions with no value', () {
+    const allActions = [
+      'Show whole tape',
+      'Show earlier session',
+      'Open history',
+    ];
+
+    Iterable<SemanticsNode> stopsWithActions() => find.semantics
+        .byPredicate((node) =>
+            switch (node.getSemanticsData().customSemanticsActionIds) {
+              final ids? => ids.isNotEmpty,
+              null => false,
+            })
+        .evaluate();
+
+    List<String?> actionsOf(SemanticsNode node) => [
+          if (node.getSemanticsData().customSemanticsActionIds case final ids?)
+            for (final id in ids)
+              if (CustomSemanticsAction.getAction(id) case final action?)
+                action.label,
+        ];
+
+    setUp(() => value = null);
+
+    for (final (action, expected, message) in [
+      ('Show whole tape', DisplayAreaStage.collapsed, 'Whole tape'),
+      (
+        'Show earlier session',
+        DisplayAreaStage.expandedPrevious,
+        'Earlier session',
+      ),
+      ('Open history', DisplayAreaStage.fullScreen, 'History'),
+    ]) {
+      testWidgets(
+          '"$action" over an empty tape goes to ${expected.name} from every '
+          'stage, says "$message" politely, and stays on the display',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpDisplay(tester);
+        final node = stopsWithActions().single.id;
+
+        for (final from in DisplayAreaStage.values) {
+          await showStage(tester, from);
+          tester.takeAnnouncements();
+
+          tester.semantics.customAction(
+            find.semantics.byLabel(testHistoryPlaceholder),
+            CustomSemanticsAction(label: action),
+          );
+          await tester.pumpAndSettle();
+
+          expect(stage, expected, reason: 'from ${from.name}');
+          final spoken = tester.takeAnnouncements().single;
+          expect(spoken.message, message);
+          expect(spoken.assertiveness, Assertiveness.polite);
+          expect(stopsWithActions().single.id, node,
+              reason: 'the node the reader is on is still there');
+        }
+        handle.dispose();
+      });
+    }
+
+    testWidgets(
+        'one stop has the actions and reads the hint once at every stage, '
+        'and the title, the buttons and the sessions stay stops of their own',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpDisplay(tester);
+
+      for (final next in DisplayAreaStage.values) {
+        await showStage(tester, next);
+
+        final stop = stopsWithActions().single;
+        expect(stop.label, testHistoryPlaceholder, reason: next.name);
+        expect(actionsOf(stop), allActions, reason: next.name);
+        expect(
+          find.semantics.byLabel(RegExp(testHistoryPlaceholder)),
+          findsOne,
+          reason: next.name,
+        );
+        expect(
+          find.semantics.byPredicate((node) {
+            final data = node.getSemanticsData();
+            return data.label == 'History' &&
+                data.flagsCollection.isButton &&
+                data.hasAction(SemanticsAction.tap);
+          }),
+          findsOne,
+        );
+        expect(
+          find.semantics.byLabel(testCloseSemanticLabel),
+          next == DisplayAreaStage.collapsed ||
+                  next == DisplayAreaStage.expandedCurrent
+              ? findsOne
+              : findsNothing,
+        );
+        expect(
+          find.semantics.byLabel(RegExp('^$testRestoreSemanticsLabel')),
+          switch (next) {
+            DisplayAreaStage.expandedPrevious => findsOne,
+            DisplayAreaStage.fullScreen => findsExactly(2),
+            _ => findsNothing,
+          },
+        );
+      }
+      expect(
+        tester.getSemantics(find.byKey(titleKey)),
+        isSemantics(label: 'History', isHeader: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets(
+        'the actions move to the value once there is one, or an error title in '
+        'its place, and back to the display when it goes', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpDisplay(tester);
+
+      for (final (words, show) in [
+        ('5', () => value = '5'),
+        ('Error', () => hasError = true),
+      ]) {
+        update(show);
+        await tester.pumpAndSettle();
+        final onValue = stopsWithActions().single;
+        expect(onValue.label, words);
+        expect(actionsOf(onValue), allActions);
+        expect(find.semantics.byLabel(testHistoryPlaceholder), findsOne,
+            reason: 'the hint is read as drawn');
+
+        update(() {
+          value = '';
+          hasError = false;
+        });
+        await tester.pumpAndSettle();
+        final onDisplay = stopsWithActions().single;
+        expect(onDisplay.label, testHistoryPlaceholder);
+        expect(actionsOf(onDisplay), allActions);
+      }
+      handle.dispose();
+    });
+
+    testWidgets(
+        'a dependent key alone and an error with no title leave the actions '
+        'on the display, as there is no value to read', (tester) async {
+      final handle = tester.ensureSemantics();
+      dependentKeys = const [
+        CoreDependentKeyData(
+          kind: CoreDependentKeyKind.editable,
+          label: 'Rate',
+          value: r'$12.3/ft²',
+        ),
+      ];
+      await pumpDisplay(tester);
+      expect(stopsWithActions().single.label, testHistoryPlaceholder);
+      expect(actionsOf(stopsWithActions().single), allActions);
+      expect(find.semantics.byLabel(RegExp('Rate')), findsOne);
+
+      update(() {
+        dependentKeys = const [];
+        hasError = true;
+        errorTitle = '';
+      });
+      await tester.pumpAndSettle();
+      expect(stopsWithActions().single.label, testHistoryPlaceholder);
+      expect(actionsOf(stopsWithActions().single), allActions);
+      handle.dispose();
+    });
+
+    testWidgets('a key that waits for its number is read by its name, once',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      chips = 1;
+      label = 'Length';
+      await pumpDisplay(tester);
+
+      expect(stopsWithActions().single.label, 'Length');
+      expect(find.semantics.byLabel('Length'), findsOne);
+      handle.dispose();
+    });
+
+    for (final noLabel in [null, '']) {
+      testWidgets(
+          'with chips but no value and ${noLabel == null ? 'no' : 'an empty'} '
+          'label, as after an open bracket, the display is read by its own '
+          'name at every stage, and the hint only over an empty tape',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        chips = 2;
+        value = null;
+        label = noLabel;
+        await pumpDisplay(tester);
+
+        for (final next in DisplayAreaStage.values) {
+          await showStage(tester, next);
+          final stop = stopsWithActions().single;
+          expect(stop.label, 'Display', reason: next.name);
+          expect(actionsOf(stop), allActions, reason: next.name);
+          expect(
+            find.semantics.byLabel(RegExp(testHistoryPlaceholder)),
+            findsNothing,
+            reason: next.name,
+          );
+        }
+
+        update(() => chips = 0);
+        await tester.pumpAndSettle();
+        expect(stopsWithActions().single.label, testHistoryPlaceholder);
+        handle.dispose();
+      });
+    }
+
+    test('an empty name of the display is refused', () {
+      expect(
+        () => CoreDisplayStageActions(
+          showWholeTapeLabel: 'Show whole tape',
+          showEarlierSessionLabel: 'Show earlier session',
+          openHistoryLabel: 'Open history',
+          wholeTapeAnnouncement: 'Whole tape',
+          earlierSessionAnnouncement: 'Earlier session',
+          historyAnnouncement: 'History',
+          displayLabel: [''].single,
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('what stands under the display is not read with its stop',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(MaterialApp(
+        theme: CoreTheme.light(),
+        home: Scaffold(
+          body: Semantics(
+            container: true,
+            child: Stack(children: [display(), const Text('Keypad')]),
+          ),
+        ),
+      ));
+
+      for (final next in DisplayAreaStage.values) {
+        await showStage(tester, next);
+        final stop = stopsWithActions().single;
+        expect(stop.label, testHistoryPlaceholder, reason: next.name);
+        expect(stop.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('an error at full screen is not read with the stop',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      hasError = true;
+      errorTitle = '';
+      stage = DisplayAreaStage.fullScreen;
+      await pumpDisplay(tester);
+
+      expect(stopsWithActions().single.label, testHistoryPlaceholder);
+      expect(find.semantics.byLabel('Division by zero'), findsOne);
+      handle.dispose();
+    });
+
+    testWidgets('with no words the empty display is read as it was',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      actions = null;
+      label = 'Length';
+      await pumpDisplay(tester);
+
+      expect(stopsWithActions(), isEmpty);
+      expect(find.semantics.byLabel(RegExp(testHistoryPlaceholder)), findsOne);
+      expect(find.semantics.byLabel(RegExp('Length')), findsOne);
+      handle.dispose();
+    });
+
+    testWidgets('over no session only the whole tape and the list are offered',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      shownSessions = const [];
+      await pumpDisplay(tester);
+      expect(
+        actionsOf(stopsWithActions().single),
+        ['Show whole tape', 'Open history'],
+      );
+      await showStage(tester, DisplayAreaStage.fullScreen);
+      expect(
+        actionsOf(stopsWithActions().single),
+        ['Show whole tape', 'Open history'],
+      );
+      expect(find.semantics.byLabel('No calculations yet'), findsOne);
+      handle.dispose();
+    });
+  });
+
   group('CoreDisplayArea top row accessibility', () {
     for (final next in DisplayAreaStage.values) {
-      testWidgets('meets the guidelines at ${next.name} in both themes',
-          (tester) async {
-        await setupA11yTest(tester);
-        stage = next;
-        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
-          tester,
-          (theme) => Align(
-            key: ValueKey(theme.brightness),
-            alignment: Alignment.topCenter,
-            child: display(hasPill: false),
-          ),
-          find.byKey(historyKey),
-          // The close icon of these two stages is a 40 dp target; the button's
-          // own 48 dp is measured in the tests above.
-          checkTapTargetSize: next == DisplayAreaStage.expandedPrevious ||
-              next == DisplayAreaStage.fullScreen,
-        );
-      });
+      for (final (name, shown) in [('a value', '9'), ('no value', null)]) {
+        testWidgets(
+            'meets the guidelines at ${next.name} with $name in both themes',
+            (tester) async {
+          await setupA11yTest(tester);
+          stage = next;
+          value = shown;
+          await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+            tester,
+            (theme) => Align(
+              key: ValueKey(theme.brightness),
+              alignment: Alignment.topCenter,
+              child: display(hasPill: false),
+            ),
+            find.byKey(historyKey),
+            // The close icon of these two stages is a 40 dp target; the
+            // button's own 48 dp is measured in the tests above.
+            checkTapTargetSize: next == DisplayAreaStage.expandedPrevious ||
+                next == DisplayAreaStage.fullScreen,
+          );
+        });
+      }
     }
   });
 }

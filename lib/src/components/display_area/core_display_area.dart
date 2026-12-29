@@ -41,6 +41,15 @@ const Duration _kDisplayAreaAnimationDuration = Duration(milliseconds: 300);
 /// [CoreDependentKeyData.semanticsHint], the spoken counterpart of the
 /// trailing icon that says what a tap does.
 ///
+/// With [stageActions] the value also carries the three actions a screen
+/// reader offers in place of the swipes: whole tape, earlier session and
+/// history. Each one moves the display, then reads the new stage politely;
+/// the focus stays on the value at every stage. While there is no value to
+/// read and no [errorTitle] in its place, the display itself is that stop:
+/// it reads [label] and carries the actions. Without a label it reads
+/// [historyPlaceholder] over an empty tape, and
+/// [CoreDisplayStageActions.displayLabel] once the tape has a chip.
+///
 /// ## Test keys
 ///
 /// Every dependent-key pill carries a stable [Key] for Patrol and widget
@@ -145,6 +154,7 @@ class CoreDisplayArea extends StatefulWidget {
     this.historyTitle,
     this.historyTitleFocusNode,
     this.historyEmptyState,
+    this.stageActions,
     this.workedFirstBand,
   }) : assert(
           onPreviousSessionTapped == null || restoreSemanticsLabel != null,
@@ -258,6 +268,18 @@ class CoreDisplayArea extends StatefulWidget {
   /// With it the area also stays in [DisplayAreaStage.fullScreen] when the
   /// last session goes there.
   final Widget? historyEmptyState;
+
+  /// The words of the three screen-reader actions of the display, and its
+  /// name while the tape has chips but there is nothing else to read.
+  /// Defaults to `null`, no actions.
+  ///
+  /// "Show earlier session" is left out while [previousSessions] is empty,
+  /// and "Open history" while it is empty and there is no
+  /// [historyEmptyState] to show. An action asks for its stage as a swipe
+  /// does, through [onStageChanged]. The actions sit on the value, and on
+  /// the display itself while there is no value to read, so one stop has
+  /// them at a time.
+  final CoreDisplayStageActions? stageActions;
 
   /// The chips of [chipsList] a grey band is drawn behind: the part of the
   /// chain that is worked first, `2` and `+3` in `2 + 3 × 4` (UX Design Doc
@@ -421,9 +443,10 @@ class CoreDisplayArea extends StatefulWidget {
   final DisplayAreaStage? stage;
 
   /// Called whenever the expansion stage changes, or, when [stage] is set,
-  /// whenever the area asks for another one: after a swipe, after the close
-  /// icon is tapped in [DisplayAreaStage.expandedCurrent], and when the last
-  /// of [previousSessions] goes while they are shown.
+  /// whenever the area asks for another one: after a swipe or one of the
+  /// [stageActions], after the close icon is tapped in
+  /// [DisplayAreaStage.expandedCurrent], and when the last of
+  /// [previousSessions] goes while they are shown.
   ///
   /// Use this to drive external animations — for example sliding a keyboard
   /// component downward as the display area expands:
@@ -488,6 +511,40 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
       ? DisplayAreaStage.expandedCurrent
       : DisplayAreaStage.collapsed;
 
+  void _moveByAction(DisplayAreaStage next, String announcement) {
+    _updateStage(next);
+    if (announcement.isEmpty) return;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      announcement,
+      Directionality.of(context),
+    );
+  }
+
+  Map<CustomSemanticsAction, VoidCallback> get _stageActions {
+    final words = widget.stageActions;
+    if (words == null) return const {};
+    final hasSessions = widget.previousSessions.isNotEmpty;
+    return {
+      if (words.showWholeTapeLabel.isNotEmpty)
+        CustomSemanticsAction(label: words.showWholeTapeLabel): () =>
+            _moveByAction(_wholeTapeStage, words.wholeTapeAnnouncement),
+      if (hasSessions && words.showEarlierSessionLabel.isNotEmpty)
+        CustomSemanticsAction(label: words.showEarlierSessionLabel): () =>
+            _moveByAction(
+              DisplayAreaStage.expandedPrevious,
+              words.earlierSessionAnnouncement,
+            ),
+      if ((hasSessions || widget.historyEmptyState != null) &&
+          words.openHistoryLabel.isNotEmpty)
+        CustomSemanticsAction(label: words.openHistoryLabel): () =>
+            _moveByAction(
+              DisplayAreaStage.fullScreen,
+              words.historyAnnouncement,
+            ),
+    };
+  }
+
   void _handleCollapse() {
     _updateStage(DisplayAreaStage.collapsed);
     widget.onClose?.call();
@@ -501,6 +558,14 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
     final typography = AppTypographyExtension.of(context);
     final mq = MediaQuery.of(context);
     final dependentKeys = widget.resolvedDependentKeys;
+    final hasValue = widget.value?.isNotEmpty ?? false;
+    final readsValue =
+        hasValue || (widget.hasError && widget.errorTitle.isNotEmpty);
+    final stageActions = _stageActions;
+    final displayHasTheActions = !readsValue && stageActions.isNotEmpty;
+    final nameWithNoLabel = widget.chipsList.isEmpty
+        ? widget.historyPlaceholder
+        : widget.stageActions?.displayLabel;
 
     final columnChildren = <Widget>[
       Flexible(
@@ -512,6 +577,7 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
           chipsList: widget.chipsList,
           previousSessions: widget.previousSessions,
           historyPlaceholder: widget.historyPlaceholder,
+          displayReadsPlaceholder: displayHasTheActions,
           errorMessage: widget.errorMessage,
           hasError: widget.hasError,
           stage: _stage,
@@ -559,16 +625,16 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
                   label: widget.label,
                   isTyping: widget.isTyping,
                   trailing: widget.labelTrailing,
+                  displayReadsLabel: displayHasTheActions,
                 ),
-              if ((widget.value?.isNotEmpty ?? false) ||
-                  widget.hasError ||
-                  dependentKeys.isNotEmpty)
+              if (hasValue || widget.hasError || dependentKeys.isNotEmpty)
                 _ValueSection(
                   key: const Key('display_area_value_section'),
                   value: widget.value,
                   hasError: widget.hasError,
                   errorTitle: widget.errorTitle,
                   dependentKeys: dependentKeys,
+                  stageActions: stageActions,
                 ),
               if (_stage != DisplayAreaStage.collapsed)
                 const SizedBox(height: CoreSpacing.space5),
@@ -582,7 +648,7 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
 
     final innerColumn = Column(
       // The column leaves the scroll view at full screen; the key keeps the
-      // focus of its buttons.
+      // focus of its buttons and the semantics node of the value.
       key: _contentKey,
       mainAxisSize: _stage == DisplayAreaStage.fullScreen
           ? MainAxisSize.max
@@ -620,42 +686,68 @@ class _CoreDisplayAreaState extends State<CoreDisplayArea> {
         duration: _kDisplayAreaAnimationDuration,
         curve: Curves.easeInOut,
         alignment: Alignment.topCenter,
-        child: Container(
-          width: double.infinity,
-          height: _stage == DisplayAreaStage.fullScreen
-              ? mq.size.height - mq.padding.vertical - mq.viewInsets.bottom
-              : null,
-          constraints: _stage == DisplayAreaStage.collapsed
-              ? BoxConstraints(
-                  minHeight: CoreSpacing.space57,
-                  maxHeight: CoreSpacing.space57 *
-                          _HistoryChips.largeTextFactor(context, typography) +
-                      (widget.labelTrailing == null
-                          ? 0
-                          : _LabelSection.extraHeightOfTrailing(context)),
-                )
-              : null,
-          decoration: BoxDecoration(
-            color: _stage == DisplayAreaStage.fullScreen
-                ? colors.backgroundBlueMid
-                : colors.backgroundBlueLight,
-            borderRadius: _stage == DisplayAreaStage.fullScreen
-                ? BorderRadius.zero
-                : const BorderRadius.only(
-                    bottomLeft: Radius.circular(CoreSpacing.space7),
-                    bottomRight: Radius.circular(CoreSpacing.space7),
+        child: _StageActionsStop(
+          actions: displayHasTheActions ? stageActions : const {},
+          label: (widget.label?.isNotEmpty ?? false)
+              ? widget.label
+              : nameWithNoLabel,
+          child: Container(
+            width: double.infinity,
+            height: _stage == DisplayAreaStage.fullScreen
+                ? mq.size.height - mq.padding.vertical - mq.viewInsets.bottom
+                : null,
+            constraints: _stage == DisplayAreaStage.collapsed
+                ? BoxConstraints(
+                    minHeight: CoreSpacing.space57,
+                    maxHeight: CoreSpacing.space57 *
+                            _HistoryChips.largeTextFactor(context, typography) +
+                        (widget.labelTrailing == null
+                            ? 0
+                            : _LabelSection.extraHeightOfTrailing(context)),
+                  )
+                : null,
+            decoration: BoxDecoration(
+              color: _stage == DisplayAreaStage.fullScreen
+                  ? colors.backgroundBlueMid
+                  : colors.backgroundBlueLight,
+              borderRadius: _stage == DisplayAreaStage.fullScreen
+                  ? BorderRadius.zero
+                  : const BorderRadius.only(
+                      bottomLeft: Radius.circular(CoreSpacing.space7),
+                      bottomRight: Radius.circular(CoreSpacing.space7),
+                    ),
+            ),
+            child: _stage == DisplayAreaStage.fullScreen
+                ? innerColumn
+                : SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: innerColumn,
                   ),
           ),
-          child: _stage == DisplayAreaStage.fullScreen
-              ? innerColumn
-              : SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: innerColumn,
-                ),
         ),
       ),
     );
   }
+}
+
+class _StageActionsStop extends StatelessWidget {
+  const _StageActionsStop({
+    required this.actions,
+    required this.label,
+    required this.child,
+  });
+
+  final Map<CustomSemanticsAction, VoidCallback> actions;
+  final String? label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        explicitChildNodes: actions.isNotEmpty,
+        label: actions.isEmpty ? null : label,
+        customSemanticsActions: actions.isEmpty ? null : actions,
+        child: child,
+      );
 }
 
 class _DragHandle extends StatelessWidget {

@@ -214,6 +214,15 @@ class _DisplayAreaShowcaseScreenState extends State<DisplayAreaShowcaseScreen> {
                                 _currentStage = DisplayAreaStage.fullScreen),
                           ),
                           historyTitle: 'History',
+                          stageActions: const CoreDisplayStageActions(
+                            showWholeTapeLabel: 'Show whole tape',
+                            showEarlierSessionLabel: 'Show earlier session',
+                            openHistoryLabel: 'Open history',
+                            wholeTapeAnnouncement: 'Whole tape',
+                            earlierSessionAnnouncement: 'Earlier session',
+                            historyAnnouncement: 'History',
+                            displayLabel: 'Display',
+                          ),
                           workedFirstBand: chips.length > 2
                               ? const CoreWorkedFirstBand(
                                   start: 0,

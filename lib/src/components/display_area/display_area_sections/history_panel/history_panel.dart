@@ -8,6 +8,7 @@ class _HistoryPanel extends StatelessWidget {
     required this.chipsList,
     this.previousSessions = const [],
     required this.historyPlaceholder,
+    this.displayReadsPlaceholder = false,
     required this.hasError,
     required this.errorMessage,
     required this.stage,
@@ -27,6 +28,7 @@ class _HistoryPanel extends StatelessWidget {
   final List<CoreCalculatorChip> chipsList;
   final List<CoreHistorySessionData> previousSessions;
   final String historyPlaceholder;
+  final bool displayReadsPlaceholder;
   final bool hasError;
   final String errorMessage;
   final DisplayAreaStage stage;
@@ -278,9 +280,13 @@ class _HistoryPanel extends StatelessWidget {
         semanticLabel: closeSemanticLabel,
       ),
     );
-    final placeholder = Text(
-      historyPlaceholder,
-      style: typography.bodyMediumRegular.copyWith(color: colors.textHeadline),
+    final placeholder = ExcludeSemantics(
+      excluding: displayReadsPlaceholder,
+      child: Text(
+        historyPlaceholder,
+        style:
+            typography.bodyMediumRegular.copyWith(color: colors.textHeadline),
+      ),
     );
     final closeRow = Row(
       mainAxisSize: MainAxisSize.min,
