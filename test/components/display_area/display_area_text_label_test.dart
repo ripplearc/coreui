@@ -533,6 +533,13 @@ void main() {
       expect(find.descendant(of: price, matching: focusRing), findsOneWidget);
       expect(tester.getSize(focusRing).width, tester.getSize(price).width);
       expect(tester.getSize(focusRing).height, 44);
+      final ring = tester.widget<DecoratedBox>(
+        find.descendant(of: focusRing, matching: find.byType(DecoratedBox)),
+      );
+      expect(
+        (ring.decoration as BoxDecoration).border,
+        Border.all(color: colorsOf(tester).outlineFocus, width: 3),
+      );
       await tester.sendKeyEvent(key);
       expect(taps, 1);
 
