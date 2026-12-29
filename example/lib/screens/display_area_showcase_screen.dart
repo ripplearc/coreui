@@ -207,6 +207,13 @@ class _DisplayAreaShowcaseScreenState extends State<DisplayAreaShowcaseScreen> {
                           restoreSemanticsLabel: 'Restore this calculation',
                           previousSessions: _previousSessions,
                           emptyTapeTrailing: _unitSystemPill(context),
+                          topRowTrailing: CoreStandardIconButton(
+                            icon: CoreIcons.history,
+                            semanticLabel: 'History',
+                            onTap: () => setState(() =>
+                                _currentStage = DisplayAreaStage.fullScreen),
+                          ),
+                          historyTitle: 'History',
                           workedFirstBand: chips.length > 2
                               ? const CoreWorkedFirstBand(
                                   start: 0,
