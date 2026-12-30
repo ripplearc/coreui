@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.127.0] - A value editor sheet can refuse a row for what its fields say together
+
+### ✨ Features
+
+- **CoreValueEditorSheet.rowValidator**: gets the values of all number fields and returns a message to refuse them together, such as a size that is already in the list. It is asked when the user leaves a number field for another field of the sheet, and on Add or Update, and only while no field shows a message from `validator` or `nameValidator`. The message shows under the field the user left, or under the field last typed in. On Add or Update it keeps the sheet open, does not ask `onSubmit`, and moves the focus to that field. Any change of the text in a number field clears it. `CoreValueEditorSheet.show` takes it too. For sheets with number columns only, not for the single-value sheet (CA-1630)
+
+### ⚠️ Changes to check when you update
+
+These two change every `CoreValueEditorSheet`, also without `rowValidator`:
+
+- **A paste or a physical keyboard now clears an error message**: a `validator` message goes away when the text of its field changes, and the app's message from `onSubmit` or `onSubmitValue` when the text of any number field changes. Before, only the keys of the sheet cleared them (CA-1630)
+- **⌫ or C that changes nothing now keeps the message**, such as ⌫ in an empty field. Before, it cleared the message (CA-1630)
+
+### 🧪 Tests
+
+- New widget tests for `rowValidator` and for when a message goes away. No golden added or changed
+- See #351
+
 ## [0.126.0] - The app can open the history of the calculator's display, with a History button and screen reader actions
 
 ### ✨ Features
