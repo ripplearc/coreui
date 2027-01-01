@@ -95,18 +95,23 @@ final result = await CoreValueEditorSheet.showSingleValue(
   validator passed. While it runs the commit key is disabled and the fields
   hold: a second tap, a digit, a control key or a unit key does nothing, so
   the result is what the fields show. `null` closes the sheet with that
-  result, as a plain commit does. A `CoreValueEditorError` keeps the sheet
+  result, as a plain commit does, also when a dialog or a page covers the
+  sheet by then: that one stays open. A `CoreValueEditorError` keeps the sheet
   open with every field and the unit as typed, and the commit key answers
   again at once. Its `title` and `message` show above the fields, inside
   their scroll area, as a `CoreInlineErrorRow`: one live region a screen
-  reader announces. The next change of a field's text or unit clears it. A
-  callback or future that throws keeps the sheet open the same way with no
-  message, and the error goes to `FlutterError.reportError`. The user can
-  dismiss the sheet while the app is still answering; the answer then goes
-  nowhere and the `show` future resolves with `null`, though an error the
-  future throws later is still reported. In single-value mode `onSaved` is
-  called only once the answer is `null`. Without a callback the sheet closes
-  on the commit as before.
+  reader announces. The next change of a field's text or unit clears it, also
+  by a paste or a physical keyboard. With `showInline: false` the sheet stays
+  open the same way and draws and announces nothing. The app then shows the
+  words itself, such as in a `Toast.error` above the sheet, and announces them
+  itself too, for example with `SemanticsService.sendAnnouncement`: a
+  `Toast.error` is not a live region. A callback or future that throws keeps
+  the sheet open the same way with no message, and the error goes to
+  `FlutterError.reportError`. The user can dismiss the sheet while the app is
+  still answering; the answer then goes nowhere and the `show` future resolves
+  with `null`, though an error the future throws later is still reported. In
+  single-value mode `onSaved` is called only once the answer is `null`.
+  Without a callback the sheet closes on the commit as before.
 
   ```dart
   final result = await CoreValueEditorSheet.show(
@@ -204,6 +209,7 @@ final result = await CoreValueEditorSheet.showSingleValue(
 | :--- | :--- | :--- |
 | `title` | `String?` | The short lead above the message — "Size not added" — or null for a message on its own. An empty or whitespace-only string counts as null. |
 | `message` | `String` | The line that says what to do — "This size was not added. Try again." Must not be empty or only whitespace (asserted, so the constructor is not `const`). |
+| `showInline` | `bool` | Whether the sheet draws the error above its fields. `true` by default. When `false` the sheet stays open with every value as typed, and draws and announces nothing: the app shows and announces the error itself. |
 
 ### `CoreValueEditorResult`
 
