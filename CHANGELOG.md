@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.128.0] - The app can show the error of a value editor sheet itself
+
+### ✨ Features
+
+- **CoreValueEditorError.showInline**: `true` by default. With `false`, an error that the app returns from `onSubmit` or `onSubmitValue` keeps the sheet open with every value as typed and the commit key ready, and the sheet draws and announces nothing. The app shows the message itself, such as in a `Toast.error` above the sheet, and announces it itself too, because a `Toast.error` is not a live region (CA-1538)
+
+### 🔧 Fixes
+
+Both are for a `CoreValueEditorSheet` with `onSubmit` or `onSubmitValue`, also without `showInline`:
+
+- **An answer that comes while a dismissed sheet still slides away** is not taken: nothing closes and `onSaved` is not called. Before, it closed the page under the sheet (CA-1538)
+- **An answer that comes while a dialog or a page covers the sheet** closes the sheet and keeps the dialog or the page. Before, it closed the dialog or the page and left the sheet open (CA-1538)
+
+### 🧪 Tests
+
+- New widget tests and an accessibility test for the parts above. No golden added or changed
+- See #345
+
 ## [0.127.0] - A value editor sheet can refuse a row for what its fields say together
 
 ### ✨ Features
