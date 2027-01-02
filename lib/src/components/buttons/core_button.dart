@@ -5,13 +5,13 @@ import 'parts/side_by_side_buttons.dart';
 
 /// Defines the size of the button.
 enum CoreButtonSize {
-  /// 48px height.
+  /// At least 48px high.
   large,
 
-  /// 40px height.
+  /// At least 40px high.
   medium,
 
-  /// 36px height.
+  /// At least 36px high.
   small,
 }
 

@@ -70,7 +70,7 @@ Toast.acknowledgement(description: 'Added to Bedroom 2');
 | Property         | Type            | Required | Description                                                                         |
 |------------------|-----------------|----------|-------------------------------------------------------------------------------------|
 | `description`    | `String`        | Yes      | The lead, set in the heavier weight — "Saved to history"                            |
-| `actionLabel`    | `String`        | Yes      | The primary action's label — "Undo"                                                  |
+| `actionLabel`    | `String`        | Yes      | The primary action's label — "Undo". A label too long for its room wraps between words and makes the receipt taller |
 | `onAction`       | `VoidCallback`  | Yes      | Fires at most once. Answering the toast cancels the auto-dismiss and dismisses it through `onClose` |
 | `highlight`      | `String?`       | No       | The tail after a middot, naming what was saved — "Calc 60ft²"                        |
 | `secondaryLabel` | `String?`       | No       | The quieter second action — "View". Travels with `onSecondary` |
@@ -360,7 +360,10 @@ their natural width on a phone. The order it gives ground in:
 
 1. `Undo` keeps its label — it is the action the toast exists for. Inside the
    cluster it takes twice the share `View` does, so a long translated
-   `secondaryLabel` ellipsises itself rather than squeezing `Undo`. Both
+   `secondaryLabel` ellipsises itself rather than squeezing `Undo`. A
+   primary label that is still too long wraps between words and the receipt
+   grows taller, so keep it short. A single word wider than its room breaks
+   inside: on a 320 dp screen at 300 % text that is `Undo` itself. Both
    actions flex: a non-flex `View` is handed unbounded width by the `Row` and
    takes whatever its label asks for, which left `Undo` 0 dp wide.
 2. `View` keeps its 48 dp target; the cluster's cap reserves it, and its own
