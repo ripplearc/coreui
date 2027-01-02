@@ -67,6 +67,52 @@ void main() {
   }
 
   for (final (name, theme) in themes) {
+    testWidgets('CoreUnderlineTextField trailing link at text size 2 - $name',
+        (tester) async {
+      tester.view.physicalSize = const Size(312, 220) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+              backgroundColor: theme.coreColors.pageBackground,
+              body: Padding(
+                padding: const EdgeInsets.all(CoreSpacing.space4),
+                child: CoreUnderlineTextField(
+                  label: 'Rate',
+                  initialValue: '145',
+                  unitText: '/ day',
+                  trailing: Container(
+                    constraints:
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Save as my default',
+                      style: theme.coreTypography.bodyLargeSemiBold
+                          .copyWith(color: theme.coreColors.textLink),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/core_underline_text_field_trailing_text_200_$name.png',
+        ),
+      );
+    });
+
     testWidgets('CoreUnderlineTextField at rest - $name', (tester) async {
       await pumpScenarios(tester, theme, const Size(404, 540), [
         (

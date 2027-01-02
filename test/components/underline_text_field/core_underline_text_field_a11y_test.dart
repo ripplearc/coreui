@@ -98,6 +98,38 @@ void main() {
       );
     });
 
+    testWidgets('a trailing button under the value meets the guidelines',
+        (tester) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        (theme) => MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: SizedBox(
+            width: 250,
+            child: CoreUnderlineTextField(
+              label: 'Rate',
+              prefixText: r'$',
+              initialValue: '145',
+              unitText: '/day',
+              trailing: IconButton(
+                tooltip: 'Look up a rate',
+                onPressed: () {},
+                icon: const Icon(Icons.search),
+              ),
+            ),
+          ),
+        ),
+        find.byType(CoreUnderlineTextField),
+      );
+
+      expect(
+        tester.getRect(find.byType(IconButton)).top,
+        greaterThan(tester.getRect(find.byType(EditableText)).bottom),
+      );
+    });
+
     testWidgets('reads the prefix, then the field, then the unit',
         (tester) async {
       await pumpWithSemantics(
