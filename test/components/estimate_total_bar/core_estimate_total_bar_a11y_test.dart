@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -21,20 +20,13 @@ void main() {
             fullWidth: false,
             onPressed: null,
           ),
-          actions: Row(
-            spacing: CoreSpacing.space3,
-            children: [
-              Expanded(
-                child: CoreButton(
-                  label: 'Add cost',
-                  variant: CoreButtonVariant.secondary,
-                  onPressed: () {},
-                ),
-              ),
-              Expanded(
-                child: CoreButton(label: 'Preview', onPressed: () {}),
-              ),
-            ],
+          actions: (
+            CoreButton(
+              label: 'Add cost',
+              variant: CoreButtonVariant.secondary,
+              onPressed: () {},
+            ),
+            CoreButton(label: 'Preview', onPressed: () {}),
           ),
         ),
         find.byType(CoreEstimateTotalBar),

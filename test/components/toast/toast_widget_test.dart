@@ -902,7 +902,7 @@ void main() {
         // 360 less the surface's 16 dp padding and its hairline border
         // leaves 326 for the row; the icon and its two gaps take 48, so the
         // message and the action share 278. The action may take 60% of that
-        // and ellipsises its own label, which leaves the message the other
+        // and wraps its own label, which leaves the message the other
         // 40% — 111 dp, where a bare intrinsic action left it 57.
         const shared = 326.0 - 48.0;
         expect(tester.getSize(actionFinder).width,

@@ -37,7 +37,7 @@ Insert each key at the field's selection, so a selected value is replaced.
 
 ## Layout
 
-Four rows of three pill keys (`7 8 9`, `4 5 6`, `1 2 3`, `. 0 ⌫`), 68 dp tall with 4 dp gaps and a 16 dp inset on each side. The two buttons sit 16 dp below the keys, are as tall as a key, and split the keys' width between them. On a 412 dp phone each key is 124 dp wide and each button 188 dp. `CoreNumberKeypad.height` is the full height, 368 dp, for a sheet that reserves room for the keypad.
+Four rows of three pill keys (`7 8 9`, `4 5 6`, `1 2 3`, `. 0 ⌫`), 68 dp tall with 4 dp gaps and a 16 dp inset on each side. The two buttons sit 16 dp below the keys, are as tall as a key, and split the keys' width between them. On a 412 dp phone each key is 124 dp wide and each button 188 dp. `CoreNumberKeypad.height` is the full height, 368 dp, for a sheet that reserves room for the keypad. When the text of a button needs more than 68 dp, for example three lines or a large text size, both buttons grow to the same height and the keypad grows with them.
 
 | Part | Built from | Look |
 |---|---|---|

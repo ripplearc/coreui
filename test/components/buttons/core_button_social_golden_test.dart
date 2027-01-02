@@ -24,10 +24,11 @@ void main() {
     required CoreIconData icon,
     bool isDisabled = false,
     double textScale = 1,
+    double height = 150,
   }) async {
     final colors = theme.coreColors;
 
-    tester.view.physicalSize = const Size(800, 300);
+    tester.view.physicalSize = Size(800, height * 2);
     tester.view.devicePixelRatio = 2.0;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -201,6 +202,7 @@ void main() {
       label: 'Continue with Microsoft',
       icon: CoreIcons.microsoft,
       textScale: 2,
+      height: 200,
     );
 
     await expectLater(

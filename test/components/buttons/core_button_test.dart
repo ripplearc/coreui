@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -23,6 +24,175 @@ void main() {
       );
 
       expect(find.text('Click Me'), findsOneWidget);
+    });
+
+    for (final (size, lineHeight, sidePadding) in [
+      (CoreButtonSize.large, 24.0, CoreSpacing.space5),
+      (CoreButtonSize.medium, 24.0, CoreSpacing.space5),
+      (CoreButtonSize.small, 20.0, CoreSpacing.space4),
+    ]) {
+      testWidgets(
+          'a long label wraps between words and is not cut (${size.name})',
+          (tester) async {
+        const label = 'Add to the next job or bid';
+        const iconKey = Key('icon');
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            Center(
+              child: SizedBox(
+                width: 180,
+                child: CoreButton(
+                  label: label,
+                  size: size,
+                  icon: const CoreIconWidget(key: iconKey, icon: CoreIcons.add),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final paragraph =
+            tester.renderObject<RenderParagraph>(find.text(label));
+        final lines = paragraph.size.height / lineHeight;
+        expect(lines, greaterThanOrEqualTo(2));
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(
+          paragraph.size.height,
+          paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+        );
+        for (final word in RegExp(r'\S+').allMatches(label)) {
+          final tops = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: word.start, extentOffset: word.end),
+              )
+              .map((box) => box.top)
+              .toSet();
+          expect(tops, hasLength(1), reason: word[0]);
+        }
+
+        final fill = tester.getRect(find.byKey(CoreButton.fillKey));
+        final text = tester.getRect(find.text(label));
+        final icon = tester.getRect(find.byKey(iconKey));
+        expect(fill.height, greaterThanOrEqualTo(text.height));
+        expect(icon.left - fill.left, greaterThanOrEqualTo(sidePadding));
+        expect(fill.right - text.right, greaterThanOrEqualTo(sidePadding));
+        expect(text.left - icon.right, closeTo(CoreSpacing.space2, 0.01));
+        final drawn = paragraph
+            .getBoxesForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: label.length),
+            )
+            .map((box) => box.toRect())
+            .reduce((all, line) => all.expandToInclude(line));
+        expect(drawn.left, closeTo(0, 1));
+        expect(paragraph.size.width - drawn.right, lessThan(6));
+        expect(
+          icon.left - fill.left,
+          closeTo(fill.right - text.right, 0.01),
+        );
+      });
+    }
+
+    testWidgets('a large button holds two lines in 48 dp and grows for a third',
+        (tester) async {
+      for (final (label, height) in [
+        ('One', 48.0),
+        ('One\ntwo', 48.0),
+        ('One\ntwo\nthree', 72.0),
+      ]) {
+        await tester.pumpWidget(
+          _wrapWithTheme(Center(child: CoreButton(label: label))),
+        );
+
+        expect(
+          tester.getSize(find.byKey(CoreButton.fillKey)).height,
+          height,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('a label wraps whole under a one-line text style with ellipsis',
+        (tester) async {
+      const label = 'Add to the next job or bid';
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          DefaultTextStyle.merge(
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            child: const Center(
+              child: SizedBox(width: 180, child: CoreButton(label: label)),
+            ),
+          ),
+        ),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(paragraph.size.height, greaterThanOrEqualTo(48));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        paragraph.size.height,
+        paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+      );
+    });
+
+    for (final trailing in [false, true]) {
+      testWidgets(
+          'with spaceOut the icon stays at the edge beside a wrapped label '
+          '(trailing: $trailing)', (tester) async {
+        const iconKey = Key('icon');
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            Center(
+              child: SizedBox(
+                width: 200,
+                child: CoreButton(
+                  label: 'Add to the next job or bid',
+                  spaceOut: true,
+                  trailing: trailing,
+                  icon: const CoreIconWidget(key: iconKey, icon: CoreIcons.add),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final fill = tester.getRect(find.byKey(CoreButton.fillKey));
+        final icon = tester.getRect(find.byKey(iconKey));
+        expect(fill.height, greaterThan(48));
+        expect(
+          trailing ? fill.right - icon.right : icon.left - fill.left,
+          CoreSpacing.space5,
+        );
+      });
+    }
+
+    testWidgets('a wrapped label is centred, or starts at the start edge',
+        (tester) async {
+      const label = 'Add to the next job or bid';
+      Future<TextAlign> alignOf(CoreButton button) async {
+        await tester.pumpWidget(
+          _wrapWithTheme(Center(child: SizedBox(width: 180, child: button))),
+        );
+        final text = find.text(label);
+        return tester.renderObject<RenderParagraph>(text).textAlign;
+      }
+
+      expect(await alignOf(const CoreButton(label: label)), TextAlign.center);
+      expect(
+        await alignOf(const CoreButton(label: label, centerAlign: false)),
+        TextAlign.start,
+      );
+      expect(
+        await alignOf(
+          const CoreButton(
+            label: label,
+            centerAlign: false,
+            variant: CoreButtonVariant.social,
+          ),
+        ),
+        TextAlign.center,
+      );
     });
 
     testWidgets('renders custom child widget when child is provided',

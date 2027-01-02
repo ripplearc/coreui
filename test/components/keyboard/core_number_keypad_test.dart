@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -177,7 +177,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('long labels at 200 % text do not overflow', (tester) async {
+    testWidgets('long labels at 200 % text wrap and grow both buttons',
+        (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -207,6 +208,23 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
+      final clear = tester.getRect(find.byKey(CoreNumberKeypad.clearButtonKey));
+      final confirm =
+          tester.getRect(find.byKey(CoreNumberKeypad.confirmButtonKey));
+      expect(clear.height, greaterThan(CoreNumberKeypad.keyHeight));
+      expect(confirm.height, clear.height);
+      for (final (label, button) in [
+        (r'Back to $1,250.00', clear),
+        ('Add to estimate', confirm),
+      ]) {
+        final paragraph =
+            tester.renderObject<RenderParagraph>(find.text(label));
+        expect(
+          paragraph.size.height,
+          paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+        );
+        expect(button.height, greaterThanOrEqualTo(paragraph.size.height));
+      }
     });
   });
 }

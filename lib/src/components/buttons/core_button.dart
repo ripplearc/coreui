@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import 'parts/side_by_side_buttons.dart';
+
 /// Defines the size of the button.
 enum CoreButtonSize {
-  /// 48px height.
+  /// At least 48px high.
   large,
 
-  /// 40px height.
+  /// At least 40px high.
   medium,
 
-  /// 36px height.
+  /// At least 36px high.
   small,
 }
 
@@ -30,9 +32,12 @@ enum CoreButtonVariant {
 /// Either [label] or [child] must be provided. A [child] also needs a
 /// [label] or a [semanticsLabel] for the screen reader.
 class CoreButton extends StatefulWidget {
-  /// Text on the button, on one line and cut with an ellipsis when too long.
-  /// Not drawn when [child] is set, but still the name a screen reader
-  /// reads unless [semanticsLabel] is set. Null needs a [child].
+  /// Text on the button. A label too long for one line wraps between words and
+  /// never ends in an ellipsis. The button grows taller when the lines need
+  /// more than its usual height. Only a single word wider than the space for
+  /// the label breaks inside. Not drawn when [child] is set, but still the
+  /// name a screen reader reads unless [semanticsLabel] is set. Null needs a
+  /// [child].
   final String? label;
 
   /// Content drawn in place of [label], for anything a plain string cannot
@@ -192,6 +197,11 @@ class _CoreButtonState extends State<CoreButton> {
   }
 
   EdgeInsets get _padding {
+    if (ButtonLabelFit.maybeOf(context) != null) {
+      return const EdgeInsets.symmetric(
+        horizontal: ButtonLabelFit.sidePadding,
+      );
+    }
     switch (widget.size) {
       case CoreButtonSize.large:
         return const EdgeInsets.symmetric(horizontal: CoreSpacing.space5);
@@ -287,14 +297,20 @@ class _CoreButtonState extends State<CoreButton> {
 
     final typography = Theme.of(context).coreTypography;
     final label = widget.label;
-    final style = widget.variant == CoreButtonVariant.social
-        ? typography.bodyLargeMedium
-        : widget.size == CoreButtonSize.small
-            ? typography.bodyMediumSemiBold
-            : typography.bodyLargeSemiBold;
+    final style = coreButtonLabelStyle(
+      typography,
+      size: widget.size,
+      variant: widget.variant,
+    );
+    final isCentered =
+        widget.centerAlign || widget.variant == CoreButtonVariant.social;
 
-    return Text(
+    final text = Text(
       label ?? '',
+      textAlign: isCentered ? TextAlign.center : TextAlign.start,
+      // As wide as its longest line, so the icon stays close to a wrapped
+      // label.
+      textWidthBasis: TextWidthBasis.longestLine,
       style: style.copyWith(
         color: _getContentColor(
           isEnabled: isEnabled,
@@ -302,9 +318,9 @@ class _CoreButtonState extends State<CoreButton> {
           colors: colors,
         ),
       ),
-      overflow: TextOverflow.ellipsis,
-      maxLines: 1,
     );
+    final fit = ButtonLabelFit.maybeOf(context);
+    return fit == null ? text : FittedButtonLabel(fit: fit, child: text);
   }
 
   Widget _buildContentRow() {

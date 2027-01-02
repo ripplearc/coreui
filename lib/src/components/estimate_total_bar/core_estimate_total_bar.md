@@ -13,12 +13,9 @@ CoreEstimateTotalBar(
   label: l10n.estimateTotalLabel,
   amount: formattedTotal,
   note: hasMarkup ? l10n.estimateCostAndMarkupNote(cost, markup) : null,
-  actions: Row(
-    spacing: CoreSpacing.space3,
-    children: [
-      Expanded(child: CoreButton(label: l10n.addCostButton, onPressed: onAddCost)),
-      Expanded(child: CoreButton(label: l10n.previewButton, onPressed: onPreview)),
-    ],
+  actions: (
+    CoreButton(label: l10n.addCostButton, onPressed: onAddCost),
+    CoreButton(label: l10n.previewButton, onPressed: onPreview),
   ),
 )
 ```
@@ -46,7 +43,7 @@ CoreEstimateTotalBar.documentPreview(label: l10n.estimateTotalLabel, amount: for
 | `label` | `String` | Yes | The small label above the amount, already localised. Empty or only spaces fails an assert. |
 | `amount` | `String` | Yes | The amount, already formatted. Empty or only spaces fails an assert. |
 | `note` | `String?` | No | The small line under the amount, already localised. Null, empty or only spaces draws no line. Not on `documentPreview`. |
-| `actions` | `Widget?` | No | Under the total, across the full width, 12 dp below it. Not on `documentPreview`. |
+| `actions` | `(CoreButton, CoreButton)?` | No | Two buttons under the total, 12 dp below it, always side by side with the same width and height, also with `fullWidth: false`. See [The two buttons](#the-two-buttons). A button with a `child`, a size other than large, the social variant or `spaceOut` fails an assert. Not on `documentPreview`. |
 | `trailing` | `Widget?` | No | To the right of the total, 16 dp from it, centred on it. It takes its own width, up to half of the row; a full-width `CoreButton` fills that half. When it needs more than half (for example a button at a large text size), or the amount or a word of the total does not fit beside it, it moves under the total, 12 dp below, at its own width at the end, and the total gets the full row. In right-to-left text it sits on the left. It cannot contain a `LayoutBuilder`: the bar throws. Not on `documentPreview`. |
 
 Keys for widget tests: `CoreEstimateTotalBar.barKey` (the fill), `amountKey` and `noteKey`.
@@ -67,6 +64,16 @@ The amount keeps the same size with or without the note (the storyboard's one si
 The label, the amount and the note sit on the bar's own transparent `Material`, so with no `Material` above the bar they draw as they do on a `Scaffold`, not in Flutter's fallback style (a yellow double underline).
 
 Figma's Layout=Note draws "Total cost" with a note to the right ("No markup yet — this is cost, not a price."). The storyboard, which is the source of truth, puts the note under the amount and keeps the label "Total"; this part follows the storyboard.
+
+## The two buttons
+
+The bar stays on screen, so it must stay short: the two buttons in `actions` never move under each other. The first is at the start, so it is on the right in right-to-left text. They are 12 dp apart and fit their labels in this order:
+
+1. 20 dp side padding. The labels wrap between words. Both buttons grow to the same height when the lines of either label need more than 48 dp.
+2. When a word of either label does not fit, both buttons use 8 dp side padding. No value between 20 and 8 is used.
+3. When a word still does not fit, both labels get smaller by the same ratio, only as much as needed, and not past 16 dp. Text that is already smaller than 16 dp, at a small text size, keeps its size.
+
+The icon keeps its size. A word that does not fit at that size breaks inside; ask the design side for a shorter word.
 
 ## Accessibility
 

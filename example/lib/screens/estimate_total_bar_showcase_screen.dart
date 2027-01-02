@@ -22,18 +22,17 @@ class EstimateTotalBarShowcaseScreen extends StatelessWidget {
           child: Text(text, style: typography.bodyLargeSemiBold),
         );
 
-    Widget buttons() => Row(
-          spacing: CoreSpacing.space3,
-          children: [
-            Expanded(
-              child: CoreButton(
-                label: 'Add cost',
-                variant: CoreButtonVariant.secondary,
-                onPressed: () {},
-              ),
+    (CoreButton, CoreButton) buttons() => (
+          CoreButton(
+            label: 'Add cost',
+            variant: CoreButtonVariant.secondary,
+            icon: CoreIconWidget(
+              icon: CoreIcons.add,
+              color: theme.coreColors.buttonSurface,
             ),
-            Expanded(child: CoreButton(label: 'Preview', onPressed: () {})),
-          ],
+            onPressed: () {},
+          ),
+          CoreButton(label: 'Preview', onPressed: () {}),
         );
 
     return Scaffold(

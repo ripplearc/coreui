@@ -12,7 +12,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// Four rows of three pill keys, 68 dp tall with 4 dp gaps and a 16 dp inset
 /// on each side, then the two buttons 16 dp lower, splitting the width of the
 /// keys between them. On a 412 dp phone each key is 124 dp wide, each button
-/// 188 dp, and the keypad [height] tall.
+/// 188 dp, and the keypad [height] tall. When the text of a button
+/// needs more than 68 dp, both buttons grow to the same height and the keypad
+/// grows with them.
 ///
 /// The digit keys carry [DigitTypeX.testKey] (`calc_key_seven`), backspace
 /// carries `calc_key_delete`, and the buttons carry [clearButtonKey] and
@@ -24,11 +26,12 @@ class CoreNumberKeypad extends StatelessWidget {
   /// The [Key] the filled button carries: `number_keypad_confirm`.
   static const Key confirmButtonKey = ValueKey('number_keypad_confirm');
 
-  /// The height of every key and of both buttons.
+  /// The height of every key, and the least height of both buttons.
   static const double keyHeight = 68;
 
-  /// The keypad's full height: five rows of [keyHeight], three 4 dp gaps
-  /// between the key rows and a 16 dp gap above the buttons.
+  /// The keypad's full height while the text of each button fits in
+  /// [keyHeight]: five rows of [keyHeight], three 4 dp gaps between the key
+  /// rows and a 16 dp gap above the buttons.
   static const double height =
       5 * keyHeight + 3 * CoreSpacing.space1 + CoreSpacing.space4;
 
@@ -115,21 +118,26 @@ class CoreNumberKeypad extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: CoreSpacing.space4),
-              _row([
-                _button(
-                  key: clearButtonKey,
-                  label: clearLabel,
-                  variant: CoreButtonVariant.secondary,
-                  onPressed: onClearPressed,
+              IntrinsicHeight(
+                child: _row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  [
+                    _button(
+                      key: clearButtonKey,
+                      label: clearLabel,
+                      variant: CoreButtonVariant.secondary,
+                      onPressed: onClearPressed,
+                    ),
+                    _button(
+                      key: confirmButtonKey,
+                      label: confirmLabel,
+                      variant: CoreButtonVariant.primary,
+                      isDisabled: !isConfirmEnabled,
+                      onPressed: onConfirmPressed,
+                    ),
+                  ],
                 ),
-                _button(
-                  key: confirmButtonKey,
-                  label: confirmLabel,
-                  variant: CoreButtonVariant.primary,
-                  isDisabled: !isConfirmEnabled,
-                  onPressed: onConfirmPressed,
-                ),
-              ]),
+              ),
             ],
           );
         },
@@ -137,8 +145,12 @@ class CoreNumberKeypad extends StatelessWidget {
     );
   }
 
-  Widget _row(List<Widget> children) {
+  Widget _row(
+    List<Widget> children, {
+    CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.center,
+  }) {
     return Row(
+      crossAxisAlignment: crossAxisAlignment,
       children: [
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0) const SizedBox(width: CoreSpacing.space1),
@@ -169,8 +181,8 @@ class CoreNumberKeypad extends StatelessWidget {
     bool isDisabled = false,
   }) {
     return Expanded(
-      child: SizedBox(
-        height: keyHeight,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: keyHeight),
         child: CoreButton(
           key: key,
           label: label,

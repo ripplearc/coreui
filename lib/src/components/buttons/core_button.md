@@ -17,7 +17,7 @@ CoreButton(
 
 | Property | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `label` | `String?` | No\* | `null` | The text displayed on the button. Required if `child` is null. |
+| `label` | `String?` | No\* | `null` | The text displayed on the button. A long label wraps between words and never ends in "…"; the button grows taller when the lines need more than its usual height. Required if `child` is null. |
 | `child` | `Widget?` | No\* | `null` | A custom widget to display instead of the label. Required if `label` is null. |
 | `onPressed` | `VoidCallback?` | No | `null` | The callback function when the button is pressed. If null, the button is disabled. |
 | `size` | `CoreButtonSize` | No | `CoreButtonSize.large` | Size variant: `small`, `medium`, `large`. |
@@ -45,11 +45,13 @@ CoreButton(
 
 - **Primary**: Solid background using `colors.buttonSurface`, `colors.buttonPress` while pressed. When focused it keeps its fill and draws a 3 px `colors.outlineFocus` ring 5 px outside the button, with a 2 px transparent gap.
 - **Secondary**: Outlined button with transparent background. When focused it keeps its colours and draws the same 3 px ring as the primary button.
-- **Social**: Specifically designed for social login buttons (e.g., Google, Microsoft). Requires `CoreButtonSize.large`. The logo sits at the left edge, 20 px in, and the label is centred on its own in Body Large Medium. The label keeps the logo's width plus 8 px clear on both sides, so a long label ends in "…" instead of running under the logo. 1 px `colors.lineMid` border; `colors.backgroundGrayMid` fill while pressed. Disabled: no fill, the `lineMid` border and `textDisable` text. With `fullWidth: false` it is as wide as its content.
+- **Social**: Specifically designed for social login buttons (e.g., Google, Microsoft). Requires `CoreButtonSize.large`. The logo sits at the left edge, 20 px in, and the label is centred on its own in Body Large Medium. The label keeps the logo's width plus 8 px clear on both sides, so a long label wraps instead of running under the logo. 1 px `colors.lineMid` border; `colors.backgroundGrayMid` fill while pressed. Disabled: no fill, the `lineMid` border and `textDisable` text. With `fullWidth: false` it is as wide as its content.
 
 Large buttons have 20 px side padding, Medium 20 px and Small 16 px. Small labels are Body Medium Semibold; Large and Medium labels are Body Large Semibold.
 
-Large buttons are 48 px tall, Medium 40 px and Small 36 px. Medium and Small draw that height inside a 48 x 48 px tap area, so they take 48 px of layout and a tap just outside the drawn edge still counts. The heights are minimums: with a large text size the button grows instead of cutting the label. A social button is 48 px tall whatever height its parent offers.
+Large buttons are 48 px tall, Medium 40 px and Small 36 px. Medium and Small draw that height inside a 48 x 48 px tap area, so they take 48 px of layout and a tap just outside the drawn edge still counts. The heights are minimums: when the lines of the label need more, the button grows instead of cutting the label. At the default text size a large button holds two lines in its 48 px and grows from the third. The side padding stays the same when the label wraps. The icon stays 8 px from the longest line, except on a social button and with `spaceOut`, where it stays at the edge. Only a single word wider than the space for the label breaks inside. A parent that forces a height cuts a label that needs more, so give the button a minimum height instead. A social button with a one-line label is 48 px tall at the default text size, also when its parent has room for more; only a parent that forces a height changes that.
+
+The two buttons in `CoreEstimateTotalBar.actions` are the one exception to the side padding: see `core_estimate_total_bar.md`.
 
 ## Examples
 
