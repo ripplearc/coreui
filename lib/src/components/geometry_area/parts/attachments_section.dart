@@ -66,7 +66,7 @@ class _AttachmentsSection extends StatelessWidget {
           if (mediaPressed != null || documentPressed != null) ...[
             const SizedBox(height: CoreSpacing.space4),
             // Side by side at equal width while both labels fit; stacked, each
-            // full width, when either would be cut (large text, long labels).
+            // full width, when either would wrap (large text, long labels).
             _SideBySideOrStacked(
               gap: CoreSpacing.space4,
               children: [

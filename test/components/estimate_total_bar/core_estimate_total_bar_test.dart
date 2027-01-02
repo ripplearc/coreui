@@ -13,25 +13,18 @@ const _note = r'Cost $3,658.62 · Markup $550.96';
 const _addCostKey = Key('add_cost');
 const _previewKey = Key('preview');
 
-Widget _buttons() => Row(
-      spacing: CoreSpacing.space3,
-      children: [
-        Expanded(
-          child: CoreButton(
-            key: _addCostKey,
-            label: 'Add cost',
-            variant: CoreButtonVariant.secondary,
-            onPressed: () {},
-          ),
-        ),
-        Expanded(
-          child: CoreButton(
-            key: _previewKey,
-            label: 'Preview',
-            onPressed: () {},
-          ),
-        ),
-      ],
+(CoreButton, CoreButton) _buttons() => (
+      CoreButton(
+        key: _addCostKey,
+        label: 'Add cost',
+        variant: CoreButtonVariant.secondary,
+        onPressed: () {},
+      ),
+      CoreButton(
+        key: _previewKey,
+        label: 'Preview',
+        onPressed: () {},
+      ),
     );
 
 void main() {

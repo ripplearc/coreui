@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../ripplearc_coreui.dart';
+import '../buttons/parts/side_by_side_buttons.dart';
 import '../layouts/start_end_layout.dart';
 
 /// The total of an estimate: a small label such as "Total", the amount under
@@ -28,7 +29,10 @@ import '../layouts/start_end_layout.dart';
 ///   label: l10n.estimateTotalLabel,
 ///   amount: '\$4,209.58',
 ///   note: l10n.estimateCostAndMarkupNote('\$3,658.62', '\$550.96'),
-///   actions: Row(children: [...]),
+///   actions: (
+///     CoreButton(label: l10n.addCostButton, onPressed: onAddCost),
+///     CoreButton(label: l10n.previewButton, onPressed: onPreview),
+///   ),
 /// )
 /// ```
 class CoreEstimateTotalBar extends StatelessWidget {
@@ -44,8 +48,22 @@ class CoreEstimateTotalBar extends StatelessWidget {
   /// spaces draws no line.
   final String? note;
 
-  /// Shown under the total across the full width, e.g. a row of buttons.
-  final Widget? actions;
+  /// The two buttons under the total, e.g. "+ Add cost" and "Preview": always
+  /// side by side, never stacked, with the same width and height, also when
+  /// [CoreButton.fullWidth] is false. The first is at the start: on the right
+  /// in right-to-left text.
+  ///
+  /// Their labels wrap between words. When a word of either label does not
+  /// fit with 20 dp side padding, both buttons use 8 dp. When it still does
+  /// not fit, both labels get smaller together, only as much as needed and not
+  /// past 16 dp. Text that is already smaller than 16 dp, at a small text size,
+  /// keeps its size. A word that does not fit at that size breaks inside, so
+  /// it needs a shorter word.
+  ///
+  /// Each is a large [CoreButton] with a [CoreButton.label]. A button with a
+  /// [CoreButton.child], another size, [CoreButtonVariant.social] or
+  /// [CoreButton.spaceOut] fails an assert.
+  final (CoreButton, CoreButton)? actions;
 
   /// Shown to the right of the total and centred on it, e.g. one Preview
   /// button. It takes its own width, up to half of the row; a full-width
@@ -103,6 +121,15 @@ class CoreEstimateTotalBar extends StatelessWidget {
     assert(
       amount.trim().isNotEmpty,
       'CoreEstimateTotalBar.amount is empty or only whitespace',
+    );
+    assert(
+      switch (actions) {
+        (final first, final second) =>
+          SideBySideButtons.canFit(first) && SideBySideButtons.canFit(second),
+        null => true,
+      },
+      'CoreEstimateTotalBar.actions must be two large CoreButtons with a '
+      'label and no child, not social and not spaceOut',
     );
     final colors = AppColorsExtension.of(context);
     final typography = AppTypographyExtension.of(context);
@@ -209,7 +236,8 @@ class CoreEstimateTotalBar extends StatelessWidget {
                   centered: true,
                   stackedGap: CoreSpacing.space3,
                 ),
-              if (actionsSlot != null) actionsSlot,
+              if (actionsSlot case (final first, final second))
+                SideBySideButtons(first: first, second: second),
             ],
           ),
         ),

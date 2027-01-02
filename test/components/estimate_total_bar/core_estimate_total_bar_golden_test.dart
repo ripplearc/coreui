@@ -10,24 +10,17 @@ ThemeData _withRoboto(ThemeData base) {
   );
 }
 
-Widget _addCostAndPreviewButtons() => Builder(
-      builder: (context) => Row(
-        spacing: CoreSpacing.space3,
-        children: [
-          Expanded(
-            child: CoreButton(
-              label: 'Add cost',
-              variant: CoreButtonVariant.secondary,
-              icon: CoreIconWidget(
-                icon: CoreIcons.add,
-                color: AppColorsExtension.of(context).buttonSurface,
-              ),
-              onPressed: () {},
-            ),
-          ),
-          Expanded(child: CoreButton(label: 'Preview', onPressed: () {})),
-        ],
+(CoreButton, CoreButton) _addCostAndPreviewButtons(ThemeData theme) => (
+      CoreButton(
+        label: 'Add cost',
+        variant: CoreButtonVariant.secondary,
+        icon: CoreIconWidget(
+          icon: CoreIcons.add,
+          color: theme.coreColors.buttonSurface,
+        ),
+        onPressed: () {},
       ),
+      CoreButton(label: 'Preview', onPressed: () {}),
     );
 
 void main() {
@@ -63,14 +56,14 @@ void main() {
                 CoreEstimateTotalBar(
                   label: 'Total',
                   amount: r'$3,658.62',
-                  actions: _addCostAndPreviewButtons(),
+                  actions: _addCostAndPreviewButtons(theme),
                 ),
                 // Two buttons in actions: after a markup, with the note.
                 CoreEstimateTotalBar(
                   label: 'Total',
                   amount: r'$4,209.58',
                   note: r'Cost $3,658.62 · Markup $550.96',
-                  actions: _addCostAndPreviewButtons(),
+                  actions: _addCostAndPreviewButtons(theme),
                 ),
                 // Screen 1b: an empty estimate, Preview off.
                 const CoreEstimateTotalBar(
@@ -121,22 +114,25 @@ void main() {
       );
     });
 
-    testWidgets('CoreEstimateTotalBar at 200 % text on 320 dp - $name',
-        (tester) async {
-      await pumpBars(
-        tester,
-        theme,
-        size: const Size(320, 1360),
-        textScale: 2,
-      );
+    for (final (textScale, height) in [(2, 1460.0), (3, 2000.0)]) {
+      testWidgets(
+          'CoreEstimateTotalBar at ${textScale}00 % text on 320 dp - $name',
+          (tester) async {
+        await pumpBars(
+          tester,
+          theme,
+          size: Size(320, height),
+          textScale: textScale.toDouble(),
+        );
 
-      expect(tester.takeException(), isNull);
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile(
-          'goldens/core_estimate_total_bar_text_scale_2_$name.png',
-        ),
-      );
-    });
+        expect(tester.takeException(), isNull);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile(
+            'goldens/core_estimate_total_bar_text_scale_${textScale}_$name.png',
+          ),
+        );
+      });
+    }
   }
 }
