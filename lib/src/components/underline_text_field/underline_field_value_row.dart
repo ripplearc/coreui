@@ -7,8 +7,9 @@ import 'underline_field_metrics.dart';
 
 /// The value of a [CoreUnderlineTextField] and its `trailing` widget.
 ///
-/// The two sit on one line while both fit at their own width: `value` at the
-/// start, `trailing` at the end, centred on each other. When they do not fit,
+/// The two sit on one line while both fit at their own width with
+/// [UnderlineFieldMetrics.trailingGap] between them: `value` at the start,
+/// `trailing` at the end, centred on each other. When they do not fit,
 /// `trailing` moves under `value`, still at the end,
 /// [UnderlineFieldMetrics.trailingStackedGap] below it, and each may take the
 /// full width. The baseline is the one of `value`.
@@ -22,16 +23,23 @@ class UnderlineFieldValueRow extends MultiChildRenderObjectWidget {
     super.key,
     required Widget value,
     required Widget trailing,
+    this.reservedWidth = 0,
   }) : super(children: [value, trailing]);
+
+  /// Room that `value` does not use now but may take later, such as the room of
+  /// a caret. It counts when the row checks whether both fit, and moves nothing
+  /// by itself.
+  final double reservedWidth;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderValueRow(Directionality.of(context));
+      _RenderValueRow(Directionality.of(context), reservedWidth);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    (renderObject as _RenderValueRow).textDirection =
-        Directionality.of(context);
+    (renderObject as _RenderValueRow)
+      ..textDirection = Directionality.of(context)
+      ..reservedWidth = reservedWidth;
   }
 }
 
@@ -47,7 +55,7 @@ class _RenderValueRow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ValueRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ValueRowParentData> {
-  _RenderValueRow(this._textDirection);
+  _RenderValueRow(this._textDirection, this._reservedWidth);
 
   static const double _gap = UnderlineFieldMetrics.trailingStackedGap;
 
@@ -57,6 +65,19 @@ class _RenderValueRow extends RenderBox
     _textDirection = value;
     markNeedsLayout();
   }
+
+  double _reservedWidth;
+  set reservedWidth(double value) {
+    if (value == _reservedWidth) return;
+    _reservedWidth = value;
+    markNeedsLayout();
+  }
+
+  double _besideWidth(double valueWidth, double trailingWidth) =>
+      valueWidth +
+      _reservedWidth +
+      UnderlineFieldMetrics.trailingGap +
+      trailingWidth;
 
   RenderBox get _value => firstChild as RenderBox;
   RenderBox get _trailing => lastChild as RenderBox;
@@ -75,9 +96,10 @@ class _RenderValueRow extends RenderBox
       );
 
   @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _value.getMaxIntrinsicWidth(height) +
-      _trailing.getMaxIntrinsicWidth(height);
+  double computeMaxIntrinsicWidth(double height) => _besideWidth(
+        _value.getMaxIntrinsicWidth(height),
+        _trailing.getMaxIntrinsicWidth(height),
+      );
 
   @override
   double computeMinIntrinsicHeight(double width) => _heightFor(
@@ -98,7 +120,7 @@ class _RenderValueRow extends RenderBox
     final trailingWidth = widthOf(_trailing);
     final valueHeight = height(_value, valueWidth);
     final trailingHeight = height(_trailing, trailingWidth);
-    return valueWidth + trailingWidth > width
+    return _besideWidth(valueWidth, trailingWidth) > width
         ? valueHeight + _gap + trailingHeight
         : math.max(valueHeight, trailingHeight);
   }
@@ -143,7 +165,7 @@ class _RenderValueRow extends RenderBox
         layoutChild(_trailing, loose.copyWith(maxWidth: double.infinity));
     if (trailing.width > width) trailing = layoutChild(_trailing, loose);
 
-    final stacked = value.width + trailing.width > width;
+    final stacked = _besideWidth(value.width, trailing.width) > width;
     final height = stacked
         ? value.height + _gap + trailing.height
         : math.max(value.height, trailing.height);

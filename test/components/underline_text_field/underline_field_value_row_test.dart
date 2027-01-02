@@ -9,11 +9,13 @@ void main() {
 
   Widget row({
     double trailingWidth = 60,
+    double reservedWidth = 0,
     TextDirection direction = TextDirection.ltr,
     Widget Function(Widget row)? wrap,
   }) {
     final child = UnderlineFieldValueRow(
       key: rowKey,
+      reservedWidth: reservedWidth,
       value: const SizedBox(
         key: valueKey,
         width: 100,
@@ -45,13 +47,51 @@ void main() {
     expect(tester.getRect(find.byKey(trailingKey)).left, 0);
   });
 
-  testWidgets('is as wide as both parts side by side in IntrinsicWidth',
+  testWidgets('is as wide as both parts and the gap in IntrinsicWidth',
       (tester) async {
     await tester.pumpWidget(
       row(wrap: (child) => IntrinsicWidth(child: child)),
     );
 
-    expect(tester.getSize(find.byKey(rowKey)), const Size(160, 60));
+    expect(tester.getSize(find.byKey(rowKey)), const Size(168, 60));
+
+    await tester.pumpWidget(
+      row(
+        reservedWidth: 3,
+        wrap: (child) => IntrinsicWidth(child: child),
+      ),
+    );
+
+    expect(tester.getSize(find.byKey(rowKey)), const Size(171, 60));
+  });
+
+  for (final (reservedWidth, widestBeside) in [(0.0, 92.0), (3.0, 89.0)]) {
+    testWidgets(
+        'keeps 8 dp and $reservedWidth dp of reserved room between parts '
+        'side by side', (tester) async {
+      await tester.pumpWidget(
+        row(trailingWidth: widestBeside, reservedWidth: reservedWidth),
+      );
+      expect(boxOf(tester).size.height, 60);
+      expect(boxOf(tester).getMaxIntrinsicHeight(200), 60);
+      expect(tester.getRect(find.byKey(valueKey)).left, 0);
+      expect(tester.getRect(find.byKey(trailingKey)).right, 200);
+
+      await tester.pumpWidget(
+        row(trailingWidth: widestBeside + 1, reservedWidth: reservedWidth),
+      );
+      expect(boxOf(tester).size.height, 104);
+      expect(boxOf(tester).getMaxIntrinsicHeight(200), 104);
+    });
+  }
+
+  testWidgets('moves trailing when the reserved room changes on rebuild',
+      (tester) async {
+    await tester.pumpWidget(row(trailingWidth: 92));
+    expect(boxOf(tester).size.height, 60);
+
+    await tester.pumpWidget(row(trailingWidth: 92, reservedWidth: 1));
+    expect(boxOf(tester).size.height, 104);
   });
 
   testWidgets('can shrink to its wider part', (tester) async {

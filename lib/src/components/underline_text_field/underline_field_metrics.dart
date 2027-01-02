@@ -41,11 +41,17 @@ class UnderlineFieldMetrics {
   /// The width of the caret.
   static const double caretWidth = 2;
 
+  /// The empty room Flutter keeps after the text of a field for the caret.
+  static const double caretGap = 1;
+
   /// The space between the label and the widget after it.
   static const double labelTrailingGap = CoreSpacing.space2;
 
   /// The space between the value and the inline accessory.
   static const double inlineAccessoryGap = CoreSpacing.space3;
+
+  /// The least space between the value and the trailing widget beside it.
+  static const double trailingGap = CoreSpacing.space2;
 
   /// The space between the value and the trailing widget when that widget is
   /// under the value.

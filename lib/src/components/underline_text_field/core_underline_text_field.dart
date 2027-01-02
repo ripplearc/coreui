@@ -247,10 +247,11 @@ class CoreUnderlineTextField extends StatefulWidget {
   /// A widget at the far end of the value row, such as a lookup button. The
   /// row grows to fit it and centers the value against it.
   ///
-  /// When the value has a suffix, a unit or an accessory and does not fit
-  /// beside this widget, for instance at a large text size, the widget moves
-  /// 4px under the value, still at the far end. A widget wider than the field
-  /// is held to the field's width.
+  /// When a one-line value has a suffix, a unit or an accessory and does not
+  /// fit beside this widget with 8px between them, for instance at a large text
+  /// size, the widget moves 4px under the value, still at the far end. There, a
+  /// widget wider than the field is held to the field's width. With [maxLines]
+  /// above 1 the widget always stays beside the text.
   ///
   /// The field gives a slot no tap area of its own, so the widget must size
   /// its own. To keep a 36px look with a 48px target, put a 48px box around it
@@ -363,6 +364,17 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
       _focusNode.hasFocus &&
       widget.enabled &&
       (widget.showCursor ?? !widget.readOnly);
+
+  bool get _keepsCaretGap =>
+      _showsCaret || (_focusNode.hasFocus && _hasSelection);
+
+  bool get _hintSetsWidth => _isEmpty && (widget.hintText ?? '').isNotEmpty;
+
+  double get _missingCaretWidth {
+    if (_showsCaret || _hintSetsWidth) return 0;
+    return UnderlineFieldMetrics.caretWidth +
+        (_keepsCaretGap ? 0 : UnderlineFieldMetrics.caretGap);
+  }
 
   bool get _isLarge => widget.size == CoreUnderlineTextFieldSize.large;
 
@@ -578,7 +590,7 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
           Flexible(
             child: IntrinsicWidth(
               child: _WithoutCaretGap(
-                keepsGap: _showsCaret || (_focusNode.hasFocus && _hasSelection),
+                keepsGap: _keepsCaretGap,
                 child: input,
               ),
             ),
@@ -609,10 +621,11 @@ class _CoreUnderlineTextFieldState extends State<CoreUnderlineTextField> {
 
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: metrics.valueRowHeight),
-      child: trailing != null && hugsValue
+      child: trailing != null && hugsValue && !_isMultiLine
           ? UnderlineFieldValueRow(
               value: valueWithAccessory,
               trailing: trailing,
+              reservedWidth: _missingCaretWidth,
             )
           : Row(
               children: [
@@ -799,8 +812,6 @@ class _RenderWithoutCaretGap extends RenderShiftedBox {
       : _keepsGap = keepsGap,
         super(null);
 
-  static const double _flutterCaretGap = 1;
-
   bool _keepsGap;
 
   set keepsGap(bool value) {
@@ -823,7 +834,7 @@ class _RenderWithoutCaretGap extends RenderShiftedBox {
     // otherwise, and a hint has no such room.
     final width = child.getMaxIntrinsicWidth(double.infinity);
     final textWidth = editable.getMaxIntrinsicWidth(double.infinity);
-    return width > textWidth ? 0 : _flutterCaretGap;
+    return width > textWidth ? 0 : UnderlineFieldMetrics.caretGap;
   }
 
   RenderEditable? _editableIn(RenderObject node) {
